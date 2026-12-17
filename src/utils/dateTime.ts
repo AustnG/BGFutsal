@@ -1,118 +1,142 @@
 import { Match } from '../types/league';
 
-/**
- * Parses spreadsheet/editorial dates such as "2026/11/11", "2026-02-15",
- * "Sun, Feb 15", or "Feb 15, 2026" safely across browsers into epoch milliseconds.
- */
-export function parseFlexibleDateMs(dateStr?: string, fallbackYear?: number | string): number {
-  if (!dateStr) return 0;
+const MONTH_NAMES = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
 
-  let clean = dateStr.trim();
-  if (!clean) return 0;
+const WEEKDAY_NAMES = [
+  'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+];
 
-  // Strip weekday prefix e.g. "Sun, "
-  clean = clean.replace(/^[A-Za-z]{3,9},\s*/, '');
-
-  // Handle ISO-like slash formats YYYY/MM/DD or MM/DD/YYYY safely
-  if (/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(clean)) {
-    const [y, m, d] = clean.split('/').map((n) => parseInt(n, 10));
-    const ts = new Date(y, m - 1, d).getTime();
-    return Number.isNaN(ts) ? 0 : ts;
+export function parseIsoDateParts(dateStr: string): { year: number; month: number; day: number } | null {
+  if (!dateStr) return null;
+  const clean = dateStr.trim();
+  const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    return {
+      year: Number(isoMatch[1]),
+      month: Number(isoMatch[2]),
+      day: Number(isoMatch[3]),
+    };
   }
-
-  // Append fallback year if no 4-digit year is present
-  if (!/\b\d{4}\b/.test(clean) && fallbackYear) {
-    clean = `${clean}, ${fallbackYear}`;
+  const slashMatch = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (slashMatch) {
+    return {
+      year: Number(slashMatch[3]),
+      month: Number(slashMatch[1]),
+      day: Number(slashMatch[2]),
+    };
   }
+  return null;
+}
 
-  let ts = Date.parse(clean);
-  if (Number.isNaN(ts)) {
-    ts = Date.parse(clean.replace(/\//g, '-'));
+export function parseTimeMinutes(timeStr: string): number {
+  if (!timeStr) return 0;
+  const clean = timeStr.trim().toUpperCase();
+  const ampm = clean.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+  if (ampm) {
+    let h = Number(ampm[1]);
+    const m = Number(ampm[2]);
+    if (ampm[3] === 'PM' && h < 12) h += 12;
+    if (ampm[3] === 'AM' && h === 12) h = 0;
+    return h * 60 + m;
   }
+  const h24 = clean.match(/^(\d{1,2}):(\d{2})/);
+  if (h24) {
+    return Number(h24[1]) * 60 + Number(h24[2]);
+  }
+  return 0;
+}
 
-  return Number.isNaN(ts) ? 0 : ts;
+export function getMatchTimestamp(match: Pick<Match, 'date' | 'time'>): number {
+  const parts = parseIsoDateParts(match.date);
+  if (!parts) return 0;
+  const mins = parseTimeMinutes(match.time);
+  const hours = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  return Date.UTC(parts.year, parts.month - 1, parts.day, hours, remMins);
+}
+
+export function formatKickoffTime(timeStr: string): string {
+  if (!timeStr) return 'TBD';
+  const clean = timeStr.trim();
+  const mins = parseTimeMinutes(clean);
+  if (!clean.match(/\d{1,2}:\d{2}/)) return clean;
+  const h24 = Math.floor(mins / 60);
+  const m = mins % 60;
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
+export function formatMatchDayHeader(dateStr: string): string {
+  const parts = parseIsoDateParts(dateStr);
+  if (!parts) return dateStr || 'Date TBD';
+  const dt = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+  const weekday = WEEKDAY_NAMES[dt.getUTCDay()];
+  const month = MONTH_NAMES[parts.month - 1];
+  return `${weekday}, ${month} ${parts.day}`;
+}
+
+export function formatShortDate(dateStr: string): string {
+  const parts = parseIsoDateParts(dateStr);
+  if (!parts) return dateStr || '';
+  const month = MONTH_NAMES[parts.month - 1];
+  return `${month} ${parts.day}, ${parts.year}`;
+}
+
+export function formatDateRange(startDate: string, endDate: string): string {
+  const s = parseIsoDateParts(startDate);
+  const e = parseIsoDateParts(endDate);
+  if (s && e) {
+    return `${MONTH_NAMES[s.month - 1]} ${s.year} - ${MONTH_NAMES[e.month - 1]} ${e.year}`;
+  }
+  if (s) {
+    return `Started ${MONTH_NAMES[s.month - 1]} ${s.day}, ${s.year}`;
+  }
+  return '';
+}
+
+export function compareMatchesChronological(a: Match, b: Match): number {
+  const ta = getMatchTimestamp(a);
+  const tb = getMatchTimestamp(b);
+  if (ta !== tb) return ta - tb;
+  if (a.gameweek !== b.gameweek) return a.gameweek - b.gameweek;
+  return a.id.localeCompare(b.id);
 }
 
 /**
- * Standardizes match kickoff time strings into 12-hour AM/PM Central Time (CT) format.
+ * Picks the best default Game Week to open for a season:
+ * 1. Earliest regular gameweek that still has scheduled (unplayed) matches.
+ * 2. If playoffs exist and regular season is complete, 'playoffs' if playoffs have scheduled matches,
+ *    otherwise the latest played gameweek (or 'playoffs' if playoffs are complete).
  */
-export function formatMatchTimeCT(time?: string): string {
-  if (!time || !time.trim()) return 'TBD';
-  const trimmed = time.trim();
-  if (/^tbd$/i.test(trimmed)) return 'TBD';
+export function pickDefaultGameweek(matches: Match[]): number | 'playoffs' | 'all' {
+  const regular = matches.filter((m) => m.stage === 'regular' && m.gameweek > 0);
+  const playoffs = matches.filter((m) => m.stage === 'playoff');
 
-  // Strip any existing CT/CST/CDT indicator before normalizing
-  const withoutTz = trimmed.replace(/\s*(?:CST|CDT|CT)\s*$/i, '').trim();
-  const match = withoutTz.match(/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(a\.?m\.?|p\.?m\.?)?$/i);
+  const scheduledRegular = regular
+    .filter((m) => m.status === 'scheduled')
+    .sort(compareMatchesChronological);
 
-  if (match) {
-    const rawHours = parseInt(match[1], 10);
-    const minutes = match[2] ? parseInt(match[2], 10) : 0;
-    const rawMeridiem = match[3] ? match[3].replace(/\./g, '').toUpperCase() : null;
-
-    if (!Number.isNaN(rawHours) && !Number.isNaN(minutes) && minutes >= 0 && minutes <= 59) {
-      let hour12: number;
-      let meridiem: 'AM' | 'PM';
-
-      if (rawMeridiem === 'AM' || rawMeridiem === 'PM') {
-        if (rawHours >= 1 && rawHours <= 12) {
-          hour12 = rawHours;
-          meridiem = rawMeridiem;
-        } else if (rawHours === 0) {
-          hour12 = 12;
-          meridiem = 'AM';
-        } else {
-          hour12 = rawHours % 12 || 12;
-          meridiem = rawHours >= 12 ? 'PM' : 'AM';
-        }
-      } else if (rawHours >= 0 && rawHours <= 23) {
-        meridiem = rawHours >= 12 ? 'PM' : 'AM';
-        hour12 = rawHours % 12 || 12;
-      } else {
-        return trimmed.toUpperCase().includes('CT') ? trimmed : `${trimmed} CT`;
-      }
-
-      const mm = String(minutes).padStart(2, '0');
-      return `${hour12}:${mm} ${meridiem} CT`;
-    }
+  if (scheduledRegular.length > 0) {
+    return scheduledRegular[0].gameweek;
   }
 
-  return trimmed.toUpperCase().includes('CT') ? trimmed : `${trimmed} CT`;
-}
-
-/**
- * Parses match date and kickoff time into a sortable millisecond timestamp.
- */
-export function getMatchSortTimestamp(m: Match): number {
-  if (!m.date) {
-    const base = m.isPostseason ? 9999999999000 : 0;
-    return base + (m.gameweek || 0) * 86400000;
+  const scheduledPlayoffs = playoffs.filter((m) => m.status === 'scheduled');
+  if (scheduledPlayoffs.length > 0) {
+    return 'playoffs';
   }
 
-  const yearMatch = m.seasonId ? m.seasonId.match(/\d{4}/) : null;
-  const fallbackYear = yearMatch ? yearMatch[0] : new Date().getFullYear();
-
-  let timestamp = parseFlexibleDateMs(m.date, fallbackYear);
-  if (timestamp === 0) {
-    const base = m.isPostseason ? 9999999999000 : 0;
-    return base + (m.gameweek || 0) * 86400000;
+  if (playoffs.length > 0) {
+    return 'playoffs';
   }
 
-  if (m.time) {
-    const timeMatch = m.time.trim().match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
-    if (timeMatch) {
-      let hours = parseInt(timeMatch[1], 10);
-      const minutes = parseInt(timeMatch[2], 10);
-      const meridiem = timeMatch[3] ? timeMatch[3].toUpperCase() : null;
-      if (meridiem === 'PM' && hours < 12) hours += 12;
-      if (meridiem === 'AM' && hours === 12) hours = 0;
-      timestamp += (hours * 3600 + minutes * 60) * 1000;
-    }
+  const gws = Array.from(new Set(regular.map((m) => m.gameweek))).sort((a, b) => a - b);
+  if (gws.length > 0) {
+    return gws[gws.length - 1];
   }
 
-  if (m.isPostseason) {
-    timestamp += 1000;
-  }
-
-  return timestamp;
+  return 'all';
 }

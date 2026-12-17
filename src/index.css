@@ -4,21 +4,35 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-canvas: #F8FAFC;
+  /* Kinetic Sportswear Surface System */
+  --color-canvas: #ECF1F7;
   --color-surface: #FFFFFF;
-  --color-surface-muted: #F1F5F9;
-  --color-pitch-ink: #071222;
-  --color-pitch-surface: #0C1B33;
-  --color-border-hairline: #E2E8F0;
-  --color-border-strong: #CBD5E1;
-  --color-border-dark: #162B49;
+  --color-surface-muted: #F4F7FB;
+  --color-chrome-dark: #0A1526;
+  --color-chrome-navy: #0F1E36;
+  --color-chrome-card: #162947;
+  --color-chrome-border: #263E66;
+
+  /* Ink */
   --color-ink: #0A1526;
+  --color-ink-secondary: #334155;
   --color-ink-muted: #475569;
   --color-ink-subtle: #64748B;
+
+  /* Borders */
+  --color-border: #D5DFEC;
+  --color-border-strong: #BCC9DC;
+
+  /* League Brand Colors: Pitch Emerald & Deeper Cobalt */
   --color-brand-green: #059669;
-  --color-brand-blue: #2563EB;
-  --color-status-amber: #D97706;
-  --color-status-rose: #E11D48;
+  --color-brand-green-bright: #10B981;
+  --color-brand-green-dark: #064E3B;
+  --color-brand-blue: #1E40AF;
+  --color-brand-blue-dark: #1E3A8A;
+
+  /* Status */
+  --color-amber: #D97706;
+  --color-rose: #E11D48;
 }
 
 @layer base {
@@ -27,26 +41,57 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
   }
 }
 
-/* Reserved Blue-to-Green League Focal Gradient */
-.accent-rule-gradient {
-  background: linear-gradient(90deg, var(--color-brand-blue) 0%, var(--color-brand-green) 100%);
+.kinetic-gradient {
+  background: linear-gradient(115deg, #064E3B 0%, #059669 44%, #1E3A8A 100%);
 }
 
-/* Custom subtle scrollbar for tables and horizontal lists */
-.custom-scrollbar::-webkit-scrollbar {
+.div-a-gradient {
+  background: linear-gradient(95deg, #065F46 0%, #059669 55%, #10B981 100%);
+}
+
+.div-b-gradient {
+  background: linear-gradient(95deg, #172554 0%, #1E3A8A 55%, #1E40AF 100%);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.clean-scroll::-webkit-scrollbar {
   height: 6px;
   width: 6px;
 }
-.custom-scrollbar::-webkit-scrollbar-track {
+
+.clean-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.4);
-  border-radius: 4px;
+
+.clean-scroll::-webkit-scrollbar-thumb {
+  background-color: #BCC9DC;
+  border-radius: 9999px;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(100, 116, 139, 0.65);
+
+.clean-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #94A3B8;
+}
+
+.dark-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.dark-scroll::-webkit-scrollbar-track {
+  background: #0F1E36;
+}
+
+.dark-scroll::-webkit-scrollbar-thumb {
+  background-color: #2B4570;
+  border-radius: 9999px;
 }

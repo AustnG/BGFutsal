@@ -1,25 +1,13 @@
-export type TeamStatus = 'active' | 'withdrawn' | 'joined_midseason';
-export type MatchStatus = 'final' | 'upcoming' | 'postponed' | 'cancelled';
-export type ForfeitType = 'none' | 'home' | 'away';
-export type AwardType = 'division_winner' | 'golden_boot' | 'golden_glove';
-
-export const STORY_CATEGORIES = [
-  'Announcement',
-  'Matchday Recap',
-  'Registration',
-  'Feature Story',
-] as const;
-
-export type StoryCategory = (typeof STORY_CATEGORIES)[number];
+export type SeasonStatus = 'active' | 'completed' | 'upcoming' | 'no_data';
 
 export interface Season {
   id: string;
   name: string;
   startDate: string;
   endDate: string;
+  status: SeasonStatus;
   isCurrent: boolean;
-  status: 'active' | 'completed' | 'upcoming';
-  description?: string;
+  notes: string;
 }
 
 export interface Division {
@@ -27,121 +15,132 @@ export interface Division {
   seasonId: string;
   name: string;
   tier: number;
+  playoffSpots: number;
 }
 
 export interface Team {
   id: string;
-  divisionId: string;
-  seasonId: string;
   name: string;
-  color: string; // Hex code for team jersey color
-  status: TeamStatus;
-  statusNote?: string;
-  pointsAdjustment?: number;
-  adjustmentReason?: string;
+  defaultColor: string;
+  foundedSeason: string;
+  formerNames: string[];
+  notes: string;
 }
+
+export type SeasonTeamStatus = 'active' | 'joined_midseason' | 'withdrawn';
+
+export interface SeasonTeam {
+  seasonId: string;
+  divisionId: string;
+  teamId: string;
+  teamName: string;
+  color: string;
+  status: SeasonTeamStatus;
+  statusNote: string;
+  pointsAdjustment: number;
+  adjustmentReason: string;
+}
+
+export type MatchStage = 'regular' | 'playoff';
+export type MatchStatus = 'scheduled' | 'final' | 'cancelled' | 'unrecorded';
+export type MatchForfeit = 'none' | 'home' | 'away';
 
 export interface Match {
   id: string;
   seasonId: string;
   divisionId: string;
+  stage: MatchStage;
+  round: string;
   gameweek: number;
-  stage?: 'regular' | 'playoff';
-  isPostseason?: boolean;
-  roundName?: string; // e.g. "Quarterfinal", "Semifinal", "Championship Final", "Playoff", or "GW 1"
-  date: string; // e.g. "2026-02-15" or "Sun, Feb 15"
-  time: string; // e.g. "18:30" or "6:30 PM"
+  date: string;
+  time: string;
   homeTeam: string;
   awayTeam: string;
-  homeScore?: number | null;
-  awayScore?: number | null;
-  homePk?: number | null; // Penalty shootout goals
-  awayPk?: number | null; // Penalty shootout goals
+  homeScore: number | null;
+  awayScore: number | null;
+  homePk: number | null;
+  awayPk: number | null;
   status: MatchStatus;
-  forfeit?: ForfeitType; // if 'home', away wins 2-0; if 'away', home wins 2-0
-  notes?: string;
+  forfeit: MatchForfeit;
+  notes: string;
 }
+
+export type HonorAwardType = 'division_winner' | 'golden_boot' | 'golden_glove' | string;
 
 export interface Honor {
   id: string;
   seasonId: string;
   divisionId: string;
-  awardType: AwardType;
+  awardType: HonorAwardType;
   recipient: string;
   teamName: string;
   statDetail: string;
 }
 
-export interface NewsStory {
+export interface NewsItem {
   id: string;
-  title: string;
   date: string;
-  category: StoryCategory;
-  summary: string;
-  content: string;
+  title: string;
+  category: string;
   pinned: boolean;
   author: string;
-  imageUrl?: string;
-}
-
-export interface StandingRow {
-  rank: number;
-  teamId: string;
-  teamName: string;
-  color: string;
-  divisionId: string;
-  status: TeamStatus;
-  statusNote?: string;
-  pointsAdjustment: number;
-  adjustmentReason?: string;
-  played: number;
-  won: number;
-  drawn: number;
-  lost: number;
-  goalsFor: number;
-  goalsAgainst: number;
-  goalDiff: number;
-  points: number;
-  form: ('W' | 'D' | 'L')[];
-  isPlayoffQualified: boolean; // Top 8 in division
-  isTied?: boolean; // True if tied on points and all tie-breakers with another team
-}
-
-export interface PlayoffMatch {
-  id: string;
-  round: 'Quarterfinal' | 'Semifinal' | 'Championship';
-  matchNumber: number;
-  seedA: number;
-  seedB: number;
-  teamA?: StandingRow;
-  teamB?: StandingRow;
-  teamAName?: string;
-  teamBName?: string;
-  scoreA?: number | null;
-  scoreB?: number | null;
-  pkA?: number | null;
-  pkB?: number | null;
-  status?: MatchStatus;
-  winner?: StandingRow;
-  winnerName?: string;
-  time?: string;
-  date?: string;
+  summary: string;
+  content: string;
+  ctaUrl: string;
+  imageUrl: string;
 }
 
 export interface LeagueDatabase {
   seasons: Season[];
   divisions: Division[];
   teams: Team[];
+  seasonTeams: SeasonTeam[];
   matches: Match[];
   honors: Honor[];
-  news: NewsStory[];
+  news: NewsItem[];
 }
 
-export interface SyncStatus {
-  lastSynced: string | null;
-  isSyncing: boolean;
-  error: string | null;
-  sheetUrl: string;
-  dataSource: 'built-in' | 'google-sheets';
-  validationIssues: string[];
+export type FormResult = 'W' | 'D' | 'L';
+
+export interface StandingRow {
+  rank: number;
+  teamId: string;
+  teamName: string;
+  color: string;
+  status: SeasonTeamStatus;
+  statusNote: string;
+  gp: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  gf: number;
+  ga: number;
+  gd: number;
+  points: number;
+  pointsAdjustment: number;
+  adjustmentReason: string;
+  form: FormResult[];
+  qualifiesForPlayoffs: boolean;
+}
+
+export interface RankTrajectorySeries {
+  teamId: string;
+  teamName: string;
+  color: string;
+  ranks: { gameweek: number; rank: number; points: number }[];
+}
+
+export type RoutePage =
+  | 'home'
+  | 'schedule'
+  | 'standings'
+  | 'stats'
+  | 'teams'
+  | 'teamDetail'
+  | 'news'
+  | 'info';
+
+export interface RouteState {
+  page: RoutePage;
+  teamId?: string;
 }
