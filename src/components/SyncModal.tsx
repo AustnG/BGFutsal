@@ -53,7 +53,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
     document.body.removeChild(link);
   };
 
-  const tabs = ['Seasons', 'Divisions', 'Teams', 'Matches', 'Honors', 'News'];
+  const tabs = ['Seasons', 'Divisions', 'Teams', 'Season_Teams', 'Matches', 'Honors', 'News'];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">

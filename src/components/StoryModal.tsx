@@ -95,7 +95,20 @@ export const StoryModal: React.FC<StoryModalProps> = ({ story, onClose }) => {
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end shrink-0">
+        <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0">
+          {story.ctaUrl ? (
+            <a
+              href={story.ctaUrl}
+              target={story.ctaUrl.includes('bgfutsal.com/#/') ? '_self' : '_blank'}
+              rel="noopener noreferrer"
+              onClick={story.ctaUrl.includes('bgfutsal.com/#/') ? onClose : undefined}
+              className="px-3.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg transition-colors"
+            >
+              View details →
+            </a>
+          ) : (
+            <span />
+          )}
           <button
             onClick={onClose}
             className="px-4 py-1.5 text-xs font-semibold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"

@@ -1,5 +1,5 @@
 export type TeamStatus = 'active' | 'withdrawn' | 'joined_midseason';
-export type MatchStatus = 'final' | 'upcoming' | 'postponed' | 'cancelled';
+export type MatchStatus = 'final' | 'upcoming' | 'postponed' | 'cancelled' | 'unrecorded';
 export type ForfeitType = 'none' | 'home' | 'away';
 export type AwardType = 'division_winner' | 'golden_boot' | 'golden_glove';
 
@@ -18,7 +18,7 @@ export interface Season {
   startDate: string;
   endDate: string;
   isCurrent: boolean;
-  status: 'active' | 'completed' | 'upcoming';
+  status: 'active' | 'completed' | 'upcoming' | 'no_data';
   description?: string;
 }
 
@@ -27,14 +27,25 @@ export interface Division {
   seasonId: string;
   name: string;
   tier: number;
+  playoffSpots?: number;
+}
+
+export interface TeamProfile {
+  id: string; // Canonical slug from Teams registry (e.g. "los-guapos")
+  name: string;
+  defaultColor?: string;
+  foundedSeason?: string;
+  formerNames?: string[];
+  notes?: string;
 }
 
 export interface Team {
-  id: string;
+  id: string; // Unique per-season key (e.g. "s2026-winter-los-guapos")
+  teamId?: string; // Canonical slug linking back to TeamProfile.id
   divisionId: string;
   seasonId: string;
   name: string;
-  color: string; // Hex code for team jersey color
+  color: string; // Resolved hex jersey color (Season_Teams override or Teams default)
   status: TeamStatus;
   statusNote?: string;
   pointsAdjustment?: number;
@@ -49,8 +60,8 @@ export interface Match {
   stage?: 'regular' | 'playoff';
   isPostseason?: boolean;
   roundName?: string; // e.g. "Quarterfinal", "Semifinal", "Championship Final", "Playoff", or "GW 1"
-  date: string; // e.g. "2026-02-15" or "Sun, Feb 15"
-  time: string; // e.g. "18:30" or "6:30 PM"
+  date: string; // ISO YYYY-MM-DD
+  time: string; // 24h HH:MM
   homeTeam: string;
   awayTeam: string;
   homeScore?: number | null;
@@ -81,6 +92,7 @@ export interface NewsStory {
   content: string;
   pinned: boolean;
   author: string;
+  ctaUrl?: string;
   imageUrl?: string;
 }
 
@@ -103,7 +115,7 @@ export interface StandingRow {
   goalDiff: number;
   points: number;
   form: ('W' | 'D' | 'L')[];
-  isPlayoffQualified: boolean; // Top 8 in division
+  isPlayoffQualified: boolean; // Top N in division (default 8)
   isTied?: boolean; // True if tied on points and all tie-breakers with another team
 }
 
@@ -131,6 +143,7 @@ export interface PlayoffMatch {
 export interface LeagueDatabase {
   seasons: Season[];
   divisions: Division[];
+  teamRegistry?: TeamProfile[];
   teams: Team[];
   matches: Match[];
   honors: Honor[];

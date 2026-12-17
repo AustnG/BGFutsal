@@ -1,20 +1,25 @@
 import { INITIAL_LEAGUE_DATA } from '../data/initialLeagueData';
 import {
+  AwardType,
   Division,
+  ForfeitType,
   Honor,
   LeagueDatabase,
   Match,
+  MatchStatus,
   NewsStory,
   Season,
   StoryCategory,
   STORY_CATEGORIES,
   SyncStatus,
   Team,
+  TeamProfile,
+  TeamStatus,
 } from '../types/league';
 import { normalizeTeamKey } from '../utils/calculations';
 import { parseFlexibleDateMs } from '../utils/dateTime';
 
-const STORAGE_KEY_DATA = 'bgfutsal_league_data_v1';
+const STORAGE_KEY_DATA = 'bgfutsal_league_data_v2';
 const STORAGE_KEY_SHEET_URL = 'bgfutsal_sheet_url_v1';
 const STORAGE_KEY_LAST_SYNC = 'bgfutsal_last_sync_v1';
 const STORAGE_KEY_DATA_SOURCE = 'bgfutsal_data_source_v1';
@@ -31,7 +36,7 @@ const AUTO_TEAM_PALETTE = [
 ];
 
 /**
- * Official Published Google Sheets database endpoints.
+ * Official Published Google Sheets database endpoints (7-tab schema).
  */
 export const DEFAULT_PUBLISHED_SHEET_BASE =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vTsCEKgTCuWzARJo4Qep3Cxxpzhz_hhnK6VNTmM7IkR2eukXjlufkkF_Np7lPofOl_Q6oIZCVXmY2if/pub';
@@ -39,11 +44,22 @@ export const DEFAULT_PUBLISHED_SHEET_BASE =
 export const DEFAULT_PUBLISHED_GIDS: Record<string, string> = {
   Seasons: '1017102117',
   Divisions: '798176882',
-  Teams: '898919565',
+  Teams: '1403671361',
+  Season_Teams: '898919565',
   Matches: '0',
   Honors: '78628730',
   News: '298781161',
 };
+
+const TAB_NAMES = [
+  'Seasons',
+  'Divisions',
+  'Teams',
+  'Season_Teams',
+  'Matches',
+  'Honors',
+  'News',
+] as const;
 
 export function isPublishedGoogleSheet(urlOrId: string): boolean {
   if (!urlOrId) return false;
@@ -76,14 +92,25 @@ export function extractSpreadsheetId(urlOrId: string): string | null {
   return null;
 }
 
+function slugifyTeamId(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 function normalizeStoryCategory(raw?: string): StoryCategory {
   if (!raw) return 'Announcement';
   const clean = raw.trim().toLowerCase();
   const exact = STORY_CATEGORIES.find((cat) => cat.toLowerCase() === clean);
   if (exact) return exact;
-  if (clean.includes('recap') || clean.includes('match')) return 'Matchday Recap';
+  if (clean.includes('recap') || clean.includes('result') || clean.includes('match')) {
+    return 'Matchday Recap';
+  }
   if (clean.includes('reg')) return 'Registration';
-  if (clean.includes('feature') || clean.includes('story') || clean.includes('final')) {
+  if (clean.includes('feature') || clean.includes('story') || clean.includes('article')) {
     return 'Feature Story';
   }
   return 'Announcement';
@@ -93,6 +120,82 @@ function parseFiniteNumber(raw: unknown, fallback: number): number {
   if (raw === undefined || raw === null || String(raw).trim() === '') return fallback;
   const num = Number(raw);
   return Number.isFinite(num) ? num : fallback;
+}
+
+function parseOptionalInt(raw?: string): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (trimmed === '' || trimmed === '-' || trimmed === '?') return null;
+  const num = Number(trimmed);
+  return Number.isFinite(num) ? num : null;
+}
+
+function parseBool(raw?: string): boolean {
+  if (!raw) return false;
+  return /^(true|yes|1)$/i.test(raw.trim());
+}
+
+function parseSeasonStatus(raw: string | undefined, isCurrent: boolean): Season['status'] {
+  const clean = (raw || '').trim().toLowerCase();
+  if (clean === 'active') return 'active';
+  if (clean === 'completed') return 'completed';
+  if (clean === 'upcoming') return 'upcoming';
+  if (clean === 'no_data') return 'no_data';
+  return isCurrent ? 'active' : 'completed';
+}
+
+function parseTeamStatus(raw?: string): TeamStatus {
+  const clean = (raw || '').trim().toLowerCase();
+  if (clean === 'withdrawn' || clean.includes('drop') || clean === 'inactive') {
+    return 'withdrawn';
+  }
+  if (clean === 'joined_midseason' || clean.includes('mid') || clean.includes('join')) {
+    return 'joined_midseason';
+  }
+  return 'active';
+}
+
+function parseForfeit(raw?: string): ForfeitType {
+  const clean = (raw || '').trim().toLowerCase();
+  if (clean === 'home' || clean.includes('home')) return 'home';
+  if (clean === 'away' || clean.includes('away')) return 'away';
+  return 'none';
+}
+
+function parseMatchStatus(
+  rawStatus: string | undefined,
+  homeScore: number | null,
+  awayScore: number | null,
+  forfeit: ForfeitType
+): MatchStatus {
+  const clean = (rawStatus || '').trim().toLowerCase();
+  if (clean === 'final') return 'final';
+  if (clean === 'scheduled' || clean === 'upcoming') return 'upcoming';
+  if (clean === 'postponed') return 'postponed';
+  if (clean === 'cancelled' || clean === 'canceled') return 'cancelled';
+  if (clean === 'unrecorded') return 'unrecorded';
+  if (forfeit !== 'none' || (homeScore !== null && awayScore !== null)) return 'final';
+  return 'upcoming';
+}
+
+function parsePlayoffRoundName(rawRound: string): string {
+  const clean = rawRound.trim().toLowerCase();
+  if (clean === 'qf' || clean.includes('quarter')) return 'Quarterfinal';
+  if (clean === 'sf' || clean.includes('semi')) return 'Semifinal';
+  if (clean === 'final' || clean.includes('champ')) return 'Championship Final';
+  if (clean === '3rd' || clean.includes('third')) return 'Third Place';
+  return rawRound.trim() || 'Playoff';
+}
+
+function parseAwardType(raw?: string): AwardType {
+  const clean = (raw || '').trim().toLowerCase();
+  if (clean.includes('boot') || clean.includes('scorer') || clean.includes('goal')) {
+    return 'golden_boot';
+  }
+  if (clean.includes('glove') || clean.includes('keeper') || clean.includes('gk')) {
+    return 'golden_glove';
+  }
+  return 'division_winner';
 }
 
 function isValidLeagueDatabase(candidate: unknown): candidate is LeagueDatabase {
@@ -195,7 +298,10 @@ async function fetchSheetTabCSV(
         `Published web links (/d/e/2PACX-...) only map to default tab GIDs. Use the standard Google Sheet sharing URL (/spreadsheets/d/<ID>/edit) for custom sheets.`
       );
     }
-    const gid = DEFAULT_PUBLISHED_GIDS[tabName] ?? '0';
+    const gid = DEFAULT_PUBLISHED_GIDS[tabName];
+    if (gid === undefined) {
+      throw new Error(`No default GID configured for tab "${tabName}".`);
+    }
     const baseUrl = sheetTarget.includes('/pub')
       ? sheetTarget.split('?')[0]
       : DEFAULT_PUBLISHED_SHEET_BASE;
@@ -288,6 +394,357 @@ export function saveLeagueDataToStorage(
   }
 }
 
+/**
+ * Pure parser for the 7-tab CSV payload — exported for unit testing and direct verification.
+ */
+export function parseLeagueCSVs(
+  tabCSVs: Partial<Record<(typeof TAB_NAMES)[number], string | null>>
+): { data: LeagueDatabase; validationIssues: string[] } {
+  const issues: string[] = [];
+
+  // 1. Seasons
+  const rawSeasonRows = (tabCSVs.Seasons ? parseCSV(tabCSVs.Seasons) : []).filter(
+    (r) => Boolean((r.season_id || r.id || '').trim())
+  );
+
+  let seasons: Season[] =
+    tabCSVs.Seasons !== null && rawSeasonRows.length > 0
+      ? rawSeasonRows.map((r) => {
+          const id = (r.season_id || r.id).trim();
+          const name = (r.name || r.season_name || id).trim();
+          const isCurrent = parseBool(r.is_current || r.current);
+          return {
+            id,
+            name,
+            startDate: (r.start_date || r.startdate || '').trim(),
+            endDate: (r.end_date || r.enddate || '').trim(),
+            isCurrent,
+            status: parseSeasonStatus(r.status, isCurrent),
+            description: (r.notes || r.description || '').trim(),
+          };
+        })
+      : [...INITIAL_LEAGUE_DATA.seasons];
+
+  if (!seasons.some((s) => s.isCurrent) && seasons.length > 0) {
+    seasons[seasons.length - 1].isCurrent = true;
+  }
+
+  const getSeasonWeight = (s: Season): number => {
+    const yearMatch = `${s.id} ${s.name} ${s.startDate}`.match(/(20\d\d)/);
+    const year = yearMatch ? parseInt(yearMatch[1], 10) : 2020;
+    const lower = `${s.id} ${s.name}`.toLowerCase();
+    let termWeight = 1;
+    if (lower.includes('winter')) termWeight = 4;
+    else if (lower.includes('fall')) termWeight = 3;
+    else if (lower.includes('summer')) termWeight = 2;
+    else if (lower.includes('spring')) termWeight = 1;
+    return year * 10 + termWeight;
+  };
+
+  seasons.sort((a, b) => {
+    if (a.isCurrent && !b.isCurrent) return -1;
+    if (!a.isCurrent && b.isCurrent) return 1;
+    return getSeasonWeight(b) - getSeasonWeight(a);
+  });
+
+  const seasonIdSet = new Set(seasons.map((s) => s.id));
+
+  // 2. Divisions
+  const rawDivRows = (tabCSVs.Divisions ? parseCSV(tabCSVs.Divisions) : []).filter(
+    (r) => Boolean((r.division_id || r.id || '').trim() && (r.season_id || '').trim())
+  );
+
+  const divisions: Division[] =
+    tabCSVs.Divisions !== null
+      ? rawDivRows.map((r, i) => ({
+          id: (r.division_id || r.id).trim(),
+          seasonId: r.season_id.trim(),
+          name: (r.name || r.division_name || `Division ${i + 1}`).trim(),
+          tier: parseFiniteNumber(r.tier || r.tier_level, i + 1),
+          playoffSpots: parseFiniteNumber(r.playoff_spots, 8),
+        }))
+      : [...INITIAL_LEAGUE_DATA.divisions];
+
+  const divisionIdSet = new Set(divisions.map((d) => d.id));
+
+  // 3. Teams (Master Club Registry)
+  const rawRegistryRows = (tabCSVs.Teams ? parseCSV(tabCSVs.Teams) : []).filter(
+    (r) => Boolean((r.team_id || '').trim() || (r.name || '').trim())
+  );
+
+  const teamRegistry: TeamProfile[] = [];
+  const profileById = new Map<string, TeamProfile>();
+  const profileByNameKey = new Map<string, TeamProfile>();
+
+  rawRegistryRows.forEach((r) => {
+    const name = (r.name || r.team_name || r.team_id || '').trim();
+    if (!name) return;
+    const id = (r.team_id || slugifyTeamId(name)).trim();
+    const formerNames = (r.former_names || '')
+      .split(/[,;]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const profile: TeamProfile = {
+      id,
+      name,
+      defaultColor: (r.default_color || r.color || '').trim() || undefined,
+      foundedSeason: (r.founded_season || '').trim() || undefined,
+      formerNames: formerNames.length > 0 ? formerNames : undefined,
+      notes: (r.notes || '').trim() || undefined,
+    };
+    teamRegistry.push(profile);
+    profileById.set(id, profile);
+    profileByNameKey.set(normalizeTeamKey(name), profile);
+    formerNames.forEach((alias) => {
+      const aliasKey = normalizeTeamKey(alias);
+      if (aliasKey && !profileByNameKey.has(aliasKey)) {
+        profileByNameKey.set(aliasKey, profile);
+      }
+    });
+  });
+
+  // 4. Season_Teams (Per-Season Enrollment & Overrides)
+  const rawSeasonTeamRows = (
+    tabCSVs.Season_Teams ? parseCSV(tabCSVs.Season_Teams) : []
+  ).filter((r) =>
+    Boolean((r.season_id || '').trim() && (r.team_name || r.name || r.team_id || '').trim())
+  );
+
+  let autoColorIndex = 0;
+  const pickFallbackColor = () =>
+    AUTO_TEAM_PALETTE[autoColorIndex++ % AUTO_TEAM_PALETTE.length];
+
+  const teams: Team[] =
+    tabCSVs.Season_Teams !== null
+      ? rawSeasonTeamRows.map((r) => {
+          const seasonId = r.season_id.trim();
+          const divisionId = (r.division_id || '').trim();
+          const rawTeamId = (r.team_id || '').trim();
+          const rawName = (r.team_name || r.name || rawTeamId).trim();
+
+          const profile =
+            profileById.get(rawTeamId) || profileByNameKey.get(normalizeTeamKey(rawName));
+          const canonicalName = profile?.name || rawName;
+          const canonicalSlug = profile?.id || rawTeamId || slugifyTeamId(canonicalName);
+
+          const overrideColor = (r.color || r.jersey_color || '').trim();
+          const resolvedColor = overrideColor || profile?.defaultColor || pickFallbackColor();
+
+          if (!seasonIdSet.has(seasonId)) {
+            issues.push(`Season_Teams: unknown season_id "${seasonId}" for "${canonicalName}".`);
+          }
+          if (divisionId && !divisionIdSet.has(divisionId)) {
+            issues.push(
+              `Season_Teams: unknown division_id "${divisionId}" for "${canonicalName}".`
+            );
+          }
+
+          return {
+            id: `${seasonId}-${canonicalSlug}`,
+            teamId: canonicalSlug,
+            divisionId,
+            seasonId,
+            name: canonicalName,
+            color: resolvedColor,
+            status: parseTeamStatus(r.status),
+            statusNote: (r.status_note || r.notes || '').trim(),
+            pointsAdjustment: parseFiniteNumber(r.points_adjustment, 0),
+            adjustmentReason: (r.adjustment_reason || '').trim(),
+          };
+        })
+      : [...INITIAL_LEAGUE_DATA.teams];
+
+  const knownTeamSeasonKeys = new Set(
+    teams.map((t) => `${t.seasonId}:::${normalizeTeamKey(t.name)}`)
+  );
+
+  // 5. Matches
+  const rawMatchRows = (tabCSVs.Matches ? parseCSV(tabCSVs.Matches) : []).filter((r) =>
+    Boolean((r.home_team || r.hometeam || '').trim() || (r.away_team || r.awayteam || '').trim())
+  );
+
+  const matches: Match[] = [];
+  if (tabCSVs.Matches !== null) {
+    const seenMatchIds = new Set<string>();
+
+    rawMatchRows.forEach((r, idx) => {
+      const rawHome = (r.home_team || r.hometeam || '').trim();
+      const rawAway = (r.away_team || r.awayteam || '').trim();
+      if (!rawHome || !rawAway) return;
+
+      const seasonId = (r.season_id || '').trim();
+      const divisionId = (r.division_id || '').trim();
+      if (!seasonId || !divisionId) {
+        issues.push(`Matches row ${idx + 2}: missing season_id or division_id.`);
+        return;
+      }
+
+      const homeProfile = profileByNameKey.get(normalizeTeamKey(rawHome));
+      const awayProfile = profileByNameKey.get(normalizeTeamKey(rawAway));
+      const homeTeam = homeProfile?.name || rawHome;
+      const awayTeam = awayProfile?.name || rawAway;
+
+      // Auto-register into in-memory teams list if a match references an unlisted team, and warn
+      for (const teamName of [homeTeam, awayTeam]) {
+        const key = `${seasonId}:::${normalizeTeamKey(teamName)}`;
+        if (!knownTeamSeasonKeys.has(key)) {
+          const prof = profileByNameKey.get(normalizeTeamKey(teamName));
+          const slug = prof?.id || slugifyTeamId(teamName);
+          teams.push({
+            id: `${seasonId}-${slug}`,
+            teamId: slug,
+            divisionId,
+            seasonId,
+            name: teamName,
+            color: prof?.defaultColor || pickFallbackColor(),
+            status: 'active',
+          });
+          knownTeamSeasonKeys.add(key);
+          issues.push(
+            `Matches (${r.match_id || idx + 2}): "${teamName}" not found in Season_Teams for ${seasonId}.`
+          );
+        }
+      }
+
+      const stageRaw = (r.stage || '').trim().toLowerCase();
+      const roundRaw = (r.round || r.gameweek || '').trim();
+      const isPostseason = stageRaw === 'playoff';
+
+      let gameweek = 0;
+      let roundName = '';
+      if (isPostseason) {
+        gameweek = 0;
+        roundName = parsePlayoffRoundName(roundRaw);
+      } else {
+        const parsedGw = parseInt(roundRaw, 10);
+        gameweek = Number.isFinite(parsedGw) && parsedGw > 0 ? parsedGw : 0;
+        roundName = gameweek > 0 ? `GW ${gameweek}` : 'Regular';
+      }
+
+      const homeScore = parseOptionalInt(r.home_score);
+      const awayScore = parseOptionalInt(r.away_score);
+      const homePk = parseOptionalInt(r.home_pk);
+      const awayPk = parseOptionalInt(r.away_pk);
+      const forfeit = parseForfeit(r.forfeit);
+      const status = parseMatchStatus(r.status, homeScore, awayScore, forfeit);
+
+      let matchId = (r.match_id || r.id || `m-${idx + 1}`).trim();
+      if (seenMatchIds.has(matchId)) {
+        matchId = `${matchId}_${idx + 1}`;
+      }
+      seenMatchIds.add(matchId);
+
+      matches.push({
+        id: matchId,
+        seasonId,
+        divisionId,
+        gameweek,
+        stage: isPostseason ? 'playoff' : 'regular',
+        isPostseason,
+        roundName,
+        date: (r.date || '').trim(),
+        time: (r.time || '').trim(),
+        homeTeam,
+        awayTeam,
+        homeScore,
+        awayScore,
+        homePk,
+        awayPk,
+        status,
+        forfeit,
+        notes: (r.notes || '').trim(),
+      });
+    });
+  } else {
+    matches.push(...INITIAL_LEAGUE_DATA.matches);
+  }
+
+  // 6. Honors
+  const rawHonorRows = (tabCSVs.Honors ? parseCSV(tabCSVs.Honors) : []).filter((r) =>
+    Boolean(
+      (r.season_id || '').trim() &&
+        ((r.recipient || r.winner_name || '').trim() || (r.team_name || r.team || '').trim())
+    )
+  );
+
+  const honors: Honor[] =
+    tabCSVs.Honors !== null
+      ? rawHonorRows.map((r, i) => ({
+          id: (r.honor_id || r.id || `h-${i + 1}`).trim(),
+          seasonId: r.season_id.trim(),
+          divisionId: (r.division_id || '').trim(),
+          awardType: parseAwardType(r.award_type || r.award),
+          recipient: (r.recipient || r.winner_name || '').trim(),
+          teamName: (r.team_name || r.team || '').trim(),
+          statDetail: (r.stat_detail || r.stats || '').trim(),
+        }))
+      : [...INITIAL_LEAGUE_DATA.honors];
+
+  // 7. News
+  const rawNewsRows = (tabCSVs.News ? parseCSV(tabCSVs.News) : []).filter((r) =>
+    Boolean((r.title || '').trim())
+  );
+
+  let news: NewsStory[] =
+    tabCSVs.News !== null && rawNewsRows.length > 0 ? [] : [...INITIAL_LEAGUE_DATA.news];
+
+  if (rawNewsRows.length > 0) {
+    news = rawNewsRows
+      .map((r, i) => {
+        const rawImage = (r.image_url || r.image || '').trim();
+        const imageUrl = /^(none|n\/a|na|null|-|—)$/i.test(rawImage) ? '' : rawImage;
+        const ctaUrl = (r.cta_url || '').trim();
+        let summary = (r.summary || '').trim();
+        let content = (r.content || '').trim();
+
+        if (!summary && content) {
+          const firstLine = content.split('\n').map((l) => l.trim()).filter(Boolean)[0] || '';
+          summary = firstLine.length > 160 ? firstLine.slice(0, 157) + '...' : firstLine;
+        } else if (summary && !content) {
+          content = summary;
+        } else if (!summary && !content) {
+          summary = 'Click to read full league announcement.';
+          content = summary;
+        }
+
+        return {
+          id: (r.news_id || r.id || `n-${i + 1}`).trim(),
+          title: r.title.trim(),
+          date: (r.date || '').trim(),
+          category: normalizeStoryCategory(r.category),
+          summary,
+          content,
+          pinned: parseBool(r.pinned),
+          author: (r.author || '').trim() || 'BGFutsal League Office',
+          ctaUrl: ctaUrl || undefined,
+          imageUrl: imageUrl || undefined,
+          sheetRowIndex: i,
+        };
+      })
+      .sort((a, b) => {
+        const timeA = parseFlexibleDateMs(a.date);
+        const timeB = parseFlexibleDateMs(b.date);
+        if (timeA !== timeB) return timeB - timeA;
+        return b.sheetRowIndex - a.sheetRowIndex;
+      })
+      .map(({ sheetRowIndex: _rowIdx, ...story }) => story);
+  }
+
+  return {
+    data: {
+      seasons,
+      divisions,
+      teamRegistry,
+      teams,
+      matches,
+      honors,
+      news,
+    },
+    validationIssues: issues,
+  };
+}
+
 export async function syncWithGoogleSheet(
   sheetUrlOrId: string,
   signal?: AbortSignal
@@ -300,675 +757,57 @@ export async function syncWithGoogleSheet(
     throw new Error('Please provide a valid Google Sheet URL or published link.');
   }
 
-  const issues: string[] = [];
-  const tabNames = ['Seasons', 'Divisions', 'Teams', 'Matches', 'Honors', 'News'];
+  const fetchIssues: string[] = [];
   const results = await Promise.allSettled(
-    tabNames.map((name) => fetchSheetTabCSV(target, name, signal))
+    TAB_NAMES.map((name) => fetchSheetTabCSV(target, name, signal))
   );
 
   if (signal?.aborted) {
     throw new DOMException('Sync aborted', 'AbortError');
   }
 
-  const tabCSVs: Record<string, string | null> = {};
-  tabNames.forEach((name, idx) => {
+  const tabCSVs: Partial<Record<(typeof TAB_NAMES)[number], string | null>> = {};
+  TAB_NAMES.forEach((name, idx) => {
     const res = results[idx];
     if (res.status === 'fulfilled') {
       tabCSVs[name] = res.value;
     } else {
       tabCSVs[name] = null;
-      issues.push(`Could not fetch tab "${name}".`);
+      fetchIssues.push(`Could not fetch tab "${name}".`);
     }
   });
 
-  const anyTabSucceeded = Object.values(tabCSVs).some((v) => v !== null);
-  if (!anyTabSucceeded) {
-    throw new Error('Unable to reach any Google Sheets tab. Check permissions or network connection.');
-  }
-
-  // 1. Parse Seasons
-  const rawSeasonRows = tabCSVs['Seasons'] ? parseCSV(tabCSVs['Seasons']) : [];
-  let seasons: Season[] =
-    tabCSVs['Seasons'] !== null && rawSeasonRows.length > 0
-      ? []
-      : [...INITIAL_LEAGUE_DATA.seasons];
-
-  if (rawSeasonRows.length > 0) {
-    seasons = rawSeasonRows.map((r, i) => {
-      const id = r.season_id || r.id || `s-${i + 1}`;
-      let name = r.name || r.season_name || '';
-      if (!name) {
-        name = id.includes(' ') ? id : `Season ${i + 1}`;
-      }
-      const isCurrent = (r.is_current || r.current || '').toLowerCase().trim() === 'true';
-
-      return {
-        id,
-        name,
-        startDate: r.start_date || r.startdate || '',
-        endDate: r.end_date || r.enddate || '',
-        isCurrent,
-        status: isCurrent ? 'active' : 'completed',
-        description: r.description || '',
-      };
-    });
-
-    if (!seasons.some((s) => s.isCurrent) && seasons.length > 0) {
-      const currentCandidate =
-        seasons.find((s) => s.id === 's2026-winter' || s.id.includes('2026')) ||
-        seasons[seasons.length - 1];
-      if (currentCandidate) {
-        currentCandidate.isCurrent = true;
-      }
-    }
-
-    const getSeasonWeight = (s: Season): number => {
-      const yearMatch = (s.id + ' ' + s.name + ' ' + s.startDate).match(/(20\d\d)/);
-      const year = yearMatch ? parseInt(yearMatch[1], 10) : 2020;
-      const lower = (s.id + ' ' + s.name).toLowerCase();
-      let termWeight = 1;
-      if (lower.includes('winter')) termWeight = 4;
-      else if (lower.includes('fall')) termWeight = 3;
-      else if (lower.includes('summer')) termWeight = 2;
-      else if (lower.includes('spring')) termWeight = 1;
-      return year * 10 + termWeight;
-    };
-
-    seasons.sort((a, b) => {
-      if (a.isCurrent && !b.isCurrent) return -1;
-      if (!a.isCurrent && b.isCurrent) return 1;
-      return getSeasonWeight(b) - getSeasonWeight(a);
-    });
-  }
-
-  // 2. Parse Divisions
-  const rawDivRows = tabCSVs['Divisions'] ? parseCSV(tabCSVs['Divisions']) : [];
-  let divisions: Division[] =
-    tabCSVs['Divisions'] !== null ? [] : [...INITIAL_LEAGUE_DATA.divisions];
-
-  if (rawDivRows.length > 0) {
-    divisions = rawDivRows.map((r, i) => ({
-      id: r.division_id || r.id || `div-${i + 1}`,
-      seasonId: r.season_id || seasons[0]?.id || 's2026-winter',
-      name: r.name || r.division_name || `Division ${i + 1}`,
-      tier: parseFiniteNumber(r.tier || r.tier_level, i + 1),
-    }));
-  }
-
-  // Synthesize missing division entries for seasons without explicit Division rows
-  const existingDivSeasonIds = new Set(divisions.map((d) => d.seasonId));
-  seasons.forEach((s) => {
-    if (!existingDivSeasonIds.has(s.id)) {
-      const isDivB = s.id.endsWith(' B') || s.name.endsWith(' B');
-      divisions.push({
-        id: `${s.id}-main`,
-        seasonId: s.id,
-        name: isDivB ? 'Division B' : 'Division A',
-        tier: isDivB ? 2 : 1,
-      });
-    }
-  });
-
-  const resolveSeasonId = (rawSeason?: string): string => {
-    if (!rawSeason) {
-      const curr = seasons.find((s) => s.isCurrent);
-      return curr ? curr.id : seasons[0]?.id || 's2026-winter';
-    }
-    const clean = rawSeason.trim().toLowerCase();
-    for (const s of seasons) {
-      if (s.id.toLowerCase() === clean) return s.id;
-      const sNameClean = s.name.toLowerCase();
-      if (clean.includes(sNameClean) || sNameClean.includes(clean)) return s.id;
-    }
-    const yearMatch = clean.match(/(20\d\d)/);
-    if (yearMatch) {
-      const y = yearMatch[1];
-      const isWinter = clean.includes('winter');
-      const isSpring = clean.includes('spring');
-      const isFall = clean.includes('fall');
-      const matched = seasons.find((s) => {
-        const sL = (s.id + ' ' + s.name).toLowerCase();
-        return (
-          sL.includes(y) &&
-          ((isWinter && sL.includes('winter')) ||
-            (isSpring && sL.includes('spring')) ||
-            (isFall && sL.includes('fall')))
-        );
-      });
-      if (matched) return matched.id;
-    }
-    return seasons[0]?.id || 's2026-winter';
-  };
-
-  const resolveDivisionId = (seasonId: string, rawDiv?: string, rawSeason?: string): string => {
-    const seasonDivs = divisions.filter((d) => d.seasonId === seasonId);
-    if (seasonDivs.length === 0) return '';
-    if (seasonDivs.length === 1) return seasonDivs[0].id;
-
-    const divStr = ((rawDiv || '') + ' ' + (rawSeason || '')).toUpperCase();
-    if (
-      divStr.includes('DIVISION B') ||
-      divStr.includes(' B') ||
-      divStr.endsWith('B') ||
-      divStr.includes('TIER 2') ||
-      divStr.includes('DIV-B')
-    ) {
-      const b = seasonDivs.find(
-        (d) =>
-          d.name.toUpperCase().includes('B') ||
-          d.id.toLowerCase().includes('div-b') ||
-          d.tier === 2
-      );
-      if (b) return b.id;
-    }
-    const a = seasonDivs.find(
-      (d) =>
-        d.name.toUpperCase().includes('A') ||
-        d.id.toLowerCase().includes('div-a') ||
-        d.tier === 1
+  if (!Object.values(tabCSVs).some((v) => v !== null)) {
+    throw new Error(
+      'Unable to reach any Google Sheets tab. Check permissions or network connection.'
     );
-    return a ? a.id : seasonDivs[0].id;
-  };
-
-  // 3. Parse Teams
-  const rawTeamRows = tabCSVs['Teams'] ? parseCSV(tabCSVs['Teams']) : [];
-  let teams: Team[] =
-    tabCSVs['Teams'] !== null ? [] : [...INITIAL_LEAGUE_DATA.teams];
-
-  if (rawTeamRows.length > 0) {
-    teams = [];
-    rawTeamRows.forEach((r) => {
-      const teamName = (r.name || r.team_id || '').trim();
-      if (!teamName) return;
-
-      const rawSeason = (r.season || r.season_id || '').trim();
-      const season = resolveSeasonId(rawSeason);
-      const divId = resolveDivisionId(season, r.division_id || r.division, rawSeason);
-
-      const statusVal = (r.status || '').toLowerCase().trim();
-      const droppedVal = (r.dropped || '').toLowerCase().trim();
-      let status: 'active' | 'withdrawn' | 'joined_midseason' = 'active';
-      if (droppedVal === 'true' || statusVal.includes('withdrawn') || statusVal.includes('drop')) {
-        status = 'withdrawn';
-      } else if (statusVal.includes('mid') || statusVal.includes('join')) {
-        status = 'joined_midseason';
-      }
-
-      teams.push({
-        id: `${season}-${teamName.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
-        divisionId: divId,
-        seasonId: season,
-        name: teamName,
-        color: r.teamcolor || r.color || r.jersey_color || r.hex || '#059669',
-        status,
-        statusNote: r.notes || r.status_note || '',
-        pointsAdjustment: parseFiniteNumber(r.points_adjustment, 0),
-        adjustmentReason: r.adjustment_reason || r.points_reason || '',
-      });
-    });
   }
 
-  const knownTeamSeasonMap = new Set(
-    teams.map((t) => `${t.seasonId}:::${normalizeTeamKey(t.name)}`)
-  );
-
-  // 4. Parse Matches
-  let matches: Match[] = [];
-  const rawMatchRows = tabCSVs['Matches'] ? parseCSV(tabCSVs['Matches']) : [];
-  if (rawMatchRows.length > 0) {
-    const seenMatchIds = new Set<string>();
-    let lastKnownSeason = seasons[0]?.id || 's2026-winter';
-    let previousWasPostseason = false;
-    let previousSeasonId = '';
-    let autoColorIndex = 0;
-
-    const findExistingTeamName = (season: string, rawName: string): string | null => {
-      const clean = normalizeTeamKey(rawName);
-      if (knownTeamSeasonMap.has(`${season}:::${clean}`)) return rawName;
-      const simplified = clean
-        .split(/[\s_-]+/)
-        .map((w) => w.replace(/s$/, ''))
-        .join(' ');
-      for (const t of teams) {
-        if (t.seasonId === season) {
-          const tSimp = normalizeTeamKey(t.name)
-            .split(/[\s_-]+/)
-            .map((w) => w.replace(/s$/, ''))
-            .join(' ');
-          if (tSimp === simplified) {
-            return t.name;
-          }
-        }
-      }
-      return null;
-    };
-
-    rawMatchRows.forEach((r, i) => {
-      const homeName = (r.home_team || r.hometeam || r.home || '').trim();
-      const awayName = (r.away_team || r.awayteam || r.away || '').trim();
-      if (!homeName && !awayName) return;
-
-      let rawSeason = (r.season_id || r.season || '').trim();
-      if (rawSeason) {
-        lastKnownSeason = rawSeason;
-      } else {
-        rawSeason = lastKnownSeason;
-      }
-      const seasonId = resolveSeasonId(rawSeason);
-      const divId = resolveDivisionId(seasonId, r.division_id || r.division, rawSeason);
-
-      let resolvedHomeName = findExistingTeamName(seasonId, homeName);
-      if (!resolvedHomeName && homeName) {
-        resolvedHomeName = homeName;
-        const color = AUTO_TEAM_PALETTE[autoColorIndex++ % AUTO_TEAM_PALETTE.length];
-        teams.push({
-          id: `${seasonId}-${homeName.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
-          divisionId: divId,
-          seasonId,
-          name: homeName,
-          color,
-          status: 'active',
-        });
-        knownTeamSeasonMap.add(`${seasonId}:::${normalizeTeamKey(homeName)}`);
-      }
-
-      let resolvedAwayName = findExistingTeamName(seasonId, awayName);
-      if (!resolvedAwayName && awayName) {
-        resolvedAwayName = awayName;
-        const color = AUTO_TEAM_PALETTE[autoColorIndex++ % AUTO_TEAM_PALETTE.length];
-        teams.push({
-          id: `${seasonId}-${awayName.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
-          divisionId: divId,
-          seasonId,
-          name: awayName,
-          color,
-          status: 'active',
-        });
-        knownTeamSeasonMap.add(`${seasonId}:::${normalizeTeamKey(awayName)}`);
-      }
-
-      let forfeit: 'none' | 'home' | 'away' = 'none';
-      const homeForfeit = (r.homeforfeit || r.home_forfeit || '').toLowerCase().trim() === 'true';
-      const awayForfeit = (r.awayforfeit || r.away_forfeit || '').toLowerCase().trim() === 'true';
-      const forfeitVal = (r.forfeit || r.forfeit_team || '').toLowerCase().trim();
-      const statusVal = (r.status || '').toLowerCase().trim();
-
-      if (homeForfeit || forfeitVal.includes('home') || statusVal.includes('forfeit_home')) {
-        forfeit = 'home';
-      } else if (awayForfeit || forfeitVal.includes('away') || statusVal.includes('forfeit_away')) {
-        forfeit = 'away';
-      }
-
-      let homeScore: number | null = null;
-      let awayScore: number | null = null;
-      if (r.home_score !== '' && r.home_score !== '-' && !isNaN(Number(r.home_score))) {
-        homeScore = Number(r.home_score);
-      }
-      if (r.away_score !== '' && r.away_score !== '-' && !isNaN(Number(r.away_score))) {
-        awayScore = Number(r.away_score);
-      }
-
-      let homePk: number | null = null;
-      let awayPk: number | null = null;
-      const rawHomePk =
-        r.home_pk ??
-        r.homepk ??
-        r.home_pks ??
-        r.homepks ??
-        r.home_penalty ??
-        r.home_penalties ??
-        r.pk_home;
-      const rawAwayPk =
-        r.away_pk ??
-        r.awaypk ??
-        r.away_pks ??
-        r.awaypks ??
-        r.away_penalty ??
-        r.away_penalties ??
-        r.pk_away;
-
-      if (
-        rawHomePk !== undefined &&
-        rawHomePk !== null &&
-        String(rawHomePk).trim() !== '' &&
-        !isNaN(Number(rawHomePk))
-      ) {
-        homePk = Number(rawHomePk);
-      }
-      if (
-        rawAwayPk !== undefined &&
-        rawAwayPk !== null &&
-        String(rawAwayPk).trim() !== '' &&
-        !isNaN(Number(rawAwayPk))
-      ) {
-        awayPk = Number(rawAwayPk);
-      }
-
-      if (homePk === null || awayPk === null) {
-        const textToSearch = `${r.notes || ''} ${r.round || ''} ${r.status || ''}`;
-        const matchPk1 = textToSearch.match(
-          /(?:pk|pks|penalty|penalties|shootout)[:\s]*\(?(\d+)[\s\-–—:]+(\d+)\)?/i
-        );
-        const matchPk2 = textToSearch.match(/\(?(\d+)[\s\-–—:]+(\d+)\)?\s*(?:pk|pks|penalties|penalty)/i);
-        const matchPk = matchPk1 || matchPk2;
-        if (matchPk) {
-          homePk = parseInt(matchPk[1], 10);
-          awayPk = parseInt(matchPk[2], 10);
-        }
-      }
-
-      let status: 'final' | 'upcoming' | 'postponed' | 'cancelled' = 'upcoming';
-      if (forfeit !== 'none' || (homeScore !== null && awayScore !== null)) {
-        status = 'final';
-      }
-      if (statusVal.includes('postpone')) status = 'postponed';
-      if (statusVal.includes('cancel')) status = 'cancelled';
-
-      const rawGwStr = (r.gameweek || r.gw || '').toString().trim();
-      const rawGwLower = rawGwStr.toLowerCase();
-      const rawRoundStr = (r.round || r.round_name || r.stage || r.match_type || '')
-        .toString()
-        .trim()
-        .toLowerCase();
-      const rawNotesStr = (r.notes || '').toString().trim().toLowerCase();
-      const rawTeamsStr = `${homeName} ${awayName}`.toLowerCase();
-
-      const isPlayoffKeyword = (str: string) =>
-        str.includes('playoff') ||
-        str.includes('postseason') ||
-        str.includes('quarter') ||
-        str.includes('qf') ||
-        str.includes('semi') ||
-        str.includes('sf') ||
-        str.includes('championship') ||
-        str.includes('final') ||
-        /\[\d+\]/.test(str);
-
-      let isPostseason =
-        isPlayoffKeyword(rawGwLower) ||
-        isPlayoffKeyword(rawRoundStr) ||
-        isPlayoffKeyword(rawNotesStr) ||
-        isPlayoffKeyword(rawTeamsStr);
-
-      if (!rawGwStr && previousWasPostseason && previousSeasonId === seasonId) {
-        isPostseason = true;
-      }
-
-      let parsedGw = 1;
-      const parsedNum = parseInt(rawGwStr, 10);
-      if (!isNaN(parsedNum)) {
-        parsedGw = parsedNum;
-        if (parsedGw > 10 && !rawRoundStr.includes('regular')) {
-          isPostseason = true;
-        }
-      } else if (isPostseason) {
-        parsedGw = 0;
-      }
-
-      let roundName = '';
-      const combinedMeta = `${rawGwLower} ${rawRoundStr} ${rawNotesStr} ${rawTeamsStr}`;
-      if (combinedMeta.includes('quarter') || combinedMeta.includes('qf')) {
-        roundName = 'Quarterfinal';
-      } else if (combinedMeta.includes('semi') || combinedMeta.includes('sf')) {
-        roundName = 'Semifinal';
-      } else if (
-        combinedMeta.includes('final') ||
-        combinedMeta.includes('championship') ||
-        combinedMeta.includes('champ')
-      ) {
-        roundName = 'Championship Final';
-      } else if (isPostseason) {
-        roundName = 'Playoff';
-      }
-
-      previousWasPostseason = isPostseason;
-      previousSeasonId = seasonId;
-
-      let matchId = (r.match_id || r.id || '').trim();
-      if (!matchId) {
-        matchId = `m-${i + 1}`;
-      }
-      if (seenMatchIds.has(matchId)) {
-        matchId = `${matchId}_${i + 1}`;
-      }
-      seenMatchIds.add(matchId);
-
-      matches.push({
-        id: matchId,
-        seasonId,
-        divisionId: divId,
-        gameweek: parsedGw,
-        stage: isPostseason ? 'playoff' : 'regular',
-        isPostseason,
-        roundName: roundName || (parsedGw > 0 ? `GW ${parsedGw}` : 'Playoff'),
-        date: r.date || '',
-        time: r.time || '',
-        homeTeam: resolvedHomeName || homeName,
-        awayTeam: resolvedAwayName || awayName,
-        homeScore,
-        awayScore,
-        homePk,
-        awayPk,
-        status,
-        forfeit,
-        notes: r.notes || '',
-      });
-    });
-
-    const seasonDivMap = new Map<string, Match[]>();
-    matches.forEach((m) => {
-      const key = `${m.seasonId}:::${m.divisionId}`;
-      if (!seasonDivMap.has(key)) seasonDivMap.set(key, []);
-      seasonDivMap.get(key)!.push(m);
-    });
-
-    seasonDivMap.forEach((divMatchList) => {
-      const playoffs = divMatchList.filter((m) => m.isPostseason);
-      if (playoffs.length > 0) {
-        const chunks = Math.ceil(playoffs.length / 7);
-        for (let c = 0; c < chunks; c++) {
-          const slice = playoffs.slice(c * 7, (c + 1) * 7);
-          slice.forEach((m, idx) => {
-            if (!m.roundName || m.roundName === 'Playoff') {
-              if (idx < 4) m.roundName = 'Quarterfinal';
-              else if (idx < 6) m.roundName = 'Semifinal';
-              else m.roundName = 'Championship Final';
-            }
-          });
-        }
-      }
-    });
-  } else if (tabCSVs['Matches'] === null) {
-    matches = [...INITIAL_LEAGUE_DATA.matches];
-  }
-
-  // 5. Parse Honors (avoid leaking demo honors when live Honors tab is fetched/empty)
-  const rawHonorRows = tabCSVs['Honors'] ? parseCSV(tabCSVs['Honors']) : [];
-  let honors: Honor[] =
-    tabCSVs['Honors'] !== null || rawSeasonRows.length > 0 ? [] : [...INITIAL_LEAGUE_DATA.honors];
-
-  if (rawHonorRows.length > 0) {
-    honors = rawHonorRows.map((r, i) => {
-      let awardType: 'division_winner' | 'golden_boot' | 'golden_glove' = 'division_winner';
-      const rawAward = (r.award_type || r.award || '').toLowerCase();
-      if (rawAward.includes('boot') || rawAward.includes('scorer') || rawAward.includes('goal')) {
-        awardType = 'golden_boot';
-      } else if (
-        rawAward.includes('glove') ||
-        rawAward.includes('keeper') ||
-        rawAward.includes('gk')
-      ) {
-        awardType = 'golden_glove';
-      }
-
-      const seasonId = resolveSeasonId(r.season_id || r.season);
-      const divisionId = resolveDivisionId(seasonId, r.division_id || r.division, r.season_id);
-
-      return {
-        id: r.honor_id || r.id || `h-${i + 1}`,
-        seasonId,
-        divisionId,
-        awardType,
-        recipient: r.recipient || r.winner_name || r.name || '',
-        teamName: r.team_name || r.team || '',
-        statDetail: r.stat_detail || r.stats || '',
-      };
-    });
-  }
-
-  rawSeasonRows.forEach((r) => {
-    const rawSeasonId = r.season_id;
-    if (!rawSeasonId) return;
-    const seasonId = resolveSeasonId(rawSeasonId);
-    const divId = divisions.find((d) => d.seasonId === seasonId)?.id || `${seasonId}-main`;
-
-    if (r.seasonwinner) {
-      honors.push({
-        id: `hw-${seasonId}`,
-        seasonId,
-        divisionId: divId,
-        awardType: 'division_winner',
-        recipient: r.seasonwinner,
-        teamName: r.seasonwinner,
-        statDetail: 'Season Champion',
-      });
-    }
-    if (r.goldenboot) {
-      honors.push({
-        id: `hb-${seasonId}`,
-        seasonId,
-        divisionId: divId,
-        awardType: 'golden_boot',
-        recipient: r.goldenboot,
-        teamName: r.goldenbootteam || '',
-        statDetail: r.goldenbootgoalsfor ? `${r.goldenbootgoalsfor} Goals` : 'Top Scorer',
-      });
-    }
-    if (r.goldenglove) {
-      honors.push({
-        id: `hg-${seasonId}`,
-        seasonId,
-        divisionId: divId,
-        awardType: 'golden_glove',
-        recipient: r.goldenglove,
-        teamName: r.goldengloveteam || '',
-        statDetail: r.goldenglovegoalsagainst
-          ? `${r.goldenglovegoalsagainst} Goals Conceded`
-          : 'Golden Glove Award',
-      });
-    }
-  });
-
-  // 6. Parse News
-  const rawNewsRows = tabCSVs['News'] ? parseCSV(tabCSVs['News']) : [];
-  let news: NewsStory[] =
-    tabCSVs['News'] !== null && rawNewsRows.length > 0 ? [] : [...INITIAL_LEAGUE_DATA.news];
-
-  if (rawNewsRows.length > 0) {
-    const parsedStories = rawNewsRows.map((r, i) => {
-      let imageUrl = (r.image_url || r.image || '').trim();
-      if (/^(none|n\/a|na|null|-|—)$/i.test(imageUrl)) {
-        imageUrl = '';
-      }
-      if (!imageUrl && r.summary && /^https?:\/\//i.test(r.summary.trim())) {
-        imageUrl = r.summary.trim();
-      }
-      if (!imageUrl && r.content && /^https?:\/\//i.test(r.content.trim())) {
-        imageUrl = r.content.trim();
-      }
-
-      let rawContent = (r.content || '').trim();
-      let rawSummary = (r.summary || '').trim();
-
-      if (/^https?:\/\//i.test(rawContent)) rawContent = '';
-      if (/^https?:\/\//i.test(rawSummary)) rawSummary = '';
-
-      let content = rawContent;
-      let summary = rawSummary;
-
-      if (!summary && content) {
-        const firstLine = content.split('\n').map((l) => l.trim()).filter(Boolean)[0] || '';
-        summary = firstLine.length > 160 ? firstLine.slice(0, 157) + '...' : firstLine;
-      } else if (summary && !content) {
-        content = summary;
-      } else if (!summary && !content) {
-        summary = 'Click to read full league announcement.';
-        content = 'No additional details provided.';
-      }
-
-      const isPinned = Boolean(r.pinned && /^(true|yes|1)$/i.test(r.pinned.trim()));
-
-      return {
-        id: r.news_id || r.id || `n-${i + 1}`,
-        title: r.title || `Announcement ${i + 1}`,
-        date: r.date || '',
-        category: normalizeStoryCategory(r.category),
-        summary,
-        content,
-        pinned: isPinned,
-        author: r.author && !r.author.startsWith('#') ? r.author : 'BGFutsal League Office',
-        imageUrl: imageUrl || undefined,
-        sheetRowIndex: i,
-      };
-    });
-
-    news = parsedStories
-      .sort((a, b) => {
-        const timeA = parseFlexibleDateMs(a.date);
-        const timeB = parseFlexibleDateMs(b.date);
-        if (timeA !== timeB) {
-          return timeB - timeA;
-        }
-        return b.sheetRowIndex - a.sheetRowIndex;
-      })
-      .map(({ sheetRowIndex: _rowIdx, ...story }) => story);
-  }
-
-  const finalMatches: Match[] = [];
-  const seenFinalMatchIds = new Set<string>();
-  matches.forEach((m, idx) => {
-    let safeId = m.id || `m-${idx + 1}`;
-    if (seenFinalMatchIds.has(safeId)) {
-      safeId = `${safeId}_${idx + 1}`;
-    }
-    seenFinalMatchIds.add(safeId);
-    finalMatches.push({
-      ...m,
-      id: safeId,
-    });
-  });
-
-  const updatedDatabase: LeagueDatabase = {
-    seasons,
-    divisions,
-    teams,
-    matches: finalMatches,
-    honors,
-    news,
-  };
-
-  saveLeagueDataToStorage(updatedDatabase, target, 'google-sheets');
+  const { data, validationIssues } = parseLeagueCSVs(tabCSVs);
+  saveLeagueDataToStorage(data, target, 'google-sheets');
 
   return {
-    data: updatedDatabase,
-    validationIssues: issues,
+    data,
+    validationIssues: [...fetchIssues, ...validationIssues],
   };
 }
 
 export function generateStarterTemplateCSV(tabName: string): string {
   switch (tabName) {
     case 'Seasons':
-      return 'season_id,name,start_date,end_date,is_current,description\ns2026-spring,Spring 2026,Feb 15 2026,May 17 2026,TRUE,Current active 10-week championship\ns2025-fall,Fall 2025,Sep 07 2025,Dec 14 2025,FALSE,Completed fall campaign\n';
+      return 'season_id,name,start_date,end_date,status,is_current,notes\ns2026-winter,2026 Winter,2026-11-01,,active,TRUE,\ns2026-spring,2026 Spring,2026-02-21,2026-04-12,completed,FALSE,\n';
     case 'Divisions':
-      return 'division_id,season_id,name,tier\ndiv-prem-2026,s2026-spring,Premier Division,1\ndiv-one-2026,s2026-spring,Division 1,2\n';
+      return 'division_id,season_id,name,tier,playoff_spots\ns2026-winter-a,s2026-winter,Division A,1,8\ns2026-winter-b,s2026-winter,Division B,2,8\n';
     case 'Teams':
-      return 'team_id,division_id,season_id,name,color,status,status_note,points_adjustment,adjustment_reason\nt-volt,div-prem-2026,s2026-spring,Volt FC,#059669,active,,0,\nt-apex,div-prem-2026,s2026-spring,Apex Ballers,#2563EB,active,,0,\nt-bgcity,div-prem-2026,s2026-spring,BG City Futsal,#DC2626,active,,0,\n';
+      return 'team_id,name,default_color,founded_season,former_names,notes\nabd,ABD,#000000,s2021-winter,,\nlos-guapos,Los Guapos,#2563EB,s2021-winter,Samuel,\n';
+    case 'Season_Teams':
+      return 'season_id,division_id,team_id,team_name,color,status,status_note,points_adjustment,adjustment_reason\ns2026-winter,s2026-winter-a,abd,ABD,,active,,,\ns2026-winter,s2026-winter-a,caracoles,Caracoles,,active,,,\n';
     case 'Matches':
-      return 'match_id,season_id,division_id,gameweek,date,time,home_team,home_score,away_score,away_team,forfeit,notes\nm-101,s2026-spring,div-prem-2026,1,Sun Feb 15,18:00,Volt FC,6,4,Apex Ballers,none,Opening match\n';
+      return 'match_id,season_id,division_id,stage,round,date,time,home_team,home_score,away_score,away_team,home_pk,away_pk,status,forfeit,notes\nm-1101,s2026-winter,s2026-winter-a,regular,1,2026-11-01,18:00,ABD,4,2,Caracoles,,,final,none,\n';
     case 'Honors':
-      return 'honor_id,season_id,division_id,award_type,recipient,team_name,stat_detail\nh-01,s2025-fall,div-prem-2025,division_winner,BG City Futsal,BG City Futsal,10-1-1 Championship Winner\n';
+      return 'honor_id,season_id,division_id,award_type,recipient,team_name,stat_detail\nh-01,s2025-winter,s2025-winter-a,division_winner,MH Guapos,MH Guapos,Championship Winner\n';
     case 'News':
-      return 'news_id,date,title,category,pinned,author,summary,content,image_url\n001,2025/04/04,2025 Spring Season Champions!,Feature Story,TRUE,League Office,Champions crowned,Full recap...,https://example.com/champs.jpg\n';
+      return 'news_id,date,title,category,pinned,author,summary,content,cta_url,image_url\nn-01,2026-11-01,2026 Winter Kickoff,Announcement,TRUE,League Office,Season opens this weekend.,Full details here.,https://www.bgfutsal.com/#/seasons,\n';
     default:
       return '';
   }
