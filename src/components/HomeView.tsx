@@ -1,13 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  Calendar,
-  ExternalLink,
-  MapPin,
-  Megaphone,
-  Navigation,
-  X,
-} from 'lucide-react';
+import { ArrowRight, Calendar, Megaphone, X } from 'lucide-react';
 import { LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
 import { LeagueDatabase, Match, NewsItem, Season } from '../types/league';
 import {
@@ -17,11 +9,7 @@ import {
   formatShortDate,
 } from '../utils/dateTime';
 import { navigateTo, PAGE_TO_HASH, teamHash } from '../utils/router';
-import {
-  computeDivisionStandings,
-  resolveTeamColor,
-  TeamLookupIndex,
-} from '../utils/standings';
+import { computeDivisionStandings, TeamLookupIndex } from '../utils/standings';
 import { ResultsRunner } from './ResultsRunner';
 
 interface HomeViewProps {
@@ -79,10 +67,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }));
   }, [db, teamLookup, currentDivisions]);
 
-  // Next upcoming Game Week (or latest weekend if all scheduled matches are played)
   const upcomingWidget = useMemo(() => {
     if (!currentSeason) {
-      return { heading: 'Upcoming Matches', subheading: '', groups: [] as { date: string; label: string; matches: Match[] }[], isUpcoming: true };
+      return {
+        heading: 'Upcoming Matches',
+        subheading: '',
+        groups: [] as { date: string; label: string; matches: Match[] }[],
+        isUpcoming: true,
+      };
     }
     const seasonMatches = db.matches.filter((m) => m.seasonId === currentSeason.id);
     const scheduled = seasonMatches
@@ -143,7 +135,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="space-y-0">
-      {/* 1. HIGH-PUNCH PINNED NOTICE BANNER (when a News item is pinned) */}
+      {/* 1. HIGH-PUNCH PINNED NOTICE BANNER */}
       {pinnedNews && (
         <div className="bg-[#0A1526] text-white border-b border-[#1E3252]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -175,7 +167,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       )}
 
-      {/* 2. TOP DARK BROADCAST RESULTS RUNNER (MLS-style) */}
+      {/* 2. TOP DARK BROADCAST RESULTS RUNNER */}
       <ResultsRunner
         season={currentSeason}
         matches={db.matches}
@@ -183,201 +175,48 @@ export const HomeView: React.FC<HomeViewProps> = ({
         teamLookup={teamLookup}
       />
 
-      {/* 3. MAIN 2/3 + 1/3 BROADCAST LANDING GRID */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-10">
+      {/* 3. MAIN 2/3 + 1/3 GRID
+          Mobile order: Hero -> Upcoming Matches & Season Standings -> Latest Stories -> Matchday Atmosphere
+          Desktop layout: Left 2/3 (Hero, Latest Stories, Matchday Atmosphere) | Right 1/3 (Upcoming Matches, Season Standings) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT 2/3 COLUMN: Lead Story + Latest News + League Highlights */}
-          <div className="lg:col-span-8 space-y-6">
-            {/* Featured Lead Story Card */}
-            {leadStory && (
-              <article
-                onClick={() => onOpenStory(leadStory)}
-                className="group bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md hover:border-[#059669] transition-all cursor-pointer"
-              >
-                <div className="relative aspect-[16/9] bg-[#0A1526] overflow-hidden">
-                  <img
-                    src={leadStory.imageUrl || LEAGUE_PHOTOS[0].src}
-                    alt={leadStory.title}
-                    className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#06281E]/95 via-[#0B1F3A]/65 to-[#0A1526]/15" />
-                  <div className="absolute bottom-0 inset-x-0 p-5 sm:p-7 text-white space-y-2">
-                    <div className="flex items-center gap-2 text-xs font-bold">
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#10B981] text-[#04121D] uppercase tracking-wider text-[11px] font-black">
-                        {leadStory.category}
-                      </span>
-                      <span className="text-[#CBD5E1] tabular-nums">
-                        {formatShortDate(leadStory.date)}
-                      </span>
-                    </div>
-                    <h1 className="text-xl sm:text-3xl font-black tracking-tight leading-tight group-hover:text-[#6EE7B7] transition-colors">
-                      {leadStory.title}
-                    </h1>
-                    {leadStory.summary && (
-                      <p className="text-xs sm:text-sm text-[#E2E8F0] line-clamp-2 max-w-2xl">
-                        {leadStory.summary}
-                      </p>
-                    )}
+          {/* 1) HERO LEAD STORY */}
+          {leadStory && (
+            <article
+              onClick={() => onOpenStory(leadStory)}
+              className="order-1 lg:col-span-8 lg:col-start-1 lg:row-start-1 group bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md hover:border-[#059669] transition-all cursor-pointer"
+            >
+              <div className="relative aspect-[16/9] bg-[#0A1526] overflow-hidden">
+                <img
+                  src={leadStory.imageUrl || LEAGUE_PHOTOS[0].src}
+                  alt={leadStory.title}
+                  className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#06281E]/95 via-[#0B1F3A]/65 to-[#0A1526]/15" />
+                <div className="absolute bottom-0 inset-x-0 p-5 sm:p-7 text-white space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    <span className="px-2.5 py-0.5 rounded-md bg-[#10B981] text-[#04121D] uppercase tracking-wider text-[11px] font-black">
+                      {leadStory.category}
+                    </span>
+                    <span className="text-[#CBD5E1] tabular-nums">
+                      {formatShortDate(leadStory.date)}
+                    </span>
                   </div>
-                </div>
-              </article>
-            )}
-
-            {/* Latest Stories Feed */}
-            {secondaryStories.length > 0 && (
-              <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
-                <div className="px-5 py-3.5 kinetic-gradient text-white flex items-center justify-between">
-                  <h2 className="text-sm font-black uppercase tracking-wider">
-                    Latest Stories
-                  </h2>
-                  <a
-                    href={PAGE_TO_HASH.news}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateTo(PAGE_TO_HASH.news);
-                    }}
-                    className="inline-flex items-center gap-1 text-xs font-extrabold text-[#A7F3D0] hover:text-white transition-colors"
-                  >
-                    <span>All News</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-
-                <div className="divide-y divide-[#EEF2F6]">
-                  {secondaryStories.map((story) => (
-                    <button
-                      key={story.id}
-                      type="button"
-                      onClick={() => onOpenStory(story)}
-                      className="w-full text-left px-5 py-4 hover:bg-[#F8FAFC] transition-colors flex items-start justify-between gap-4 group cursor-pointer"
-                    >
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center gap-2 text-[11px] font-bold">
-                          <span className="text-[#059669] uppercase tracking-wider">
-                            {story.category}
-                          </span>
-                          <span className="text-[#94A3B8] tabular-nums">
-                            {formatShortDate(story.date)}
-                          </span>
-                        </div>
-                        <h3 className="text-sm sm:text-base font-bold text-[#0A1526] group-hover:text-[#059669] transition-colors leading-snug">
-                          {story.title}
-                        </h3>
-                        {story.summary && (
-                          <p className="text-xs text-[#475569] line-clamp-2 leading-relaxed">
-                            {story.summary}
-                          </p>
-                        )}
-                      </div>
-                      {story.imageUrl && (
-                        <img
-                          src={story.imageUrl}
-                          alt={story.title}
-                          loading="lazy"
-                          className="w-20 h-14 sm:w-24 sm:h-16 rounded-lg object-cover shrink-0 border border-[#E2E8F0]"
-                        />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* League Highlights & Matchday Atmosphere (from past site) */}
-            <section className="space-y-4 pt-2">
-              <div className="flex items-end justify-between gap-3">
-                <div>
-                  <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#1E40AF]">
-                    Matchday Atmosphere
-                  </span>
-                  <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#0A1526]">
-                    Inside F.O. Moxley Community Center
-                  </h2>
-                </div>
-                <a
-                  href={PAGE_TO_HASH.news}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo(PAGE_TO_HASH.news);
-                  }}
-                  className="text-xs font-bold text-[#059669] hover:text-[#047857] inline-flex items-center gap-1"
-                >
-                  <span>Full Gallery</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </a>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {highlightPhotos.map((photo) => (
-                  <button
-                    key={photo.id}
-                    type="button"
-                    onClick={() => setLightboxPhoto(photo)}
-                    className="group text-left bg-white border border-[#DDE4EE] rounded-2xl overflow-hidden shadow-xs hover:border-[#1E40AF] transition-colors cursor-pointer"
-                  >
-                    <div className="aspect-[4/3] bg-[#0B1628] overflow-hidden">
-                      <img
-                        src={photo.src}
-                        alt={photo.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    </div>
-                    <div className="p-3.5 space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1E40AF]">
-                        {photo.categoryLabel}
-                      </span>
-                      <h3 className="text-sm font-bold text-[#0A1526] leading-snug">
-                        {photo.title}
-                      </h3>
-                    </div>
-                  </button>
-                ))}
-              </div>
-
-              {/* Venue & Quick Facts Strip */}
-              <div className="bg-[#0B1628] text-white rounded-2xl p-5 border border-[#1E3252] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#059669]/20 border border-[#059669]/40 text-[#34D399] flex items-center justify-center shrink-0">
-                    <MapPin className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-extrabold text-white">
-                      F.O. Moxley Community Center
-                    </h3>
-                    <p className="text-xs text-[#CBD5E1] mt-0.5">
-                      225 E 3rd Ave, Bowling Green, KY 42101. 6v6 hardwood futsal, two 20-minute halves, Central Time.
+                  <h1 className="text-xl sm:text-3xl font-black tracking-tight leading-tight group-hover:text-[#6EE7B7] transition-colors">
+                    {leadStory.title}
+                  </h1>
+                  {leadStory.summary && (
+                    <p className="text-xs sm:text-sm text-[#E2E8F0] line-clamp-2 max-w-2xl">
+                      {leadStory.summary}
                     </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href="https://maps.google.com/?q=F.O.+Moxley+Community+Center+225+E+3rd+Ave+Bowling+Green+KY+42101"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition-colors"
-                  >
-                    <Navigation className="w-3.5 h-3.5" />
-                    <span>Directions</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                  <a
-                    href={PAGE_TO_HASH.info}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateTo(PAGE_TO_HASH.info);
-                    }}
-                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#162844] hover:bg-[#1E3A5F] text-white text-xs font-bold transition-colors"
-                  >
-                    <span>Rules</span>
-                  </a>
+                  )}
                 </div>
               </div>
-            </section>
-          </div>
+            </article>
+          )}
 
-          {/* RIGHT 1/3 SIDEBAR: Upcoming Matches + ESPN-Style Compact Standings */}
-          <aside className="lg:col-span-4 space-y-6">
+          {/* 2) RIGHT SIDEBAR (Mobile: 2nd, right below Hero) */}
+          <aside className="order-2 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-3 space-y-6">
             {/* Upcoming Matches Card */}
             <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
               <div className="px-4 py-3.5 div-b-gradient text-white flex items-center justify-between gap-2">
@@ -387,7 +226,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </h2>
                   {upcomingWidget.subheading && (
                     <span className="block text-[11px] font-semibold text-white/85">
-                      {upcomingWidget.subheading} (All Divisions)
+                      {upcomingWidget.subheading}
                     </span>
                   )}
                 </div>
@@ -418,9 +257,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="divide-y divide-[#E2E8F0]">
                   {upcomingWidget.groups.map((group) => (
                     <div key={group.date}>
-                      <div className="px-3.5 py-1.5 bg-[#F4F7FB] text-[11px] font-extrabold uppercase tracking-wider text-[#334155] flex items-center justify-between">
-                        <span>{group.label}</span>
-                        <span className="text-[10px] font-bold text-[#64748B]">CT</span>
+                      <div className="px-3.5 py-1.5 bg-[#F4F7FB] text-[11px] font-extrabold uppercase tracking-wider text-[#334155]">
+                        {group.label}
                       </div>
                       <div className="divide-y divide-[#F1F5F9]">
                         {group.matches.map((m) => {
@@ -487,7 +325,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             </section>
 
-            {/* ESPN-Style Compact Standings Sidebar for ALL Divisions */}
+            {/* Season Standings Card */}
             <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
               <div className="px-4 py-3.5 kinetic-gradient text-white flex items-center justify-between gap-2">
                 <h2 className="text-sm font-black uppercase tracking-wider">
@@ -538,7 +376,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           <tbody className="text-xs">
                             {rows.slice(0, 8).map((row, idx) => {
                               const isCutoff =
-                                idx + 1 === division.playoffSpots && rows.length > division.playoffSpots;
+                                idx + 1 === division.playoffSpots &&
+                                rows.length > division.playoffSpots;
                               return (
                                 <tr
                                   key={row.teamName}
@@ -589,7 +428,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       {rows.length > 8 && (
                         <button
                           type="button"
-                          onClick={() => navigateTo(PAGE_TO_HASH.standings)}
+                          onClick={() => navigateTo(PAGE_TO_HASH.schedule)}
                           className="w-full py-2 text-[11px] font-bold text-[#475569] hover:text-[#059669] bg-[#F8FAFC] hover:bg-[#F1F5F9] border-t border-[#F1F5F9] transition-colors cursor-pointer"
                         >
                           View all {rows.length} {division.name} teams
@@ -601,6 +440,135 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             </section>
           </aside>
+
+          {/* 3) LATEST STORIES (Mobile: 3rd, after Standings) */}
+          {secondaryStories.length > 0 && (
+            <section className="order-3 lg:col-span-8 lg:col-start-1 lg:row-start-2 bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
+              <div className="px-5 py-3.5 kinetic-gradient text-white flex items-center justify-between">
+                <h2 className="text-sm font-black uppercase tracking-wider">
+                  Latest Stories
+                </h2>
+                <a
+                  href={PAGE_TO_HASH.news}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateTo(PAGE_TO_HASH.news);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#A7F3D0] hover:text-white transition-colors"
+                >
+                  <span>All News</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <div className="divide-y divide-[#EEF2F6]">
+                {secondaryStories.map((story) => {
+                  const catLower = story.category.toLowerCase();
+                  const barColor = catLower.includes('recap')
+                    ? 'border-l-[#059669]'
+                    : catLower.includes('reg')
+                      ? 'border-l-[#1E40AF]'
+                      : 'border-l-[#D97706]';
+                  const badgeColor = catLower.includes('recap')
+                    ? 'bg-[#D1FAE5] text-[#065F46]'
+                    : catLower.includes('reg')
+                      ? 'bg-[#DBEAFE] text-[#1E3A8A]'
+                      : 'bg-[#FEF3C7] text-[#92400E]';
+                  return (
+                    <button
+                      key={story.id}
+                      type="button"
+                      onClick={() => onOpenStory(story)}
+                      className={`w-full text-left px-5 py-4 border-l-4 ${barColor} hover:bg-[#F8FAFC] transition-colors flex items-center justify-between gap-4 group cursor-pointer`}
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex items-center gap-2 text-[11px] font-bold">
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${badgeColor}`}>
+                            {story.category}
+                          </span>
+                          <span className="text-[#64748B] tabular-nums">
+                            {formatShortDate(story.date)}
+                          </span>
+                        </div>
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#0A1526] group-hover:text-[#059669] transition-colors leading-snug">
+                          {story.title}
+                        </h3>
+                        {story.summary && (
+                          <p className="text-xs text-[#475569] line-clamp-2 leading-relaxed">
+                            {story.summary}
+                          </p>
+                        )}
+                      </div>
+                      {story.imageUrl ? (
+                        <img
+                          src={story.imageUrl}
+                          alt={story.title}
+                          loading="lazy"
+                          className="w-20 h-14 sm:w-24 sm:h-16 rounded-xl object-cover shrink-0 border border-[#E2E8F0] bg-[#0F1E36]"
+                        />
+                      ) : (
+                        <span className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#F4F7FB] text-[#475569] group-hover:bg-[#059669] group-hover:text-white transition-colors shrink-0">
+                          <ArrowRight className="w-4 h-4" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 4) MATCHDAY ATMOSPHERE (Mobile: 4th, after Latest Stories) */}
+          <section className="order-4 lg:col-span-8 lg:col-start-1 lg:row-start-3 bg-[#0A1526] text-white border border-[#1E3252] rounded-2xl overflow-hidden shadow-lg">
+            <div className="px-5 py-3.5 bg-[#0F1E36] border-b border-white/10 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-black uppercase tracking-wider text-white">
+                  Inside F.O. Moxley Gym
+                </h2>
+                <span className="block text-[11px] font-semibold text-[#94A3B8]">
+                  Matchday Atmosphere
+                </span>
+              </div>
+              <a
+                href={PAGE_TO_HASH.news}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo(PAGE_TO_HASH.news);
+                }}
+                className="text-xs font-extrabold text-[#34D399] hover:text-white inline-flex items-center gap-1 transition-colors"
+              >
+                <span>Full Gallery</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              {highlightPhotos.map((photo) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => setLightboxPhoto(photo)}
+                  className="group relative aspect-[4/3] rounded-xl overflow-hidden border border-white/10 hover:border-[#10B981] transition-all cursor-pointer text-left"
+                >
+                  <img
+                    src={photo.src}
+                    alt={photo.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-106 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#060D1A]/95 via-[#060D1A]/25 to-transparent" />
+                  <div className="absolute bottom-0 inset-x-0 p-3">
+                    <span className="block text-[10px] font-black uppercase tracking-wider text-[#34D399]">
+                      {photo.categoryLabel}
+                    </span>
+                    <h3 className="text-xs sm:text-sm font-extrabold text-white leading-snug">
+                      {photo.title}
+                    </h3>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
 
@@ -628,7 +596,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="bg-[#0B1628] max-h-[70vh] flex items-center justify-center">
+            <div className="bg-[#0A1526] max-h-[70vh] flex items-center justify-center">
               <img
                 src={lightboxPhoto.src}
                 alt={lightboxPhoto.title}

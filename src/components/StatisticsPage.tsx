@@ -1,7 +1,19 @@
-import React, { useMemo, useState } from 'react';
-import { Award, Flame, Shield, Target, Trophy } from 'lucide-react';
-import { Honor, LeagueDatabase, Season } from '../types/league';
-import { formatShortDate } from '../utils/dateTime';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  Award,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  HelpCircle,
+  Shield,
+  Sparkles,
+  Target,
+  Trophy,
+  Zap,
+} from 'lucide-react';
+import { Honor, LeagueDatabase, Match, Season } from '../types/league';
+import { compareMatchesChronological, formatShortDate } from '../utils/dateTime';
 import { navigateTo, teamHash } from '../utils/router';
 import {
   normalizeName,
@@ -32,6 +44,8 @@ interface TeamAgg {
   gapg: number;
   winPct: number;
   cleanSheets: number;
+  bestWinStreak: number;
+  curWinStreak: number;
 }
 
 interface DivisionHonorsCard {
@@ -62,6 +76,8 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
   teamLookup,
 }) => {
   const [scope, setScope] = useState<'current' | 'all'>('current');
+  const [openHelp, setOpenHelp] = useState<string | null>(null);
+  const winnersScrollerRef = useRef<HTMLDivElement | null>(null);
 
   const seasonNameMap = useMemo(
     () => new Map(db.seasons.map((s) => [s.id, s.name])),
@@ -77,16 +93,34 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
   );
 
   const stats = useMemo(() => {
-    const finalMatches = db.matches.filter(
-      (m) =>
-        m.status === 'final' &&
-        m.homeScore !== null &&
-        m.awayScore !== null &&
-        (scope === 'all' || (currentSeason && m.seasonId === currentSeason.id))
-    );
+    const finalMatches = db.matches
+      .filter(
+        (m) =>
+          m.status === 'final' &&
+          m.homeScore !== null &&
+          m.awayScore !== null &&
+          (scope === 'all' || (currentSeason && m.seasonId === currentSeason.id))
+      )
+      .sort(compareMatchesChronological);
 
     let totalGoals = 0;
     let totalCleanSheets = 0;
+    let oneGoalGames = 0;
+    let blowoutGames = 0;
+    let pkShootouts = 0;
+    let divAMatches = 0;
+    let divAGoals = 0;
+    let divBMatches = 0;
+    let divBGoals = 0;
+
+    let biggestMarginMatch: Match | null = null;
+    let biggestMargin = -1;
+
+    let singleTeamHigh: { team: string; goals: number; opponent: string; score: string; season: string } | null =
+      null;
+
+    const gwGoalsMap = new Map<string, { seasonName: string; gw: number; goals: number; matches: number }>();
+
     const aggMap = new Map<string, TeamAgg>();
 
     const getOrCreate = (rawName: string, seasonId: string): TeamAgg => {
@@ -111,6 +145,8 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           gapg: 0,
           winPct: 0,
           cleanSheets: 0,
+          bestWinStreak: 0,
+          curWinStreak: 0,
         };
         aggMap.set(key, entry);
       }
@@ -120,9 +156,61 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
     for (const m of finalMatches) {
       const hs = m.homeScore!;
       const as = m.awayScore!;
+      const margin = Math.abs(hs - as);
       totalGoals += hs + as;
       if (hs === 0) totalCleanSheets += 1;
       if (as === 0) totalCleanSheets += 1;
+      if (margin === 1) oneGoalGames += 1;
+      if (margin >= 5) blowoutGames += 1;
+      if (m.homePk !== null && m.awayPk !== null) pkShootouts += 1;
+
+      if (margin > biggestMargin) {
+        biggestMargin = margin;
+        biggestMarginMatch = m;
+      }
+
+      const seasonLabel = seasonNameMap.get(m.seasonId) || m.seasonId;
+      if (!singleTeamHigh || hs > singleTeamHigh.goals) {
+        singleTeamHigh = {
+          team: m.homeTeam,
+          goals: hs,
+          opponent: m.awayTeam,
+          score: `${hs}-${as}`,
+          season: seasonLabel,
+        };
+      }
+      if (!singleTeamHigh || as > singleTeamHigh.goals) {
+        singleTeamHigh = {
+          team: m.awayTeam,
+          goals: as,
+          opponent: m.homeTeam,
+          score: `${as}-${hs}`,
+          season: seasonLabel,
+        };
+      }
+
+      if (m.stage === 'regular' && m.gameweek > 0) {
+        const gwKey = `${m.seasonId}:${m.gameweek}`;
+        const existing = gwGoalsMap.get(gwKey) || {
+          seasonName: seasonLabel,
+          gw: m.gameweek,
+          goals: 0,
+          matches: 0,
+        };
+        existing.goals += hs + as;
+        existing.matches += 1;
+        gwGoalsMap.set(gwKey, existing);
+      }
+
+      const div = divMap.get(m.divisionId);
+      const isDivA = div?.tier === 1 || (div?.name || '').toLowerCase().includes('a');
+      if (isDivA) {
+        divAMatches += 1;
+        divAGoals += hs + as;
+      } else {
+        divBMatches += 1;
+        divBGoals += hs + as;
+      }
 
       const home = getOrCreate(m.homeTeam, m.seasonId);
       const away = getOrCreate(m.awayTeam, m.seasonId);
@@ -139,13 +227,22 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       if (hs > as) {
         home.wins += 1;
         away.losses += 1;
+        home.curWinStreak += 1;
+        away.curWinStreak = 0;
       } else if (as > hs) {
         away.wins += 1;
         home.losses += 1;
+        away.curWinStreak += 1;
+        home.curWinStreak = 0;
       } else {
         home.draws += 1;
         away.draws += 1;
+        home.curWinStreak = 0;
+        away.curWinStreak = 0;
       }
+
+      if (home.curWinStreak > home.bestWinStreak) home.bestWinStreak = home.curWinStreak;
+      if (away.curWinStreak > away.bestWinStreak) away.bestWinStreak = away.curWinStreak;
     }
 
     const teams = Array.from(aggMap.values()).map((t) => ({
@@ -159,20 +256,27 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
     const minGames = scope === 'current' ? 3 : 10;
     const qualified = teams.filter((t) => t.gp >= minGames);
 
-    const topOffense = [...teams].sort((a, b) => b.gf - a.gf || b.gpg - a.gpg).slice(0, 6);
+    const topOffense = [...teams].sort((a, b) => b.gf - a.gf || b.gpg - a.gpg).slice(0, 5);
+    const topGpg = [...qualified].sort((a, b) => b.gpg - a.gpg || b.gf - a.gf).slice(0, 5);
     const bestDefense = [...qualified]
       .sort((a, b) => a.gapg - b.gapg || b.cleanSheets - a.cleanSheets)
-      .slice(0, 6);
-    const bestGd = [...teams].sort((a, b) => b.gd - a.gd || b.gf - a.gf).slice(0, 6);
+      .slice(0, 5);
+    const bestGd = [...teams].sort((a, b) => b.gd - a.gd || b.gf - a.gf).slice(0, 5);
     const bestWinPct = [...qualified]
       .sort((a, b) => b.winPct - a.winPct || b.wins - a.wins)
-      .slice(0, 6);
+      .slice(0, 5);
+    const mostCleanSheets = [...teams]
+      .sort((a, b) => b.cleanSheets - a.cleanSheets || a.gapg - b.gapg)
+      .slice(0, 5);
+
+    const longestWinStreak = [...teams].sort((a, b) => b.bestWinStreak - a.bestWinStreak)[0] || null;
+    const highestScoringGw =
+      Array.from(gwGoalsMap.values()).sort((a, b) => b.goals - a.goals)[0] || null;
 
     const highScoring = [...finalMatches]
       .sort((a, b) => b.homeScore! + b.awayScore! - (a.homeScore! + a.awayScore!))
-      .slice(0, 5);
+      .slice(0, 6);
 
-    // Group Honors cleanly by Season -> Division
     const seasonGroupsMap = new Map<string, Map<string, DivisionHonorsCard>>();
     for (const h of db.honors) {
       if (!h.seasonId || !h.divisionId) continue;
@@ -213,261 +317,451 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       totalGoals,
       goalsPerMatch: finalMatches.length > 0 ? totalGoals / finalMatches.length : 0,
       totalCleanSheets,
+      oneGoalGames,
+      blowoutGames,
+      pkShootouts,
+      divAGpg: divAMatches > 0 ? divAGoals / divAMatches : 0,
+      divBGpg: divBMatches > 0 ? divBGoals / divBMatches : 0,
+      biggestMarginMatch,
+      biggestMargin,
+      singleTeamHigh,
+      highestScoringGw,
       minGames,
       topOffense,
+      topGpg,
       bestDefense,
       bestGd,
       bestWinPct,
+      mostCleanSheets,
+      longestWinStreak,
       highScoring,
       honorsBySeason,
     };
   }, [db.matches, db.honors, scope, currentSeason, teamLookup, seasonNameMap, seasonOrderMap, divMap]);
 
-  const renderLeaderboard = (
+  const scrollWinners = (dir: -1 | 1) => {
+    if (!winnersScrollerRef.current) return;
+    winnersScrollerRef.current.scrollBy({ left: dir * 390, behavior: 'smooth' });
+  };
+
+  const renderMiniBoard = (
     title: string,
-    subtitle: string,
+    sub: string,
     accent: 'emerald' | 'blue',
-    icon: React.ReactNode,
     rows: TeamAgg[],
-    primaryValue: (t: TeamAgg) => string,
-    secondaryValue: (t: TeamAgg) => string
+    valFn: (t: TeamAgg) => string,
+    subFn: (t: TeamAgg) => string
   ) => (
-    <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
+    <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
       <div
-        className={`px-4 py-3 text-white flex items-center justify-between gap-2 ${
+        className={`px-3.5 py-2.5 text-white flex items-center justify-between gap-2 ${
           accent === 'emerald' ? 'div-a-gradient' : 'div-b-gradient'
         }`}
       >
-        <div className="flex items-center gap-2">
-          {icon}
-          <h2 className="text-sm font-black uppercase tracking-wider">{title}</h2>
-        </div>
-        <span className="text-[11px] font-bold text-white/85">{subtitle}</span>
+        <h3 className="text-xs font-black uppercase tracking-wider">{title}</h3>
+        <span className="text-[10px] font-bold text-white/85">{sub}</span>
       </div>
-
-      {rows.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#64748B]">
-          Not enough completed matches yet.
-        </div>
-      ) : (
-        <div className="divide-y divide-[#F1F5F9]">
-          {rows.map((t, idx) => (
-            <div
-              key={t.key}
-              className={`px-4 py-2.5 flex items-center justify-between gap-3 ${
-                idx === 0 ? 'bg-[#F4F7FB]' : 'bg-white'
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span
-                  className={`w-5 text-xs font-black tabular-nums ${
-                    idx === 0
-                      ? accent === 'emerald'
-                        ? 'text-[#059669]'
-                        : 'text-[#1E40AF]'
-                      : 'text-[#94A3B8]'
-                  }`}
-                >
-                  {idx + 1}
-                </span>
-                <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
-                  style={{ backgroundColor: t.color }}
-                />
-                <button
-                  type="button"
-                  disabled={!t.teamId}
-                  onClick={() => t.teamId && navigateTo(teamHash(t.teamId))}
-                  className={`text-sm truncate text-left ${
-                    idx === 0 ? 'font-black text-[#0A1526]' : 'font-bold text-[#334155]'
-                  } ${t.teamId ? 'hover:text-[#059669] cursor-pointer' : ''}`}
-                >
-                  {t.teamName}
-                </button>
-              </div>
-              <div className="text-right shrink-0 tabular-nums">
-                <span className="block text-sm font-black text-[#0A1526]">
-                  {primaryValue(t)}
-                </span>
-                <span className="block text-[11px] text-[#64748B]">{secondaryValue(t)}</span>
-              </div>
+      <div className="divide-y divide-[#F1F5F9]">
+        {rows.map((t, idx) => (
+          <div
+            key={t.key}
+            className={`px-3.5 py-2 flex items-center justify-between gap-2 ${
+              idx === 0 ? 'bg-[#F4F7FB]' : 'bg-white'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`w-4 text-[11px] font-black tabular-nums ${
+                  idx === 0
+                    ? accent === 'emerald'
+                      ? 'text-[#059669]'
+                      : 'text-[#1E40AF]'
+                    : 'text-[#94A3B8]'
+                }`}
+              >
+                {idx + 1}
+              </span>
+              <span
+                className="w-2 h-2 rounded-full shrink-0 border border-[#CBD5E1]"
+                style={{ backgroundColor: t.color }}
+              />
+              <button
+                type="button"
+                disabled={!t.teamId}
+                onClick={() => t.teamId && navigateTo(teamHash(t.teamId))}
+                className={`text-xs truncate text-left ${
+                  idx === 0 ? 'font-black text-[#0A1526]' : 'font-bold text-[#334155]'
+                } ${t.teamId ? 'hover:text-[#059669] cursor-pointer' : ''}`}
+              >
+                {t.teamName}
+              </button>
             </div>
-          ))}
-        </div>
-      )}
+            <div className="text-right shrink-0 tabular-nums leading-tight">
+              <span className="block text-xs font-black text-[#0A1526]">{valFn(t)}</span>
+              <span className="block text-[10px] text-[#64748B]">{subFn(t)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 
+  const pulseMetrics = [
+    {
+      label: 'Matches',
+      value: stats.matchCount.toLocaleString(),
+      sub: `${stats.pkShootouts} PK shootouts`,
+      help: 'Total completed matches in this view, including postseason penalty shootouts.',
+    },
+    {
+      label: 'Total Goals',
+      value: stats.totalGoals.toLocaleString(),
+      sub: `${stats.goalsPerMatch.toFixed(2)} / match`,
+      help: 'Combined goals scored by both teams across all final matches.',
+    },
+    {
+      label: 'Clean Sheets',
+      value: stats.totalCleanSheets.toLocaleString(),
+      sub: 'Shutouts',
+      help: 'Number of times a team held their opponent to 0 goals in a match.',
+    },
+    {
+      label: '1-Goal Games',
+      value: stats.oneGoalGames.toLocaleString(),
+      sub: `${Math.round((stats.oneGoalGames / (stats.matchCount || 1)) * 100)}% of matches`,
+      help: 'Matches decided by a margin of exactly 1 goal (tightest finishes).',
+    },
+    {
+      label: '5+ Blowouts',
+      value: stats.blowoutGames.toLocaleString(),
+      sub: `${Math.round((stats.blowoutGames / (stats.matchCount || 1)) * 100)}% of matches`,
+      help: 'Matches won by 5 or more goals.',
+    },
+    {
+      label: 'Div A vs B',
+      value: `${stats.divAGpg.toFixed(1)} vs ${stats.divBGpg.toFixed(1)}`,
+      sub: 'Goals / match',
+      help: 'Average combined goals per match in Division A compared to Division B.',
+    },
+  ];
+
   return (
-    <div className="space-y-9">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0A1526]">
-            Statistics
-          </h1>
-          <p className="text-sm text-[#475569]">
-            Team leaderboards, match scoring highs, and season honors.
-          </p>
-        </div>
-
-        <div className="inline-flex p-1 rounded-xl bg-white border border-[#D5DFEC] shadow-xs self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setScope('current')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
-              scope === 'current'
-                ? 'bg-[#059669] text-white'
-                : 'text-[#475569] hover:text-[#0A1526]'
-            }`}
-          >
-            {currentSeason?.name || 'Current Season'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setScope('all')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
-              scope === 'all'
-                ? 'bg-[#0A1526] text-white'
-                : 'text-[#475569] hover:text-[#0A1526]'
-            }`}
-          >
-            All-Time
-          </button>
-        </div>
-      </div>
-
-      {/* Overview KPI Cards */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: 'Matches Played', value: stats.matchCount.toLocaleString(), accent: 'border-t-[#10B981]' },
-          { label: 'Total Goals', value: stats.totalGoals.toLocaleString(), accent: 'border-t-[#3B82F6]' },
-          { label: 'Goals Per Match', value: stats.goalsPerMatch.toFixed(2), accent: 'border-t-[#10B981]' },
-          { label: 'Clean Sheets', value: stats.totalCleanSheets.toLocaleString(), accent: 'border-t-[#3B82F6]' },
-        ].map((kpi) => (
-          <div
-            key={kpi.label}
-            className={`bg-[#0F1E36] text-white border border-[#263E66] border-t-4 ${kpi.accent} rounded-2xl p-5 shadow-md`}
-          >
-            <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#94A3B8]">
-              {kpi.label}
-            </span>
-            <span className="block text-2xl sm:text-3xl font-black tabular-nums mt-1 text-white">
-              {kpi.value}
-            </span>
+    <div className="space-y-7">
+      {/* 1. DRAMATIC STAT-DENSE HEADER & LEAGUE PULSE (with Help Bubbles) */}
+      <section className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] border-b-4 border-b-[#10B981] p-4 sm:p-5 shadow-md space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+              League Statistics
+            </h1>
+            <p className="text-xs text-[#94A3B8]">
+              {scope === 'current'
+                ? `${currentSeason?.name || 'Current Season'} scoring, streaks, and records`
+                : 'Complete BG Futsal almanac across every recorded season'}
+            </p>
           </div>
-        ))}
+
+          <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
+            <button
+              type="button"
+              onClick={() => setScope('current')}
+              className={`px-3 py-1.5 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                scope === 'current'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              {currentSeason?.name || 'Current'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope('all')}
+              className={`px-3 py-1.5 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                scope === 'all'
+                  ? 'bg-white text-[#0A1526]'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              All-Time
+            </button>
+          </div>
+        </div>
+
+        {/* 6-Metric Dense Pulse Strip with Interactive ? Info Bubbles */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-3 border-t border-white/10">
+          {pulseMetrics.map((m) => {
+            const isOpen = openHelp === m.label;
+            return (
+              <div
+                key={m.label}
+                className="relative bg-[#12223C] border border-white/10 rounded-xl px-3 py-2.5"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
+                    {m.label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setOpenHelp(isOpen ? null : m.label)}
+                    title={m.help}
+                    aria-label={`Explain ${m.label}`}
+                    className="text-[#64748B] hover:text-[#34D399] transition-colors cursor-pointer"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <span className="block text-base sm:text-lg font-black tabular-nums text-white mt-0.5">
+                  {m.value}
+                </span>
+                <span className="block text-[10px] font-semibold text-[#34D399] tabular-nums">
+                  {m.sub}
+                </span>
+
+                {isOpen && (
+                  <div className="mt-2 pt-2 border-t border-white/10 text-[11px] leading-snug text-[#E2E8F0]">
+                    {m.help}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </section>
 
-      {/* 4 Team Leaderboards with Literal Metric Titles */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {renderLeaderboard(
+      {/* 2. FOUR DISTINCT STORYTELLING RECORDS */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {stats.longestWinStreak && (
+          <div className="bg-white border border-[#D5DFEC] border-t-4 border-t-[#059669] rounded-2xl p-4 shadow-xs space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#059669]">
+              <Flame className="w-3.5 h-3.5" />
+              <span>Longest Win Streak</span>
+            </div>
+            <div className="text-2xl font-black text-[#0A1526] tabular-nums">
+              {stats.longestWinStreak.bestWinStreak} Straight Wins
+            </div>
+            <div className="text-xs font-bold text-[#475569] truncate">
+              {stats.longestWinStreak.teamName}
+            </div>
+          </div>
+        )}
+
+        {stats.singleTeamHigh && (
+          <div className="bg-white border border-[#D5DFEC] border-t-4 border-t-[#1E40AF] rounded-2xl p-4 shadow-xs space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#1E40AF]">
+              <Zap className="w-3.5 h-3.5" />
+              <span>Single-Match Goal High</span>
+            </div>
+            <div className="text-2xl font-black text-[#0A1526] tabular-nums">
+              {stats.singleTeamHigh.goals} Goals
+            </div>
+            <div className="text-xs font-bold text-[#475569] truncate">
+              {stats.singleTeamHigh.team} ({stats.singleTeamHigh.score} vs {stats.singleTeamHigh.opponent})
+            </div>
+          </div>
+        )}
+
+        {stats.biggestMarginMatch && (
+          <div className="bg-white border border-[#D5DFEC] border-t-4 border-t-[#E11D48] rounded-2xl p-4 shadow-xs space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#E11D48]">
+              <Target className="w-3.5 h-3.5" />
+              <span>Biggest Margin</span>
+            </div>
+            <div className="text-2xl font-black text-[#0A1526] tabular-nums">
+              +{stats.biggestMargin} Goals
+            </div>
+            <div className="text-xs font-bold text-[#475569] truncate">
+              {stats.biggestMarginMatch.homeTeam} {stats.biggestMarginMatch.homeScore}-
+              {stats.biggestMarginMatch.awayScore} {stats.biggestMarginMatch.awayTeam}
+            </div>
+          </div>
+        )}
+
+        {stats.highestScoringGw && (
+          <div className="bg-white border border-[#D5DFEC] border-t-4 border-t-[#D97706] rounded-2xl p-4 shadow-xs space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#B45309]">
+              <Calendar className="w-3.5 h-3.5" />
+              <span>Highest-Scoring Weekend</span>
+            </div>
+            <div className="text-2xl font-black text-[#0A1526] tabular-nums">
+              {stats.highestScoringGw.goals} Goals
+            </div>
+            <div className="text-xs font-bold text-[#475569] truncate">
+              {stats.highestScoringGw.seasonName}, GW {stats.highestScoringGw.gw} ({stats.highestScoringGw.matches} matches)
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 3. SIX DENSE LEADERBOARD COLUMNS */}
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {renderMiniBoard(
           'Best Offense',
-          'Goals For',
+          'Total GF',
           'emerald',
-          <Flame className="w-4 h-4" />,
           stats.topOffense,
           (t) => `${t.gf} GF`,
-          (t) => `${t.gpg.toFixed(2)} / game (${t.gp} GP)`
+          (t) => `${t.gp} GP`
         )}
-
-        {renderLeaderboard(
-          'Best Defense',
+        {renderMiniBoard(
+          'Goals Per Game',
           `Min ${stats.minGames} GP`,
-          'blue',
-          <Shield className="w-4 h-4" />,
-          stats.bestDefense,
-          (t) => `${t.gapg.toFixed(2)} GA/G`,
-          (t) => `${t.ga} GA in ${t.gp} GP`
+          'emerald',
+          stats.topGpg,
+          (t) => `${t.gpg.toFixed(2)}`,
+          (t) => `${t.gf} in ${t.gp} GP`
         )}
-
-        {renderLeaderboard(
+        {renderMiniBoard(
+          'Best Defense',
+          `GA/G (Min ${stats.minGames})`,
+          'blue',
+          stats.bestDefense,
+          (t) => `${t.gapg.toFixed(2)}`,
+          (t) => `${t.ga} GA`
+        )}
+        {renderMiniBoard(
           'Goal Differential',
           'GF - GA',
           'blue',
-          <Target className="w-4 h-4" />,
           stats.bestGd,
           (t) => (t.gd > 0 ? `+${t.gd}` : String(t.gd)),
-          (t) => `${t.gf} GF / ${t.ga} GA`
+          (t) => `${t.gf}-${t.ga}`
         )}
-
-        {renderLeaderboard(
+        {renderMiniBoard(
           'Win Rate',
           `Min ${stats.minGames} GP`,
           'emerald',
-          <Trophy className="w-4 h-4" />,
           stats.bestWinPct,
           (t) => `${t.winPct.toFixed(1)}%`,
           (t) => `${t.wins}-${t.draws}-${t.losses}`
         )}
+        {renderMiniBoard(
+          'Clean Sheets',
+          'Shutouts',
+          'blue',
+          stats.mostCleanSheets,
+          (t) => `${t.cleanSheets} CS`,
+          (t) => `${t.gapg.toFixed(2)} GA/G`
+        )}
       </section>
 
-      {/* Highest-Scoring Matches */}
+      {/* 4. ALIGNED HIGHEST-SCORING MATCHES TABLE */}
       {stats.highScoring.length > 0 && (
         <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
-          <div className="px-5 py-3.5 kinetic-gradient text-white flex items-center justify-between">
-            <h2 className="text-sm font-black uppercase tracking-wider">
+          <div className="px-4 sm:px-5 py-3 bg-[#0F1E36] text-white flex items-center justify-between">
+            <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider">
               Highest-Scoring Matches
             </h2>
-            <span className="text-xs font-bold text-white/85">Combined Goals</span>
+            <span className="text-[11px] font-semibold text-[#94A3B8]">
+              Sorted by combined goals
+            </span>
           </div>
-          <div className="divide-y divide-[#F1F5F9]">
-            {stats.highScoring.map((m) => (
-              <div
-                key={m.id}
-                className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm"
-              >
-                <div className="flex items-center gap-2 text-xs text-[#64748B]">
-                  <span className="font-extrabold text-[#059669]">
-                    {seasonNameMap.get(m.seasonId) || m.seasonId}
-                  </span>
-                  <span className="tabular-nums">{formatShortDate(m.date)}</span>
-                </div>
-                <div className="flex items-center gap-2 font-extrabold text-[#0A1526]">
-                  <span>{m.homeTeam}</span>
-                  <span className="px-2.5 py-0.5 rounded-lg bg-[#0A1526] text-white font-black tabular-nums">
-                    {m.homeScore} - {m.awayScore}
-                  </span>
-                  <span>{m.awayTeam}</span>
-                  <span className="text-xs font-black text-[#1E40AF] tabular-nums ml-1">
-                    ({m.homeScore! + m.awayScore!} goals)
-                  </span>
-                </div>
-              </div>
-            ))}
+
+          <div className="overflow-x-auto clean-scroll">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] bg-[#F4F7FB] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                  <th className="py-2.5 pl-4 pr-2 w-40 hidden sm:table-cell">Season / Date</th>
+                  <th className="py-2.5 px-2 text-right">Home</th>
+                  <th className="py-2.5 px-2 text-center w-24">Score</th>
+                  <th className="py-2.5 px-2 text-left">Away</th>
+                  <th className="py-2.5 pl-2 pr-4 text-right w-20">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F1F5F9] text-xs sm:text-sm">
+                {stats.highScoring.map((m, idx) => (
+                  <tr
+                    key={m.id}
+                    className={`${idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'} hover:bg-[#F0FDF9] transition-colors`}
+                  >
+                    <td className="py-2.5 pl-4 pr-2 hidden sm:table-cell">
+                      <span className="block text-xs font-extrabold text-[#059669]">
+                        {seasonNameMap.get(m.seasonId) || m.seasonId}
+                      </span>
+                      <span className="block text-[11px] text-[#64748B] tabular-nums">
+                        {formatShortDate(m.date)}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-extrabold text-[#0A1526]">
+                      {m.homeTeam}
+                    </td>
+                    <td className="py-2.5 px-2 text-center">
+                      <span className="inline-block px-2.5 py-1 rounded-lg bg-[#0A1526] text-white font-black text-xs sm:text-sm tabular-nums min-w-[68px]">
+                        {m.homeScore} - {m.awayScore}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-2 text-left font-extrabold text-[#0A1526]">
+                      {m.awayTeam}
+                    </td>
+                    <td className="py-2.5 pl-2 pr-4 text-right font-black text-[#1E40AF] tabular-nums whitespace-nowrap">
+                      {m.homeScore! + m.awayScore!} goals
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       )}
 
-      {/* Hall of Honors: Equal-Weight 3-Column Layout (Champion, Golden Boot, Golden Glove) */}
+      {/* 5. SEASON WINNERS HORIZONTAL CAROUSEL (Upgraded Kinetic Styling) */}
       {stats.honorsBySeason.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-[#0A1526]">
-            Hall of Honors
-          </h2>
+        <section className="space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[#D97706]" />
+              <div>
+                <h2 className="text-lg sm:text-xl font-black tracking-tight text-[#0A1526]">
+                  Season Winners
+                </h2>
+                <p className="text-xs text-[#64748B]">
+                  Most recent first. Scroll right to browse league history.
+                </p>
+              </div>
+            </div>
 
-          <div className="space-y-5">
+            <div className="hidden sm:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => scrollWinners(-1)}
+                aria-label="Scroll newer seasons"
+                className="p-2 rounded-xl bg-[#0A1526] text-white hover:bg-[#059669] transition-colors cursor-pointer shadow-xs"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollWinners(1)}
+                aria-label="Scroll older seasons"
+                className="p-2 rounded-xl bg-[#0A1526] text-white hover:bg-[#059669] transition-colors cursor-pointer shadow-xs"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={winnersScrollerRef}
+            className="flex gap-4 overflow-x-auto clean-scroll pb-3 snap-x snap-mandatory items-stretch"
+          >
             {stats.honorsBySeason.map((group) => (
               <div
                 key={group.seasonId}
-                className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md"
+                className="snap-start shrink-0 w-[330px] sm:w-[400px] bg-[#0A1526] text-white border border-[#1E3252] rounded-2xl overflow-hidden shadow-lg flex flex-col"
               >
-                <div className="px-5 py-3 bg-[#0F1E36] text-white flex items-center justify-between border-b-2 border-[#10B981]">
-                  <h3 className="text-sm sm:text-base font-black tracking-tight">
+                <div className="px-4 py-3 kinetic-gradient text-white flex items-center justify-between">
+                  <h3 className="text-sm sm:text-base font-black uppercase tracking-wider">
                     {group.seasonName}
                   </h3>
-                  <span className="text-xs font-bold text-[#94A3B8] tabular-nums">
+                  <span className="text-[11px] font-extrabold text-white/90 tabular-nums">
                     {group.divisions.length}{' '}
                     {group.divisions.length === 1 ? 'Division' : 'Divisions'}
                   </span>
                 </div>
 
-                <div className="divide-y divide-[#E2E8F0]">
+                <div className="p-3.5 space-y-3 flex-1">
                   {group.divisions.map((divCard) => {
                     const isDivA =
                       divCard.tier === 1 || divCard.divisionName.toLowerCase().includes('a');
-                    const champStat = divCard.champion
-                      ? formatCleanStat(divCard.champion.statDetail)
-                      : null;
                     const bootStat = divCard.goldenBoot
                       ? formatCleanStat(divCard.goldenBoot.statDetail)
                       : null;
@@ -476,10 +770,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                       : null;
 
                     return (
-                      <div key={divCard.divisionId} className="p-4 sm:p-5 space-y-3.5">
-                        <div className="flex items-center gap-2">
+                      <div
+                        key={divCard.divisionId}
+                        className="rounded-xl bg-[#12223C] border border-white/10 p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between">
                           <span
-                            className={`px-2.5 py-0.5 rounded-md text-xs font-black uppercase tracking-wider text-white ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider text-white ${
                               isDivA ? 'bg-[#059669]' : 'bg-[#1E40AF]'
                             }`}
                           >
@@ -487,71 +784,49 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                          {/* 1. Division Champion */}
-                          <div className="rounded-xl bg-[#FFFBEB]/65 border border-[#FDE68A] border-t-4 border-t-[#D97706] p-4 flex flex-col justify-between gap-2">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#B45309]">
-                                <Trophy className="w-3.5 h-3.5" />
-                                <span>Champion</span>
-                              </div>
-                              <div className="text-base font-black text-[#0A1526] leading-snug">
-                                {divCard.champion ? divCard.champion.recipient : 'Not recorded'}
-                              </div>
-                            </div>
-                            {champStat && (
-                              <div className="text-xs font-semibold text-[#92400E]">
-                                {champStat}
-                              </div>
-                            )}
+                        {/* Champion Banner on Top */}
+                        <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-gradient-to-r from-[#F59E0B]/20 to-[#D97706]/10 border border-[#F59E0B]/40">
+                          <div className="w-8 h-8 rounded-lg bg-[#F59E0B] text-[#0A1526] flex items-center justify-center shrink-0">
+                            <Trophy className="w-4 h-4" />
                           </div>
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-black uppercase tracking-wider text-[#FCD34D]">
+                              Champion
+                            </span>
+                            <span className="block text-sm font-black text-white truncate">
+                              {divCard.champion ? divCard.champion.recipient : 'Not recorded'}
+                            </span>
+                          </div>
+                        </div>
 
-                          {/* 2. Golden Boot */}
-                          <div className="rounded-xl bg-[#F4F7FB] border border-[#D5DFEC] border-t-4 border-t-[#059669] p-4 flex flex-col justify-between gap-2">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#059669]">
-                                <Award className="w-3.5 h-3.5" />
-                                <span>Golden Boot</span>
-                              </div>
-                              <div className="text-base font-black text-[#0A1526] leading-snug">
-                                {divCard.goldenBoot ? divCard.goldenBoot.recipient : 'Not recorded'}
-                              </div>
-                              {divCard.goldenBoot?.teamName && (
-                                <div className="text-xs font-semibold text-[#475569]">
-                                  {divCard.goldenBoot.teamName}
-                                </div>
-                              )}
+                        {/* Golden Boot & Golden Glove Underneath */}
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="p-2.5 rounded-xl bg-[#0A1526]/80 border border-[#10B981]/30">
+                            <div className="flex items-center gap-1 text-[10px] font-black uppercase text-[#34D399]">
+                              <Award className="w-3 h-3" />
+                              <span>Golden Boot</span>
+                            </div>
+                            <div className="text-xs font-extrabold text-white truncate mt-0.5">
+                              {divCard.goldenBoot ? divCard.goldenBoot.recipient : '-'}
                             </div>
                             {bootStat && (
-                              <div>
-                                <span className="inline-block px-2 py-0.5 rounded-md bg-[#059669] text-white text-xs font-black tabular-nums">
-                                  {bootStat}
-                                </span>
+                              <div className="text-[10px] font-bold text-[#34D399] tabular-nums">
+                                {bootStat}
                               </div>
                             )}
                           </div>
 
-                          {/* 3. Golden Glove */}
-                          <div className="rounded-xl bg-[#F4F7FB] border border-[#D5DFEC] border-t-4 border-t-[#1E40AF] p-4 flex flex-col justify-between gap-2">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#1E40AF]">
-                                <Shield className="w-3.5 h-3.5" />
-                                <span>Golden Glove</span>
-                              </div>
-                              <div className="text-base font-black text-[#0A1526] leading-snug">
-                                {divCard.goldenGlove ? divCard.goldenGlove.recipient : 'Not recorded'}
-                              </div>
-                              {divCard.goldenGlove?.teamName && (
-                                <div className="text-xs font-semibold text-[#475569]">
-                                  {divCard.goldenGlove.teamName}
-                                </div>
-                              )}
+                          <div className="p-2.5 rounded-xl bg-[#0A1526]/80 border border-[#3B82F6]/30">
+                            <div className="flex items-center gap-1 text-[10px] font-black uppercase text-[#93C5FD]">
+                              <Shield className="w-3 h-3" />
+                              <span>Golden Glove</span>
+                            </div>
+                            <div className="text-xs font-extrabold text-white truncate mt-0.5">
+                              {divCard.goldenGlove ? divCard.goldenGlove.recipient : '-'}
                             </div>
                             {gloveStat && (
-                              <div>
-                                <span className="inline-block px-2 py-0.5 rounded-md bg-[#1E40AF] text-white text-xs font-black tabular-nums">
-                                  {gloveStat}
-                                </span>
+                              <div className="text-[10px] font-bold text-[#93C5FD] tabular-nums">
+                                {gloveStat}
                               </div>
                             )}
                           </div>

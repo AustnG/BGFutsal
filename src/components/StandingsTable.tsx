@@ -23,15 +23,15 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
   return (
     <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
       <div
-        className={`px-4 sm:px-5 py-3.5 flex items-center justify-between text-white ${
+        className={`px-3.5 sm:px-5 py-3 flex items-center justify-between text-white ${
           isDivA ? 'div-a-gradient' : 'div-b-gradient'
         }`}
       >
-        <h2 className="text-sm sm:text-base font-black uppercase tracking-wider">
+        <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider">
           {division.name} Standings
         </h2>
-        <span className="text-xs font-bold text-white/90 tabular-nums">
-          Top {playoffSpots} advance to Playoffs
+        <span className="text-[11px] font-bold text-white/85 tabular-nums">
+          {rows.length} Teams
         </span>
       </div>
 
@@ -43,23 +43,23 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
         <div className="overflow-x-auto clean-scroll">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#F4F7FB] text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                <th className="py-2.5 pl-4 pr-2 w-10">#</th>
-                <th className="py-2.5 px-2 min-w-[170px]">Team</th>
-                <th className="py-2.5 px-2 text-right w-11">GP</th>
-                <th className="py-2.5 px-2 text-right w-11">W</th>
-                <th className="py-2.5 px-2 text-right w-11">D</th>
-                <th className="py-2.5 px-2 text-right w-11">L</th>
+              <tr className="border-b border-[#E2E8F0] bg-[#F4F7FB] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                <th className="py-2.5 pl-3 sm:pl-4 pr-1 w-7 sm:w-10">#</th>
+                <th className="py-2.5 px-1.5 sm:px-2">Team</th>
+                <th className="py-2.5 px-1 sm:px-2 text-right w-8 sm:w-11">GP</th>
+                <th className="py-2.5 px-1 sm:px-2 text-right w-7 sm:w-11">W</th>
+                <th className="py-2.5 px-1 sm:px-2 text-right w-7 sm:w-11">D</th>
+                <th className="py-2.5 px-1 sm:px-2 text-right w-7 sm:w-11">L</th>
                 <th className="py-2.5 px-2 text-right w-12 hidden sm:table-cell">GF</th>
                 <th className="py-2.5 px-2 text-right w-12 hidden sm:table-cell">GA</th>
-                <th className="py-2.5 px-2 text-right w-14">GD</th>
-                <th className="py-2.5 px-3 text-right w-14">PTS</th>
+                <th className="py-2.5 px-1 sm:px-2 text-right w-9 sm:w-14">GD</th>
+                <th className="py-2.5 pl-1 pr-3 sm:px-3 text-right w-10 sm:w-14">PTS</th>
                 <th className="py-2.5 pl-2 pr-4 text-right w-28 hidden md:table-cell">
                   Last 3
                 </th>
               </tr>
             </thead>
-            <tbody className="text-sm">
+            <tbody className="text-xs sm:text-sm">
               {rows.map((row, idx) => {
                 const isStarred =
                   Boolean(starredTeam) &&
@@ -89,7 +89,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                             : 'bg-white'
                     } hover:bg-[#F0FDF9]`}
                   >
-                    <td className="py-3 pl-4 pr-2 font-black text-xs tabular-nums">
+                    <td className="py-2.5 sm:py-3 pl-3 sm:pl-4 pr-1 font-black text-xs tabular-nums">
                       <span
                         className={
                           row.rank === 1
@@ -105,13 +105,13 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                       </span>
                     </td>
 
-                    <td className="py-3 px-2">
-                      <div className="flex items-center gap-2 min-w-0">
+                    <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 max-w-[130px] sm:max-w-none">
+                      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                         <button
                           type="button"
                           onClick={() => onToggleStarTeam(row.teamName)}
                           title={isStarred ? 'Unstar team' : `Star ${row.teamName}`}
-                          className={`shrink-0 cursor-pointer transition-colors ${
+                          className={`hidden sm:inline-flex shrink-0 cursor-pointer transition-colors ${
                             isStarred
                               ? 'text-[#D97706]'
                               : 'text-[#CBD5E1] hover:text-[#64748B]'
@@ -120,7 +120,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                           <Star className={`w-3.5 h-3.5 ${isStarred ? 'fill-current' : ''}`} />
                         </button>
                         <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
+                          className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
                           style={{ backgroundColor: row.color }}
                         />
                         <button
@@ -137,7 +137,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                         {row.pointsAdjustment !== 0 && (
                           <span
                             title={row.adjustmentReason || 'Points adjustment applied'}
-                            className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] tabular-nums shrink-0"
+                            className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] tabular-nums shrink-0"
                           >
                             {row.pointsAdjustment > 0
                               ? `+${row.pointsAdjustment}`
@@ -148,26 +148,26 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                       </div>
                     </td>
 
-                    <td className="py-3 px-2 text-right text-xs font-medium text-[#475569] tabular-nums">
+                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-right text-xs font-medium text-[#475569] tabular-nums">
                       {row.gp}
                     </td>
-                    <td className="py-3 px-2 text-right text-xs font-bold text-[#0A1526] tabular-nums">
+                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-right text-xs font-bold text-[#0A1526] tabular-nums">
                       {row.wins}
                     </td>
-                    <td className="py-3 px-2 text-right text-xs text-[#475569] tabular-nums">
+                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-right text-xs text-[#475569] tabular-nums">
                       {row.draws}
                     </td>
-                    <td className="py-3 px-2 text-right text-xs text-[#475569] tabular-nums">
+                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-right text-xs text-[#475569] tabular-nums">
                       {row.losses}
                     </td>
-                    <td className="py-3 px-2 text-right text-xs text-[#475569] tabular-nums hidden sm:table-cell">
+                    <td className="py-2.5 sm:py-3 px-2 text-right text-xs text-[#475569] tabular-nums hidden sm:table-cell">
                       {row.gf}
                     </td>
-                    <td className="py-3 px-2 text-right text-xs text-[#475569] tabular-nums hidden sm:table-cell">
+                    <td className="py-2.5 sm:py-3 px-2 text-right text-xs text-[#475569] tabular-nums hidden sm:table-cell">
                       {row.ga}
                     </td>
                     <td
-                      className={`py-3 px-2 text-right text-xs font-extrabold tabular-nums ${
+                      className={`py-2.5 sm:py-3 px-1 sm:px-2 text-right text-xs font-extrabold tabular-nums ${
                         row.gd > 0
                           ? 'text-[#059669]'
                           : row.gd < 0
@@ -177,10 +177,10 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                     >
                       {row.gd > 0 ? `+${row.gd}` : row.gd}
                     </td>
-                    <td className="py-3 px-3 text-right font-black text-[#0A1526] tabular-nums">
+                    <td className="py-2.5 sm:py-3 pl-1 pr-3 sm:px-3 text-right font-black text-[#0A1526] tabular-nums">
                       {row.points}
                     </td>
-                    <td className="py-3 pl-2 pr-4 hidden md:table-cell">
+                    <td className="py-2.5 sm:py-3 pl-2 pr-4 hidden md:table-cell">
                       <div className="flex items-center justify-end gap-1.5">
                         {recentThree.map((res, i) => {
                           const isLatest = i === recentThree.length - 1;
@@ -189,19 +189,15 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                               <span
                                 key={i}
                                 title={`Most recent match: ${res === 'W' ? 'Win' : res === 'D' ? 'Draw' : 'Loss'}`}
-                                className="inline-flex flex-col items-center gap-0.5"
+                                className={`w-6 h-6 rounded-full text-[11px] font-black inline-flex items-center justify-center ring-2 ring-[#0A1526] ring-offset-1 ${
+                                  res === 'W'
+                                    ? 'bg-[#059669] text-white'
+                                    : res === 'D'
+                                      ? 'bg-[#475569] text-white'
+                                      : 'bg-[#E11D48] text-white'
+                                }`}
                               >
-                                <span
-                                  className={`w-6 h-6 rounded-full text-[11px] font-black inline-flex items-center justify-center ring-2 ring-[#0A1526] ring-offset-1 ${
-                                    res === 'W'
-                                      ? 'bg-[#059669] text-white'
-                                      : res === 'D'
-                                        ? 'bg-[#475569] text-white'
-                                        : 'bg-[#E11D48] text-white'
-                                  }`}
-                                >
-                                  {res}
-                                </span>
+                                {res}
                               </span>
                             );
                           }
@@ -230,7 +226,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
         </div>
       )}
 
-      <div className="px-4 sm:px-5 py-2.5 bg-[#F4F7FB] border-t border-[#E2E8F0] flex items-center gap-2 text-xs font-semibold text-[#475569]">
+      <div className="px-3.5 sm:px-5 py-2.5 bg-[#F4F7FB] border-t border-[#E2E8F0] flex items-center gap-2 text-xs font-semibold text-[#475569]">
         <span
           className={`w-4 h-0.5 rounded-full inline-block ${
             isDivA ? 'bg-[#059669]' : 'bg-[#1E40AF]'
@@ -240,7 +236,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
       </div>
 
       {adjustments.length > 0 && (
-        <div className="px-4 sm:px-5 py-3 bg-[#FFFBEB] border-t border-[#FDE68A] space-y-1">
+        <div className="px-3.5 sm:px-5 py-3 bg-[#FFFBEB] border-t border-[#FDE68A] space-y-1">
           {adjustments.map((row) => (
             <p key={row.teamName} className="text-xs text-[#92400E]">
               <strong className="font-bold text-[#78350F]">{row.teamName}:</strong>{' '}

@@ -99,12 +99,18 @@ export const MatchRow: React.FC<MatchRowProps> = ({
   const roundTag =
     match.stage === 'playoff' && match.round ? match.round : null;
 
+  const isDivA = division
+    ? division.tier === 1 || division.name.toLowerCase().includes('a')
+    : true;
+
   return (
     <div
-      className={`px-4 py-3 transition-colors ${
+      className={`px-4 py-3 transition-colors border-l-[3px] ${
         hasStarred
-          ? 'bg-[#ECFDF5]/60 border-l-2 border-l-[#059669]'
-          : 'bg-white hover:bg-[#F8FAFC]'
+          ? 'bg-[#FEF3C7]/45 border-l-[#D97706]'
+          : isDivA
+            ? 'bg-white hover:bg-[#F0FDF9] border-l-[#059669]'
+            : 'bg-white hover:bg-[#EFF6FF]/60 border-l-[#1E40AF]'
       }`}
     >
       {/* Desktop single-row broadcast layout */}

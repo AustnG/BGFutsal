@@ -108,77 +108,128 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
     { label: 'Titles', value: String(profile.championships) },
   ];
 
+  const monogram = (() => {
+    const words = profile.team.name
+      .replace(/[^a-zA-Z0-9\s]/g, '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (words.length === 0) return 'BG';
+    if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+    if (words.length === 2) return (words[0][0] + words[1].slice(0, 2)).toUpperCase();
+    return (words[0][0] + words[1][0] + words[2][0]).toUpperCase();
+  })();
+
+  const isLightKit = (() => {
+    const clean = profile.color.replace('#', '').trim();
+    if (clean.length !== 6 && clean.length !== 3) return false;
+    const full =
+      clean.length === 3
+        ? clean
+            .split('')
+            .map((c) => c + c)
+            .join('')
+        : clean;
+    const r = parseInt(full.slice(0, 2), 16);
+    const g = parseInt(full.slice(2, 4), 16);
+    const b = parseInt(full.slice(4, 6), 16);
+    if ([r, g, b].some((v) => Number.isNaN(v))) return false;
+    return (r * 299 + g * 587 + b * 114) / 1000 > 165;
+  })();
+
   return (
     <div className="space-y-8">
       <div>
         <button
           type="button"
           onClick={() => navigateTo(PAGE_TO_HASH.teams)}
-          className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#475569] hover:text-[#059669] transition-colors cursor-pointer mb-4"
+          className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#475569] hover:text-[#059669] transition-colors cursor-pointer mb-3.5"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>All Teams</span>
         </button>
 
-        {/* Franchise Header */}
-        <div className="bg-white border border-[#D5DFEC] rounded-2xl p-6 space-y-5 shadow-md">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div
-                className="w-12 h-12 rounded-xl border-2 border-[#CBD5E1] shadow-inner shrink-0"
-                style={{ backgroundColor: profile.color }}
-              />
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0A1526]">
-                    {profile.team.name}
-                  </h1>
-                  {profile.currentDivisionName && (
-                    <DivisionBadge name={profile.currentDivisionName} />
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B] mt-1">
-                  {foundedSeasonName && <span>Founded {foundedSeasonName}</span>}
-                  {profile.team.formerNames.length > 0 && (
-                    <span>Formerly: {profile.team.formerNames.join(', ')}</span>
-                  )}
-                </div>
-              </div>
+        {/* Full-Width Club Kit Hero Banner */}
+        <div className="bg-[#0A1526] text-white border border-[#1E3252] rounded-2xl overflow-hidden shadow-lg">
+          <div
+            className="relative px-5 sm:px-7 py-6 overflow-hidden border-b border-white/10"
+            style={{ backgroundColor: isLightKit ? '#0F1E36' : profile.color }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0A1526]/70 via-[#0A1526]/35 to-[#0A1526]/20 pointer-events-none" />
+            <div
+              className="absolute -right-4 -bottom-8 text-8xl font-black tracking-tighter select-none pointer-events-none opacity-15 text-white"
+              aria-hidden="true"
+            >
+              {monogram}
             </div>
 
-            <button
-              type="button"
-              onClick={() => onToggleStarTeam(profile.team.name)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer self-start sm:self-auto ${
-                isStarred
-                  ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]'
-                  : 'bg-white border-[#D5DFEC] text-[#334155] hover:bg-[#F4F7FB]'
-              }`}
-            >
-              <Star className={`w-3.5 h-3.5 ${isStarred ? 'fill-current' : ''}`} />
-              <span>{isStarred ? 'Starred Team' : 'Star Team'}</span>
-            </button>
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-lg font-black tracking-tight shrink-0 shadow-md border-2 border-white/90"
+                  style={{
+                    backgroundColor: profile.color,
+                    color: isLightKit ? '#0A1526' : '#FFFFFF',
+                  }}
+                >
+                  {monogram}
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-2xs">
+                      {profile.team.name}
+                    </h1>
+                    {profile.currentDivisionName && (
+                      <DivisionBadge name={profile.currentDivisionName} />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-white/85 mt-1">
+                    {foundedSeasonName && <span>Founded {foundedSeasonName}</span>}
+                    {profile.team.formerNames.length > 0 && (
+                      <span>Formerly: {profile.team.formerNames.join(', ')}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onToggleStarTeam(profile.team.name)}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer self-start sm:self-auto ${
+                  isStarred
+                    ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]'
+                    : 'bg-black/35 border-white/25 text-white hover:bg-black/55'
+                }`}
+              >
+                <Star className={`w-3.5 h-3.5 ${isStarred ? 'fill-current' : ''}`} />
+                <span>{isStarred ? 'Starred Team' : 'Star Team'}</span>
+              </button>
+            </div>
           </div>
 
-          {profile.team.notes && (
-            <p className="text-sm text-[#475569]">{profile.team.notes}</p>
-          )}
+          <div className="p-5 sm:p-6 space-y-4">
+            {profile.team.notes && (
+              <p className="text-sm text-[#CBD5E1]">{profile.team.notes}</p>
+            )}
 
-          {/* Career KPIs */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-4 border-t border-[#E2E8F0]">
-            {statItems.map((s) => (
-              <div
-                key={s.label}
-                className="p-3 rounded-xl bg-[#0F1E36] text-white border border-[#263E66]"
-              >
-                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#94A3B8]">
-                  {s.label}
-                </span>
-                <span className="block text-lg font-black tabular-nums mt-0.5">
-                  {s.value}
-                </span>
-              </div>
-            ))}
+            {/* Career KPIs */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              {statItems.map((s, idx) => (
+                <div
+                  key={s.label}
+                  className={`p-3 rounded-xl bg-[#12223C] border border-white/10 border-t-2 ${
+                    idx % 2 === 0 ? 'border-t-[#10B981]' : 'border-t-[#3B82F6]'
+                  }`}
+                >
+                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#94A3B8]">
+                    {s.label}
+                  </span>
+                  <span className="block text-lg font-black tabular-nums mt-0.5 text-white">
+                    {s.value}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -193,9 +244,23 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
             {profile.honors.map((h) => (
               <div
                 key={h.id}
-                className="bg-white border border-[#D5DFEC] rounded-xl p-4 flex items-start gap-3 shadow-xs"
+                className={`bg-[#0F1E36] text-white border border-[#263E66] border-t-4 rounded-xl p-4 flex items-start gap-3 shadow-sm ${
+                  h.awardType === 'division_winner'
+                    ? 'border-t-[#F59E0B]'
+                    : h.awardType === 'golden_boot'
+                      ? 'border-t-[#10B981]'
+                      : 'border-t-[#3B82F6]'
+                }`}
               >
-                <div className="w-8 h-8 rounded-lg bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
+                <div
+                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                    h.awardType === 'division_winner'
+                      ? 'bg-[#F59E0B] text-[#0A1526]'
+                      : h.awardType === 'golden_boot'
+                        ? 'bg-[#059669] text-white'
+                        : 'bg-[#1E40AF] text-white'
+                  }`}
+                >
                   {h.awardType === 'division_winner' ? (
                     <Trophy className="w-4 h-4" />
                   ) : (
@@ -203,10 +268,10 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <span className="block text-xs font-extrabold text-[#059669]">
+                  <span className="block text-[11px] font-extrabold text-[#34D399]">
                     {h.seasonName} ({h.divisionName})
                   </span>
-                  <span className="block text-sm font-black text-[#0A1526] truncate">
+                  <span className="block text-sm font-black text-white truncate">
                     {h.awardType === 'division_winner'
                       ? 'Division Champion'
                       : h.awardType === 'golden_boot'
@@ -214,7 +279,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                         : `Golden Glove: ${h.recipient}`}
                   </span>
                   {h.statDetail && !h.statDetail.includes('?') && (
-                    <span className="block text-xs text-[#64748B] truncate">
+                    <span className="block text-xs text-[#94A3B8] truncate">
                       {h.statDetail}
                     </span>
                   )}

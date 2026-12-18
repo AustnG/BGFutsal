@@ -177,17 +177,17 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Game Week Picker (Newest Week First) */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto clean-scroll pb-1">
+      {/* Sleek Broadcast Schedule Control Bar */}
+      <div className="bg-[#0F1E36] text-white rounded-2xl border border-[#263E66] p-3.5 sm:p-4 shadow-md space-y-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto dark-scroll pb-1">
           {hasPlayoffs && (
             <button
               type="button"
               onClick={() => setSelectedWeek('playoffs')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedWeek === 'playoffs'
                   ? 'bg-[#D97706] text-white'
-                  : 'bg-white border border-[#DDE4EE] text-[#B45309] hover:bg-[#FFFBEB]'
+                  : 'bg-[#162947] border border-white/10 text-[#FDE68A] hover:bg-[#1E3A63]'
               }`}
             >
               Playoffs
@@ -201,10 +201,10 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
                 key={gw}
                 type="button"
                 onClick={() => setSelectedWeek(gw)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#059669] text-white'
-                    : 'bg-white border border-[#DDE4EE] text-[#334155] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'
+                    ? 'bg-[#10B981] text-[#04121D]'
+                    : 'bg-[#162947] border border-white/10 text-[#CBD5E1] hover:text-white hover:bg-[#1E3A63]'
                 }`}
               >
                 GW {gw}
@@ -215,10 +215,10 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
           <button
             type="button"
             onClick={() => setSelectedWeek('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
               selectedWeek === 'all'
-                ? 'bg-[#0B1628] text-white'
-                : 'bg-white border border-[#DDE4EE] text-[#475569] hover:bg-[#F8FAFC]'
+                ? 'bg-white text-[#0A1526]'
+                : 'bg-[#162947] border border-white/10 text-[#CBD5E1] hover:text-white hover:bg-[#1E3A63]'
             }`}
           >
             All Weeks
@@ -226,15 +226,15 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
         </div>
 
         {/* Optional Division & Team Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2.5 border-t border-white/10">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setDivisionFilter('all')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
                 divisionFilter === 'all'
-                  ? 'bg-[#0B1628] text-white'
-                  : 'bg-white border border-[#DDE4EE] text-[#475569] hover:text-[#0A1526]'
+                  ? 'bg-white text-[#0A1526]'
+                  : 'bg-[#162947] text-[#CBD5E1] hover:text-white'
               }`}
             >
               All Divisions
@@ -247,12 +247,12 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
                   key={div.id}
                   type="button"
                   onClick={() => setDivisionFilter(div.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
                     active
                       ? isDivA
                         ? 'bg-[#059669] text-white'
                         : 'bg-[#1E40AF] text-white'
-                      : 'bg-white border border-[#DDE4EE] text-[#475569] hover:text-[#0A1526]'
+                      : 'bg-[#162947] text-[#CBD5E1] hover:text-white'
                   }`}
                 >
                   {div.name}
@@ -264,10 +264,10 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
               <button
                 type="button"
                 onClick={() => setOnlyStarred((v) => !v)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
                   onlyStarred
-                    ? 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
-                    : 'bg-white border border-[#DDE4EE] text-[#475569] hover:text-[#0A1526]'
+                    ? 'bg-[#FEF3C7] text-[#B45309]'
+                    : 'bg-[#162947] text-[#FDE68A] hover:bg-[#1E3A63]'
                 }`}
               >
                 <Star className={`w-3 h-3 ${onlyStarred ? 'fill-current' : ''}`} />
@@ -284,14 +284,14 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter by team..."
-                className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-[#DDE4EE] rounded-lg text-[#0A1526] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#059669]"
+                className="w-full pl-8 pr-7 py-1.5 text-xs bg-[#162947] border border-white/15 rounded-lg text-white placeholder:text-[#94A3B8] focus:outline-none focus:border-[#10B981]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear team filter"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0A1526] cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Award, Shield, Table2, TrendingUp, Trophy } from 'lucide-react';
 import { LeagueDatabase, Season } from '../types/league';
-import { formatDateRange } from '../utils/dateTime';
 import {
   computeDivisionStandings,
   computeRankTrajectory,
@@ -89,127 +88,121 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
   }, [db.honors, selectedDivision]);
 
   const formatAwardLabel = (awardType: string) => {
-    if (awardType === 'division_winner') return 'Division Champion';
+    if (awardType === 'division_winner') return 'Champion';
     if (awardType === 'golden_boot') return 'Golden Boot';
     if (awardType === 'golden_glove') return 'Golden Glove';
     return awardType.replace(/_/g, ' ');
   };
 
   return (
-    <div className="space-y-10">
-      {/* Page Masthead + Season Picker */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="text-xs font-black uppercase tracking-wider text-[#059669]">
-            Season Hub
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0A1526]">
+    <div className="space-y-6 sm:space-y-8">
+      {/* Compact Dramatic Dark Broadcast Control Band */}
+      <section className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] border-b-4 border-b-[#10B981] p-4 sm:p-5 shadow-md space-y-3.5">
+        {/* Row 1: Title + Season Selector on one tight row */}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white">
             Fixtures &amp; Standings
           </h1>
-          {selectedSeason && (
-            <p className="text-sm text-[#475569]">
-              {selectedSeason.name}
-              {formatDateRange(selectedSeason.startDate, selectedSeason.endDate)
-                ? ` (${formatDateRange(selectedSeason.startDate, selectedSeason.endDate)})`
-                : ''}
-            </p>
-          )}
-        </div>
 
-        <div className="flex items-center gap-2 self-start md:self-auto">
-          <label htmlFor="hub-season" className="text-xs font-extrabold uppercase tracking-wider text-[#64748B]">
-            Season
-          </label>
           <select
             id="hub-season"
+            aria-label="Select Season"
             value={selectedSeason?.id || ''}
             onChange={(e) => setSelectedSeasonId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl bg-white border border-[#D5DFEC] text-sm font-extrabold text-[#0A1526] focus:outline-none focus:border-[#059669] shadow-xs cursor-pointer"
+            className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-[#162947] border border-[#2B4570] text-xs sm:text-sm font-extrabold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
           >
             {seasons.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} {s.isCurrent ? '(Current)' : ''}
+              <option key={s.id} value={s.id} className="bg-[#0A1526] text-white">
+                {s.name}
               </option>
             ))}
           </select>
         </div>
-      </div>
 
-      {/* SECTION 1: STANDINGS & RANK TRAJECTORY AT TOP */}
-      {selectedDivision && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Division Switcher */}
-            <div className="inline-flex p-1 rounded-xl bg-white border border-[#D5DFEC] shadow-xs">
+        {/* Row 2: Division Switcher + Table/Trend Toggle on one single horizontal row */}
+        {selectedDivision && (
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+            <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
               {seasonDivisions.map((div) => {
                 const active = div.id === selectedDivision.id;
                 const isDivA = div.tier === 1 || div.name.toLowerCase().includes('a');
+                const shortLabel = isDivA ? 'Div A' : 'Div B';
                 return (
                   <button
                     key={div.id}
                     type="button"
                     onClick={() => setSelectedDivisionId(div.id)}
-                    className={`px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
+                    className={`px-3 sm:px-4 py-1.5 rounded-md text-xs font-extrabold transition-all cursor-pointer ${
                       active
                         ? isDivA
                           ? 'bg-[#059669] text-white shadow-xs'
                           : 'bg-[#1E40AF] text-white shadow-xs'
-                        : 'text-[#475569] hover:text-[#0A1526]'
+                        : 'text-[#94A3B8] hover:text-white'
                     }`}
                   >
-                    {div.name}
+                    <span className="sm:hidden">{shortLabel}</span>
+                    <span className="hidden sm:inline">{div.name}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Table vs Trajectory Toggle */}
-            <div className="inline-flex p-1 rounded-xl bg-white border border-[#D5DFEC] shadow-xs">
+            <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
               <button
                 type="button"
                 onClick={() => setTableViewMode('table')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-extrabold transition-all cursor-pointer ${
                   tableViewMode === 'table'
-                    ? 'bg-[#0A1526] text-white'
-                    : 'text-[#475569] hover:text-[#0A1526]'
+                    ? 'bg-white text-[#0A1526]'
+                    : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
                 <Table2 className="w-3.5 h-3.5" />
-                <span>Standings</span>
+                <span>Table</span>
               </button>
               <button
                 type="button"
                 disabled={!canShowTrajectory}
                 onClick={() => setTableViewMode('trajectory')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-extrabold transition-all ${
                   !canShowTrajectory
-                    ? 'text-[#CBD5E1] cursor-not-allowed'
+                    ? 'text-[#475569] cursor-not-allowed'
                     : tableViewMode === 'trajectory'
-                      ? 'bg-[#0A1526] text-white cursor-pointer'
-                      : 'text-[#475569] hover:text-[#0A1526] cursor-pointer'
+                      ? 'bg-white text-[#0A1526] cursor-pointer'
+                      : 'text-[#94A3B8] hover:text-white cursor-pointer'
                 }`}
               >
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span>Trajectory</span>
+                <span>Trend</span>
               </button>
             </div>
           </div>
+        )}
+      </section>
 
-          {/* Season Honors Strip (when completed) */}
+      {/* SECTION 1: STANDINGS OR TREND + HONORS + BRACKET */}
+      {selectedDivision && (
+        <section className="space-y-5">
           {divisionHonors.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {divisionHonors.map((h) => (
                 <div
                   key={h.id}
-                  className="bg-white border border-[#D5DFEC] rounded-2xl p-4 flex items-start gap-3 shadow-xs"
+                  className={`bg-[#0F1E36] text-white border border-[#263E66] border-t-4 rounded-xl p-3.5 flex items-center gap-3 shadow-sm ${
+                    h.awardType === 'division_winner'
+                      ? 'border-t-[#F59E0B]'
+                      : h.awardType === 'golden_boot'
+                        ? 'border-t-[#10B981]'
+                        : 'border-t-[#3B82F6]'
+                  }`}
                 >
                   <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                       h.awardType === 'division_winner'
-                        ? 'bg-[#FEF3C7] text-[#B45309]'
+                        ? 'bg-[#F59E0B] text-[#0A1526]'
                         : h.awardType === 'golden_boot'
-                          ? 'bg-[#D1FAE5] text-[#059669]'
-                          : 'bg-[#DBEAFE] text-[#1E40AF]'
+                          ? 'bg-[#059669] text-white'
+                          : 'bg-[#1E40AF] text-white'
                     }`}
                   >
                     {h.awardType === 'division_winner' ? (
@@ -221,18 +214,12 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                    <span className="block text-[10px] font-black uppercase tracking-wider text-[#94A3B8]">
                       {formatAwardLabel(h.awardType)}
                     </span>
-                    <span className="block text-sm font-black text-[#0A1526] truncate">
+                    <span className="block text-sm font-black text-white truncate">
                       {h.recipient}
                     </span>
-                    {(h.teamName && h.teamName !== h.recipient) || h.statDetail ? (
-                      <span className="block text-xs text-[#475569] truncate">
-                        {h.teamName && h.teamName !== h.recipient ? `${h.teamName} ` : ''}
-                        {h.statDetail ? `(${h.statDetail})` : ''}
-                      </span>
-                    ) : null}
                   </div>
                 </div>
               ))}
@@ -254,7 +241,6 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
             />
           )}
 
-          {/* Postseason Bracket (if division has playoff matches) */}
           <PlayoffBracket matches={divisionMatches} teamLookup={teamLookup} />
         </section>
       )}
@@ -262,7 +248,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
       {/* SECTION 2: FIXTURES & RESULTS */}
       {selectedSeason && (
         <section className="space-y-4 pt-2 border-t border-[#D5DFEC]">
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-[#0A1526]">
+          <h2 className="text-lg sm:text-2xl font-black tracking-tight text-[#0A1526]">
             {selectedSeason.name} Fixtures &amp; Results
           </h2>
 

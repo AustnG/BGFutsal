@@ -8,6 +8,25 @@ interface RankProgressionChartProps {
   playoffSpots: number;
 }
 
+function isDarkHex(hex: string): boolean {
+  const clean = hex.replace('#', '').trim();
+  if (clean.length !== 6 && clean.length !== 3) return false;
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if ([r, g, b].some((v) => Number.isNaN(v))) return false;
+  return (r * 299 + g * 587 + b * 114) / 1000 < 75;
+}
+
+const BRIGHT_FALLBACKS = ['#38BDF8', '#A7F3D0', '#FDE047', '#F472B6', '#C084FC', '#FB923C'];
+
 export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
   gameweeks,
   series,
@@ -19,11 +38,12 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
 
   const teamCount = series.length;
   const width = 760;
-  const height = Math.max(260, teamCount * 28 + 56);
-  const padLeft = 36;
-  const padRight = 140;
-  const padTop = 24;
-  const padBottom = 34;
+  // Compact, dense height so even 18-team Division B stays short and scannable on mobile
+  const height = Math.min(340, Math.max(200, teamCount * 15 + 48));
+  const padLeft = 32;
+  const padRight = 138;
+  const padTop = 18;
+  const padBottom = 28;
 
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
@@ -45,29 +65,31 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
       : null;
 
   return (
-    <section className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <section className="bg-[#0A1526] text-white border border-[#1E3252] border-t-4 border-t-[#10B981] rounded-2xl p-4 sm:p-5 shadow-lg space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-[#059669]" />
-          <h3 className="text-base font-extrabold tracking-tight text-[#0A1526]">
-            Rank Progression by Game Week
+          <TrendingUp className="w-4 h-4 text-[#34D399]" />
+          <h3 className="text-sm font-black uppercase tracking-wider text-white">
+            Rank Trend by Game Week
           </h3>
         </div>
-        <span className="text-xs text-[#64748B]">
-          Hover or tap a team to isolate its season trajectory
+        <span className="text-[11px] font-semibold text-[#94A3B8]">
+          Hover or tap a team to highlight
         </span>
       </div>
 
-      <div className="overflow-x-auto clean-scroll">
+      <div className="overflow-x-auto dark-scroll">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full min-w-[580px] h-auto select-none"
+          className="w-full min-w-[540px] h-auto select-none"
           role="img"
           aria-label="Week by week rank progression chart"
         >
           {/* Horizontal rank guide lines */}
           {Array.from({ length: teamCount }, (_, i) => i + 1).map((rank) => {
             const y = yForRank(rank);
+            const showRankLabel =
+              teamCount <= 10 || rank === 1 || rank === playoffSpots || rank === teamCount || rank % 3 === 0;
             return (
               <g key={rank}>
                 <line
@@ -75,17 +97,20 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                   x2={width - padRight}
                   y1={y}
                   y2={y}
-                  stroke="#F1F5F9"
+                  stroke="#1E3252"
                   strokeWidth="1"
+                  opacity="0.7"
                 />
-                <text
-                  x={padLeft - 10}
-                  y={y + 4}
-                  textAnchor="end"
-                  className="fill-[#94A3B8] text-[10px] font-bold"
-                >
-                  {rank}
-                </text>
+                {showRankLabel && (
+                  <text
+                    x={padLeft - 8}
+                    y={y + 3.5}
+                    textAnchor="end"
+                    className="fill-[#94A3B8] text-[9px] font-bold"
+                  >
+                    {rank}
+                  </text>
+                )}
               </g>
             );
           })}
@@ -97,10 +122,10 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
               x2={width - padRight}
               y1={cutoffY}
               y2={cutoffY}
-              stroke="#059669"
-              strokeWidth="1.25"
-              strokeDasharray="4 4"
-              opacity="0.65"
+              stroke="#10B981"
+              strokeWidth="1.5"
+              strokeDasharray="5 4"
+              opacity="0.85"
             />
           )}
 
@@ -109,29 +134,29 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
             <text
               key={gw}
               x={xForGw(gw)}
-              y={height - 10}
+              y={height - 8}
               textAnchor="middle"
-              className="fill-[#64748B] text-[10px] font-bold"
+              className="fill-[#CBD5E1] text-[10px] font-extrabold"
             >
               GW {gw}
             </text>
           ))}
 
           {/* Team smooth bump curves */}
-          {series.map((team) => {
+          {series.map((team, idx) => {
             const isActive = highlighted === team.teamName;
             const isDimmed = highlighted !== null && !isActive;
-            const strokeColor = /^#(?:fff|ffffff|f8fafc|f1f5f9)$/i.test(team.color.trim())
-              ? '#475569'
+            const strokeColor = isDarkHex(team.color)
+              ? BRIGHT_FALLBACKS[idx % BRIGHT_FALLBACKS.length]
               : team.color;
             const coords = team.ranks.map((pt) => ({
               x: xForGw(pt.gameweek),
               y: yForRank(pt.rank),
               pt,
             }));
-            const smoothPath = coords.reduce((acc, curr, idx) => {
-              if (idx === 0) return `M ${curr.x} ${curr.y}`;
-              const prev = coords[idx - 1];
+            const smoothPath = coords.reduce((acc, curr, i) => {
+              if (i === 0) return `M ${curr.x} ${curr.y}`;
+              const prev = coords[i - 1];
               const midX = (prev.x + curr.x) / 2;
               return `${acc} C ${midX} ${prev.y}, ${midX} ${curr.y}, ${curr.x} ${curr.y}`;
             }, '');
@@ -148,12 +173,12 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                   )
                 }
                 className="cursor-pointer transition-opacity duration-150"
-                opacity={isDimmed ? 0.18 : 1}
+                opacity={isDimmed ? 0.14 : 1}
               >
                 <path
                   fill="none"
                   stroke={strokeColor}
-                  strokeWidth={isActive ? 3.5 : 2.25}
+                  strokeWidth={isActive ? 3.5 : 2.1}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   d={smoothPath}
@@ -163,8 +188,8 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                     key={pt.gameweek}
                     cx={x}
                     cy={y}
-                    r={isActive ? 4.25 : 3}
-                    fill="#FFFFFF"
+                    r={isActive ? 4 : 2.4}
+                    fill="#0A1526"
                     stroke={strokeColor}
                     strokeWidth={2}
                   >
@@ -175,12 +200,12 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                 ))}
                 {last && (
                   <text
-                    x={width - padRight + 10}
-                    y={yForRank(last.rank) + 4}
-                    className={`text-[11px] ${
+                    x={width - padRight + 9}
+                    y={yForRank(last.rank) + 3.5}
+                    className={`text-[10px] ${
                       isActive
-                        ? 'fill-[#0A1526] font-extrabold'
-                        : 'fill-[#334155] font-semibold'
+                        ? 'fill-white font-black'
+                        : 'fill-[#CBD5E1] font-semibold'
                     }`}
                   >
                     {team.teamName.length > 18
