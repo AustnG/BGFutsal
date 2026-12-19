@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Search, Trophy, X } from 'lucide-react';
 import { LeagueDatabase, Season, StandingRow } from '../types/league';
+import { BASE_ELO, LeagueEloData } from '../utils/elo';
 import { navigateTo, teamHash } from '../utils/router';
 import {
   computeDivisionStandings,
@@ -14,9 +15,10 @@ interface TeamsPageProps {
   db: LeagueDatabase;
   currentSeason: Season | null;
   teamLookup: TeamLookupIndex;
+  eloData: LeagueEloData;
 }
 
-type TeamSort = 'rank' | 'alpha' | 'titles' | 'seasons';
+type TeamSort = 'rank' | 'elo' | 'alpha' | 'titles' | 'seasons';
 
 function getMonogram(name: string): string {
   const words = name
@@ -47,7 +49,12 @@ function isLightHex(hex: string): boolean {
   return (r * 299 + g * 587 + b * 114) / 1000 > 165;
 }
 
-export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLookup }) => {
+export const TeamsPage: React.FC<TeamsPageProps> = ({
+  db,
+  currentSeason,
+  teamLookup,
+  eloData,
+}) => {
   const [scope, setScope] = useState<'active' | 'all'>('active');
   const [sortBy, setSortBy] = useState<TeamSort>('rank');
   const [query, setQuery] = useState('');
@@ -155,6 +162,15 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLoo
         gf: 0,
         ga: 0,
       };
+      const eloProf =
+        eloData.byTeamKey.get(t.id) || eloData.byTeamKey.get(normalizeName(t.name));
+      const divSnap =
+        currentSeason && currentDivId
+          ? eloData.bySeasonDivTeam.get(`${currentSeason.id}::${currentDivId}::${t.id}`) ||
+            eloData.bySeasonDivTeam.get(
+              `${currentSeason.id}::${currentDivId}::${normalizeName(t.name)}`
+            )
+          : undefined;
       return {
         team: t,
         monogram: getMonogram(t.name),
@@ -166,6 +182,9 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLoo
         seasonsPlayed: seasonCounts.get(t.id)?.size || 0,
         titles: titleCounts.get(t.id) || 0,
         foundedLabel: seasonNameMap.get(t.foundedSeason) || t.foundedSeason,
+        currentElo: divSnap?.endElo ?? eloProf?.currentElo ?? BASE_ELO,
+        peakElo: eloProf?.peakElo ?? BASE_ELO,
+        seasonEloDelta: divSnap?.delta ?? 0,
       };
     });
   }, [
@@ -177,6 +196,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLoo
     allTimeStatsByTeamId,
     seasonNameMap,
     teamLookup,
+    eloData,
   ]);
 
   const activeCount = useMemo(
@@ -199,6 +219,8 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLoo
         const ra = a.standing?.rank ?? 999;
         const rb = b.standing?.rank ?? 999;
         if (ra !== rb) return ra - rb;
+      } else if (sortBy === 'elo') {
+        if (b.currentElo !== a.currentElo) return b.currentElo - a.currentElo;
       } else if (sortBy === 'titles') {
         if (b.titles !== a.titles) return b.titles - a.titles;
       } else if (sortBy === 'seasons') {
@@ -393,7 +415,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLoo
           ) : (
             <div className="space-y-2.5">
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] px-2 py-2 text-center">
+                <div className="rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] px-2 py-1.5 text-center">
                   <span className="block text-[9px] font-extrabold uppercase tracking-wider text-[#64748B]">
                     Record
                   </span>
@@ -403,7 +425,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLoo
                       : '-'}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] px-2 py-2 text-center">
+                <div className="rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] px-2 py-1.5 text-center">
                   <span className="block text-[9px] font-extrabold uppercase tracking-wider text-[#64748B]">
                     Win %
                   </span>
@@ -411,7 +433,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLoo
                     {careerWinPct}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] px-2 py-2 text-center">
+                <div className="rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] px-2 py-1.5 text-center">
                   <span className="block text-[9px] font-extrabold uppercase tracking-wider text-[#64748B]">
                     Goal Diff
                   </span>
@@ -428,15 +450,58 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLoo
                   </span>
                 </div>
               </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
+                  <span className="block text-[9px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                    GF / Gm
+                  </span>
+                  <span className="block text-xs font-black text-[#0A1526] tabular-nums">
+                    {item.career.gp > 0 ? (item.career.gf / item.career.gp).toFixed(1) : '-'}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
+                  <span className="block text-[9px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                    GA / Gm
+                  </span>
+                  <span className="block text-xs font-black text-[#0A1526] tabular-nums">
+                    {item.career.gp > 0 ? (item.career.ga / item.career.gp).toFixed(1) : '-'}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
+                  <span className="block text-[9px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                    Peak Elo
+                  </span>
+                  <span className="block text-xs font-black text-[#1E40AF] tabular-nums">
+                    {item.peakElo}
+                  </span>
+                </div>
+              </div>
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-2.5 border-t border-[#F1F5F9] text-xs">
-            <span className="font-semibold text-[#64748B] tabular-nums">
-              {item.seasonsPlayed} {item.seasonsPlayed === 1 ? 'season' : 'seasons'}
-              {item.titles > 0 ? ` · ${item.titles}x Champ` : ''}
-            </span>
-            <span className="inline-flex items-center gap-1 font-extrabold text-[#0A1526] group-hover:text-[#059669] transition-colors">
+          <div className="flex items-center justify-between pt-2.5 border-t border-[#F1F5F9] text-xs gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-semibold text-[#64748B] tabular-nums truncate">
+                {item.seasonsPlayed} {item.seasonsPlayed === 1 ? 'season' : 'seasons'}
+                {item.titles > 0 ? ` · ${item.titles}x Champ` : ''}
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0A1526] text-white font-black text-[10px] tabular-nums shrink-0">
+                <span>ELO {item.currentElo}</span>
+                {scope === 'active' && item.seasonEloDelta !== 0 && (
+                  <span
+                    className={
+                      item.seasonEloDelta > 0 ? 'text-[#34D399]' : 'text-[#FB7185]'
+                    }
+                  >
+                    {item.seasonEloDelta > 0
+                      ? `+${item.seasonEloDelta}`
+                      : item.seasonEloDelta}
+                  </span>
+                )}
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 font-extrabold text-[#0A1526] group-hover:text-[#059669] transition-colors shrink-0">
               <span>Club Profile</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </span>
@@ -516,6 +581,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({ db, currentSeason, teamLoo
             {(
               [
                 ['rank', 'Rank'],
+                ['elo', 'Elo'],
                 ['alpha', 'A-Z'],
                 ['titles', 'Titles'],
                 ['seasons', 'Seasons'],

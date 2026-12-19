@@ -138,31 +138,55 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* 1. HIGH-PUNCH PINNED NOTICE BANNER */}
       {pinnedNews && (
         <div className="bg-[#0A1526] text-white border-b border-[#1E3252]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start sm:items-center gap-3 min-w-0">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#10B981] text-[#04121D] text-[11px] font-black uppercase tracking-wider shrink-0">
-                <Megaphone className="w-3.5 h-3.5" />
-                <span>League Notice</span>
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-extrabold leading-snug truncate">
-                  {pinnedNews.title}
-                </p>
-                {pinnedNews.summary && (
-                  <p className="text-xs text-[#CBD5E1] truncate hidden md:block">
-                    {pinnedNews.summary}
-                  </p>
-                )}
-              </div>
-            </div>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3">
+            {/* Mobile compact stacked layout */}
             <button
               type="button"
               onClick={() => onOpenStory(pinnedNews)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white text-[#0A1526] hover:bg-[#D1FAE5] text-xs font-extrabold transition-colors shrink-0 cursor-pointer self-start sm:self-auto"
+              className="sm:hidden w-full text-left space-y-1.5 cursor-pointer group"
             >
-              <span>Read Announcement</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#10B981] text-[#04121D] text-[10px] font-black uppercase tracking-wider shrink-0">
+                  <Megaphone className="w-3 h-3" />
+                  <span>League Notice</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#34D399] group-hover:text-white shrink-0">
+                  <span>Read</span>
+                  <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
+              <p className="text-[13px] font-extrabold leading-snug text-white line-clamp-2">
+                {pinnedNews.title}
+              </p>
             </button>
+
+            {/* Desktop single-row broadcast layout */}
+            <div className="hidden sm:flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#10B981] text-[#04121D] text-[11px] font-black uppercase tracking-wider shrink-0">
+                  <Megaphone className="w-3.5 h-3.5" />
+                  <span>League Notice</span>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold leading-snug truncate">
+                    {pinnedNews.title}
+                  </p>
+                  {pinnedNews.summary && (
+                    <p className="text-xs text-[#CBD5E1] truncate hidden md:block">
+                      {pinnedNews.summary}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenStory(pinnedNews)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white text-[#0A1526] hover:bg-[#D1FAE5] text-xs font-extrabold transition-colors shrink-0 cursor-pointer"
+              >
+                <span>Read Announcement</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       )}

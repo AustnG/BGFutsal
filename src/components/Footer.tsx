@@ -57,7 +57,7 @@ export const Footer: React.FC<FooterProps> = ({ syncedAt }) => {
                 [
                   ['home', 'Home'],
                   ['schedule', 'Fixtures & Standings'],
-                  ['stats', 'Statistics'],
+                  ['stats', 'Stats'],
                   ['teams', 'Teams & History'],
                   ['news', 'News & Gallery'],
                   ['info', 'League Info'],

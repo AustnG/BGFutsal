@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { LeagueInfoPage } from './components/LeagueInfoPage';
@@ -11,6 +11,7 @@ import { TeamProfilePage } from './components/TeamProfilePage';
 import { TeamsPage } from './components/TeamsPage';
 import { useLeagueData } from './hooks/useLeagueData';
 import { NewsItem, RouteState } from './types/league';
+import { computeLeagueElo } from './utils/elo';
 import { parseHashRoute } from './utils/router';
 
 export default function App() {
@@ -27,6 +28,11 @@ export default function App() {
     parseHashRoute(window.location.hash)
   );
   const [activeStory, setActiveStory] = useState<NewsItem | null>(null);
+
+  const eloData = useMemo(
+    () => computeLeagueElo(db, teamLookup),
+    [db, teamLookup]
+  );
 
   useEffect(() => {
     const onHashChange = () => {
@@ -70,6 +76,7 @@ export default function App() {
               db={db}
               currentSeason={currentSeason}
               teamLookup={teamLookup}
+              eloData={eloData}
             />
           )}
 
@@ -78,6 +85,7 @@ export default function App() {
               db={db}
               currentSeason={currentSeason}
               teamLookup={teamLookup}
+              eloData={eloData}
             />
           )}
 
@@ -88,6 +96,7 @@ export default function App() {
               teamLookup={teamLookup}
               starredTeam={starredTeam}
               onToggleStarTeam={toggleStarredTeam}
+              eloData={eloData}
             />
           )}
 

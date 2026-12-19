@@ -12,7 +12,7 @@ interface NavbarProps {
 const NAV_ITEMS: { page: Exclude<RoutePage, 'teamDetail' | 'standings'>; label: string }[] = [
   { page: 'home', label: 'Home' },
   { page: 'schedule', label: 'Fixtures & Standings' },
-  { page: 'stats', label: 'Statistics' },
+  { page: 'stats', label: 'Stats' },
   { page: 'teams', label: 'Teams' },
   { page: 'news', label: 'News' },
   { page: 'info', label: 'League Info' },

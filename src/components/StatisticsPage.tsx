@@ -1,19 +1,36 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Award,
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Crosshair,
   Flame,
+  Gauge,
+  HeartCrack,
   HelpCircle,
+  Search,
   Shield,
   Sparkles,
+  Swords,
   Target,
+  TrendingUp,
   Trophy,
+  X,
   Zap,
 } from 'lucide-react';
 import { Honor, LeagueDatabase, Match, Season } from '../types/league';
 import { compareMatchesChronological, formatShortDate } from '../utils/dateTime';
+import {
+  BASE_ELO,
+  buildDivisionEloRankings,
+  DivisionEloRankingRow,
+  LeagueEloData,
+} from '../utils/elo';
 import { navigateTo, teamHash } from '../utils/router';
 import {
   normalizeName,
@@ -26,13 +43,32 @@ interface StatisticsPageProps {
   db: LeagueDatabase;
   currentSeason: Season | null;
   teamLookup: TeamLookupIndex;
+  eloData: LeagueEloData;
 }
 
-interface TeamAgg {
+type DivisionFilter = 'all' | 'A' | 'B';
+type SortColumn =
+  | 'teamName'
+  | 'gp'
+  | 'winPct'
+  | 'gf'
+  | 'gpg'
+  | 'ga'
+  | 'gapg'
+  | 'totPg'
+  | 'gd'
+  | 'cleanSheets'
+  | 'bestWinStreak'
+  | 'elo'
+  | 'eloDelta'
+  | 'avgOppElo';
+
+interface ClubStatRow {
   key: string;
   teamId: string | null;
   teamName: string;
   color: string;
+  divisionTag: 'A' | 'B' | 'Both';
   gp: number;
   wins: number;
   draws: number;
@@ -42,10 +78,21 @@ interface TeamAgg {
   gd: number;
   gpg: number;
   gapg: number;
+  totPg: number;
   winPct: number;
   cleanSheets: number;
   bestWinStreak: number;
   curWinStreak: number;
+  curUnbeatenStreak: number;
+  curUnbeatenWins: number;
+  curUnbeatenDraws: number;
+  oneGoalWins: number;
+  oneGoalLosses: number;
+  elo: number;
+  eloDelta: number;
+  peakElo: number;
+  peakSeason: string;
+  avgOppElo: number | null;
 }
 
 interface DivisionHonorsCard {
@@ -63,6 +110,8 @@ interface SeasonHonorsGroup {
   divisions: DivisionHonorsCard[];
 }
 
+const ALL_TIME_PAGE_SIZE = 10;
+
 function formatCleanStat(detail: string): string | null {
   if (!detail) return null;
   const trimmed = detail.trim();
@@ -74,10 +123,22 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
   db,
   currentSeason,
   teamLookup,
+  eloData,
 }) => {
   const [scope, setScope] = useState<'current' | 'all'>('current');
+  const [divFilter, setDivFilter] = useState<DivisionFilter>('all');
   const [openHelp, setOpenHelp] = useState<string | null>(null);
+  const [tableQuery, setTableQuery] = useState('');
+  const [sortCol, setSortCol] = useState<SortColumn>('winPct');
+  const [sortAsc, setSortAsc] = useState<boolean>(false);
+  const [tablePage, setTablePage] = useState<number>(1);
+  const [hoveredDot, setHoveredDot] = useState<string | null>(null);
+  const [hoveredTrendSeason, setHoveredTrendSeason] = useState<string | null>(null);
   const winnersScrollerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setTablePage(1);
+  }, [scope, divFilter, tableQuery, sortCol, sortAsc]);
 
   const seasonNameMap = useMemo(
     () => new Map(db.seasons.map((s) => [s.id, s.name])),
@@ -92,22 +153,39 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
     [db.divisions]
   );
 
-  const stats = useMemo(() => {
+  const isDivAId = (divisionId: string): boolean => {
+    const div = divMap.get(divisionId);
+    return div?.tier === 1 || (div?.name || '').toLowerCase().includes('a');
+  };
+
+  const analytics = useMemo(() => {
     const finalMatches = db.matches
-      .filter(
-        (m) =>
-          m.status === 'final' &&
-          m.homeScore !== null &&
-          m.awayScore !== null &&
-          (scope === 'all' || (currentSeason && m.seasonId === currentSeason.id))
-      )
+      .filter((m) => {
+        if (m.status !== 'final' || m.homeScore === null || m.awayScore === null) {
+          return false;
+        }
+        if (scope === 'current' && currentSeason && m.seasonId !== currentSeason.id) {
+          return false;
+        }
+        if (divFilter === 'A' && !isDivAId(m.divisionId)) return false;
+        if (divFilter === 'B' && isDivAId(m.divisionId)) return false;
+        return true;
+      })
       .sort(compareMatchesChronological);
 
     let totalGoals = 0;
     let totalCleanSheets = 0;
-    let oneGoalGames = 0;
-    let blowoutGames = 0;
     let pkShootouts = 0;
+    let drawsCount = 0;
+    let oneGoalGames = 0;
+    let twoGoalGames = 0;
+    let threeFourGames = 0;
+    let blowoutGames = 0;
+    let tenPlusGoalGames = 0;
+    let homeWins = 0;
+    let awayWins = 0;
+    let homeGoalsTotal = 0;
+    let awayGoalsTotal = 0;
     let divAMatches = 0;
     let divAGoals = 0;
     let divBMatches = 0;
@@ -115,25 +193,45 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
     let biggestMarginMatch: Match | null = null;
     let biggestMargin = -1;
+    let singleTeamHigh: {
+      team: string;
+      goals: number;
+      opponent: string;
+      score: string;
+      season: string;
+    } | null = null;
 
-    let singleTeamHigh: { team: string; goals: number; opponent: string; score: string; season: string } | null =
-      null;
+    const gwGoalsMap = new Map<
+      string,
+      { seasonName: string; gw: number; goals: number; matches: number }
+    >();
 
-    const gwGoalsMap = new Map<string, { seasonName: string; gw: number; goals: number; matches: number }>();
+    const clubMap = new Map<string, ClubStatRow>();
+    const clubDivSeen = new Map<string, Set<'A' | 'B'>>();
 
-    const aggMap = new Map<string, TeamAgg>();
-
-    const getOrCreate = (rawName: string, seasonId: string): TeamAgg => {
+    const getOrCreate = (rawName: string, seasonId: string, divisionId: string): ClubStatRow => {
       const tid = resolveTeamId(teamLookup, rawName);
       const canonicalName = tid ? teamLookup.byId.get(tid)?.name || rawName : rawName;
       const key = tid || normalizeName(rawName);
-      let entry = aggMap.get(key);
+      const dTag: 'A' | 'B' = isDivAId(divisionId) ? 'A' : 'B';
+
+      if (!clubDivSeen.has(key)) clubDivSeen.set(key, new Set());
+      clubDivSeen.get(key)!.add(dTag);
+
+      let entry = clubMap.get(key);
       if (!entry) {
+        const eloProf = eloData.byTeamKey.get(key);
+        const seasonSnap =
+          scope === 'current' && currentSeason
+            ? eloData.bySeasonDivTeam.get(`${currentSeason.id}::${divisionId}::${key}`)
+            : undefined;
+
         entry = {
           key,
           teamId: tid,
           teamName: canonicalName,
           color: resolveTeamColor(teamLookup, canonicalName, seasonId),
+          divisionTag: dTag,
           gp: 0,
           wins: 0,
           draws: 0,
@@ -143,12 +241,23 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           gd: 0,
           gpg: 0,
           gapg: 0,
+          totPg: 0,
           winPct: 0,
           cleanSheets: 0,
           bestWinStreak: 0,
           curWinStreak: 0,
+          curUnbeatenStreak: 0,
+          curUnbeatenWins: 0,
+          curUnbeatenDraws: 0,
+          oneGoalWins: 0,
+          oneGoalLosses: 0,
+          elo: seasonSnap?.endElo ?? eloProf?.currentElo ?? BASE_ELO,
+          eloDelta: seasonSnap?.delta ?? 0,
+          peakElo: eloProf?.peakElo ?? BASE_ELO,
+          peakSeason: eloProf?.peakSeasonName || '',
+          avgOppElo: seasonSnap?.avgOppElo ?? null,
         };
-        aggMap.set(key, entry);
+        clubMap.set(key, entry);
       }
       return entry;
     };
@@ -157,12 +266,22 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       const hs = m.homeScore!;
       const as = m.awayScore!;
       const margin = Math.abs(hs - as);
-      totalGoals += hs + as;
+      const combined = hs + as;
+      totalGoals += combined;
+      if (combined >= 10) tenPlusGoalGames += 1;
+      if (m.homePk !== null && m.awayPk !== null) pkShootouts += 1;
+      homeGoalsTotal += hs;
+      awayGoalsTotal += as;
+      if (hs > as) homeWins += 1;
+      else if (as > hs) awayWins += 1;
+
       if (hs === 0) totalCleanSheets += 1;
       if (as === 0) totalCleanSheets += 1;
-      if (margin === 1) oneGoalGames += 1;
-      if (margin >= 5) blowoutGames += 1;
-      if (m.homePk !== null && m.awayPk !== null) pkShootouts += 1;
+      if (margin === 0) drawsCount += 1;
+      else if (margin === 1) oneGoalGames += 1;
+      else if (margin === 2) twoGoalGames += 1;
+      else if (margin <= 4) threeFourGames += 1;
+      else blowoutGames += 1;
 
       if (margin > biggestMargin) {
         biggestMargin = margin;
@@ -197,23 +316,21 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           goals: 0,
           matches: 0,
         };
-        existing.goals += hs + as;
+        existing.goals += combined;
         existing.matches += 1;
         gwGoalsMap.set(gwKey, existing);
       }
 
-      const div = divMap.get(m.divisionId);
-      const isDivA = div?.tier === 1 || (div?.name || '').toLowerCase().includes('a');
-      if (isDivA) {
+      if (isDivAId(m.divisionId)) {
         divAMatches += 1;
-        divAGoals += hs + as;
+        divAGoals += combined;
       } else {
         divBMatches += 1;
-        divBGoals += hs + as;
+        divBGoals += combined;
       }
 
-      const home = getOrCreate(m.homeTeam, m.seasonId);
-      const away = getOrCreate(m.awayTeam, m.seasonId);
+      const home = getOrCreate(m.homeTeam, m.seasonId, m.divisionId);
+      const away = getOrCreate(m.awayTeam, m.seasonId, m.divisionId);
 
       home.gp += 1;
       away.gp += 1;
@@ -228,55 +345,420 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         home.wins += 1;
         away.losses += 1;
         home.curWinStreak += 1;
+        home.curUnbeatenStreak += 1;
+        home.curUnbeatenWins += 1;
+        if (home.curWinStreak > home.bestWinStreak) home.bestWinStreak = home.curWinStreak;
         away.curWinStreak = 0;
+        away.curUnbeatenStreak = 0;
+        away.curUnbeatenWins = 0;
+        away.curUnbeatenDraws = 0;
+        if (margin === 1) {
+          home.oneGoalWins += 1;
+          away.oneGoalLosses += 1;
+        }
       } else if (as > hs) {
         away.wins += 1;
         home.losses += 1;
         away.curWinStreak += 1;
+        away.curUnbeatenStreak += 1;
+        away.curUnbeatenWins += 1;
+        if (away.curWinStreak > away.bestWinStreak) away.bestWinStreak = away.curWinStreak;
         home.curWinStreak = 0;
+        home.curUnbeatenStreak = 0;
+        home.curUnbeatenWins = 0;
+        home.curUnbeatenDraws = 0;
+        if (margin === 1) {
+          away.oneGoalWins += 1;
+          home.oneGoalLosses += 1;
+        }
       } else {
         home.draws += 1;
         away.draws += 1;
         home.curWinStreak = 0;
         away.curWinStreak = 0;
+        home.curUnbeatenStreak += 1;
+        home.curUnbeatenDraws += 1;
+        away.curUnbeatenStreak += 1;
+        away.curUnbeatenDraws += 1;
       }
-
-      if (home.curWinStreak > home.bestWinStreak) home.bestWinStreak = home.curWinStreak;
-      if (away.curWinStreak > away.bestWinStreak) away.bestWinStreak = away.curWinStreak;
     }
 
-    const teams = Array.from(aggMap.values()).map((t) => ({
-      ...t,
-      gd: t.gf - t.ga,
-      gpg: t.gp > 0 ? t.gf / t.gp : 0,
-      gapg: t.gp > 0 ? t.ga / t.gp : 0,
-      winPct: t.gp > 0 ? ((t.wins + t.draws * 0.5) / t.gp) * 100 : 0,
-    }));
+    const clubs = Array.from(clubMap.values()).map((c) => {
+      const seen = clubDivSeen.get(c.key);
+      const divisionTag: 'A' | 'B' | 'Both' =
+        seen && seen.size > 1 ? 'Both' : seen?.has('A') ? 'A' : 'B';
+      return {
+        ...c,
+        divisionTag,
+        gd: c.gf - c.ga,
+        gpg: c.gp > 0 ? c.gf / c.gp : 0,
+        gapg: c.gp > 0 ? c.ga / c.gp : 0,
+        totPg: c.gp > 0 ? (c.gf + c.ga) / c.gp : 0,
+        winPct: c.gp > 0 ? ((c.wins + c.draws * 0.5) / c.gp) * 100 : 0,
+      };
+    });
 
-    const minGames = scope === 'current' ? 3 : 10;
-    const qualified = teams.filter((t) => t.gp >= minGames);
+    const minGp = scope === 'all' ? 5 : 2;
+    const qualifiedClubs = clubs.filter((c) => c.gp >= minGp);
+    const qualPool = qualifiedClubs.length > 0 ? qualifiedClubs : clubs;
 
-    const topOffense = [...teams].sort((a, b) => b.gf - a.gf || b.gpg - a.gpg).slice(0, 5);
-    const topGpg = [...qualified].sort((a, b) => b.gpg - a.gpg || b.gf - a.gf).slice(0, 5);
-    const bestDefense = [...qualified]
-      .sort((a, b) => a.gapg - b.gapg || b.cleanSheets - a.cleanSheets)
-      .slice(0, 5);
-    const bestGd = [...teams].sort((a, b) => b.gd - a.gd || b.gf - a.gf).slice(0, 5);
-    const bestWinPct = [...qualified]
-      .sort((a, b) => b.winPct - a.winPct || b.wins - a.wins)
-      .slice(0, 5);
-    const mostCleanSheets = [...teams]
-      .sort((a, b) => b.cleanSheets - a.cleanSheets || a.gapg - b.gapg)
-      .slice(0, 5);
-
-    const longestWinStreak = [...teams].sort((a, b) => b.bestWinStreak - a.bestWinStreak)[0] || null;
+    const longestWinStreak =
+      [...clubs].sort((a, b) => b.bestWinStreak - a.bestWinStreak || b.wins - a.wins)[0] || null;
     const highestScoringGw =
       Array.from(gwGoalsMap.values()).sort((a, b) => b.goals - a.goals)[0] || null;
 
+    const clutchKing =
+      [...clubs]
+        .filter((c) => c.oneGoalWins + c.oneGoalLosses >= (scope === 'all' ? 3 : 2))
+        .sort((a, b) => {
+          const pctA = a.oneGoalWins / (a.oneGoalWins + a.oneGoalLosses);
+          const pctB = b.oneGoalWins / (b.oneGoalWins + b.oneGoalLosses);
+          if (pctB !== pctA) return pctB - pctA;
+          return b.oneGoalWins - a.oneGoalWins;
+        })[0] || null;
+
+    const heartbreakLeader =
+      [...clubs]
+        .filter((c) => c.oneGoalLosses > 0)
+        .sort((a, b) => b.oneGoalLosses - a.oneGoalLosses || a.oneGoalWins - b.oneGoalWins)[0] ||
+      null;
+
+    // Active Hot Streak: prioritize clubs active in currentSeason so inactive historic clubs are not listed as active
+    const activeSeasonTeamKeys = new Set<string>();
+    if (currentSeason) {
+      for (const m of db.matches) {
+        if (m.seasonId !== currentSeason.id || m.status !== 'final') continue;
+        if (divFilter === 'A' && !isDivAId(m.divisionId)) continue;
+        if (divFilter === 'B' && isDivAId(m.divisionId)) continue;
+        activeSeasonTeamKeys.add(resolveTeamId(teamLookup, m.homeTeam) || normalizeName(m.homeTeam));
+        activeSeasonTeamKeys.add(resolveTeamId(teamLookup, m.awayTeam) || normalizeName(m.awayTeam));
+      }
+    }
+    const hotStreakPool =
+      activeSeasonTeamKeys.size > 0
+        ? clubs.filter((c) => activeSeasonTeamKeys.has(c.key) && c.curUnbeatenStreak >= 2)
+        : clubs.filter((c) => c.curUnbeatenStreak >= 2);
+    const activeHotStreak =
+      [...hotStreakPool].sort(
+        (a, b) =>
+          b.curUnbeatenStreak - a.curUnbeatenStreak ||
+          b.curWinStreak - a.curWinStreak ||
+          b.winPct - a.winPct
+      )[0] || null;
+
+    // All-time division-filtered final matches (used for trends + playoff/rivalry fallbacks)
+    const allDivFinalMatches = db.matches
+      .filter((m) => {
+        if (m.status !== 'final' || m.homeScore === null || m.awayScore === null) return false;
+        if (divFilter === 'A' && !isDivAId(m.divisionId)) return false;
+        if (divFilter === 'B' && isDivAId(m.divisionId)) return false;
+        return true;
+      })
+      .sort(compareMatchesChronological);
+
+    // Playoff Pedigree (scoped playoffs; falls back to all-time playoffs if current season has none yet)
+    const scopedPlayoffMatches = finalMatches.filter((m) => m.stage === 'playoff');
+    const playoffIsAllTimeFallback = scope === 'current' && scopedPlayoffMatches.length === 0;
+    const playoffSource = playoffIsAllTimeFallback
+      ? allDivFinalMatches.filter((m) => m.stage === 'playoff')
+      : scopedPlayoffMatches;
+
+    const titleCountByKey = new Map<string, number>();
+    for (const h of db.honors) {
+      if (h.awardType !== 'division_winner') continue;
+      if (!playoffIsAllTimeFallback && scope === 'current' && currentSeason && h.seasonId !== currentSeason.id) {
+        continue;
+      }
+      if (divFilter === 'A' && !isDivAId(h.divisionId)) continue;
+      if (divFilter === 'B' && isDivAId(h.divisionId)) continue;
+      const raw = h.teamName || h.recipient;
+      if (!raw) continue;
+      const k = resolveTeamId(teamLookup, raw) || normalizeName(raw);
+      titleCountByKey.set(k, (titleCountByKey.get(k) || 0) + 1);
+    }
+
+    const playoffMap = new Map<
+      string,
+      { key: string; teamId: string | null; teamName: string; wins: number; losses: number; gp: number; titles: number }
+    >();
+    const bumpPlayoff = (rawName: string, won: boolean) => {
+      const tid = resolveTeamId(teamLookup, rawName);
+      const canonicalName = tid ? teamLookup.byId.get(tid)?.name || rawName : rawName;
+      const k = tid || normalizeName(rawName);
+      const cur = playoffMap.get(k) || {
+        key: k,
+        teamId: tid,
+        teamName: canonicalName,
+        wins: 0,
+        losses: 0,
+        gp: 0,
+        titles: titleCountByKey.get(k) || 0,
+      };
+      cur.gp += 1;
+      if (won) cur.wins += 1;
+      else cur.losses += 1;
+      playoffMap.set(k, cur);
+    };
+
+    for (const m of playoffSource) {
+      const hs = m.homeScore!;
+      const as = m.awayScore!;
+      if (hs > as) {
+        bumpPlayoff(m.homeTeam, true);
+        bumpPlayoff(m.awayTeam, false);
+      } else if (as > hs) {
+        bumpPlayoff(m.awayTeam, true);
+        bumpPlayoff(m.homeTeam, false);
+      } else if (m.homePk !== null && m.awayPk !== null && m.homePk !== m.awayPk) {
+        const homeWonPk = m.homePk > m.awayPk;
+        bumpPlayoff(m.homeTeam, homeWonPk);
+        bumpPlayoff(m.awayTeam, !homeWonPk);
+      }
+    }
+    const playoffEntries = Array.from(playoffMap.values());
+    const minPlayoffGp = playoffIsAllTimeFallback || scope === 'all' ? 3 : 2;
+    const playoffQualified = playoffEntries.filter((p) => p.gp >= minPlayoffGp);
+    const playoffPool = playoffQualified.length > 0 ? playoffQualified : playoffEntries;
+    const playoffPedigree =
+      [...playoffPool].sort((a, b) => {
+        const pctA = a.gp > 0 ? a.wins / a.gp : 0;
+        const pctB = b.gp > 0 ? b.wins / b.gp : 0;
+        if (pctB !== pctA) return pctB - pctA;
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        return b.titles - a.titles;
+      })[0] || null;
+
+    // Biggest Rivalry (falls back to all-time if current season has no repeat matchups yet)
+    const buildRivalryList = (sourceMatches: Match[]) => {
+      const pairMap = new Map<
+        string,
+        {
+          keyA: string;
+          teamAId: string | null;
+          teamAName: string;
+          keyB: string;
+          teamBId: string | null;
+          teamBName: string;
+          meetings: number;
+          aWins: number;
+          bWins: number;
+          draws: number;
+          totalGoals: number;
+        }
+      >();
+      for (const m of sourceMatches) {
+        const hTid = resolveTeamId(teamLookup, m.homeTeam);
+        const hName = hTid ? teamLookup.byId.get(hTid)?.name || m.homeTeam : m.homeTeam;
+        const hKey = hTid || normalizeName(m.homeTeam);
+        const aTid = resolveTeamId(teamLookup, m.awayTeam);
+        const aName = aTid ? teamLookup.byId.get(aTid)?.name || m.awayTeam : m.awayTeam;
+        const aKey = aTid || normalizeName(m.awayTeam);
+        if (hKey === aKey) continue;
+
+        const homeFirst = hKey < aKey;
+        const keyA = homeFirst ? hKey : aKey;
+        const keyB = homeFirst ? aKey : hKey;
+        const pairKey = `${keyA}::${keyB}`;
+        const cur = pairMap.get(pairKey) || {
+          keyA,
+          teamAId: homeFirst ? hTid : aTid,
+          teamAName: homeFirst ? hName : aName,
+          keyB,
+          teamBId: homeFirst ? aTid : hTid,
+          teamBName: homeFirst ? aName : hName,
+          meetings: 0,
+          aWins: 0,
+          bWins: 0,
+          draws: 0,
+          totalGoals: 0,
+        };
+        const hs = m.homeScore!;
+        const as = m.awayScore!;
+        cur.meetings += 1;
+        cur.totalGoals += hs + as;
+        if (hs === as) {
+          cur.draws += 1;
+        } else if ((homeFirst && hs > as) || (!homeFirst && as > hs)) {
+          cur.aWins += 1;
+        } else {
+          cur.bWins += 1;
+        }
+        pairMap.set(pairKey, cur);
+      }
+      return Array.from(pairMap.values()).sort(
+        (a, b) => b.meetings - a.meetings || b.totalGoals - a.totalGoals
+      );
+    };
+
+    const scopedRivalries = buildRivalryList(finalMatches);
+    const rivalryIsAllTimeFallback =
+      scope === 'current' && (!scopedRivalries[0] || scopedRivalries[0].meetings < 2);
+    const biggestRivalry = rivalryIsAllTimeFallback
+      ? buildRivalryList(allDivFinalMatches)[0] || null
+      : scopedRivalries[0] || null;
+
+    // Season-by-Season League Trends (always chronological across all seasons for divFilter)
+    const seasonBuckets = new Map<
+      string,
+      {
+        seasonId: string;
+        seasonName: string;
+        matches: number;
+        goals: number;
+        blowouts: number;
+        closeGames: number;
+      }
+    >();
+    for (const m of allDivFinalMatches) {
+      const sName = seasonNameMap.get(m.seasonId) || m.seasonId;
+      const cur = seasonBuckets.get(m.seasonId) || {
+        seasonId: m.seasonId,
+        seasonName: sName,
+        matches: 0,
+        goals: 0,
+        blowouts: 0,
+        closeGames: 0,
+      };
+      const hs = m.homeScore!;
+      const as = m.awayScore!;
+      const diff = Math.abs(hs - as);
+      cur.matches += 1;
+      cur.goals += hs + as;
+      if (diff >= 5) cur.blowouts += 1;
+      if (diff === 1 || diff === 2) cur.closeGames += 1;
+      seasonBuckets.set(m.seasonId, cur);
+    }
+    const seasonTrends = Array.from(seasonBuckets.values())
+      .filter((s) => s.matches > 0)
+      .sort((a, b) => (seasonOrderMap.get(a.seasonId) ?? 0) - (seasonOrderMap.get(b.seasonId) ?? 0))
+      .map((s) => ({
+        ...s,
+        goalsPerMatch: s.goals / s.matches,
+        blowoutPct: (s.blowouts / s.matches) * 100,
+        closePct: (s.closeGames / s.matches) * 100,
+      }));
+
+    // Toughest Schedule (highest average pre-match opponent Elo)
+    let toughestSchedule: {
+      teamId: string | null;
+      teamName: string;
+      avgOppElo: number;
+      matches: number;
+      record: string;
+    } | null = null;
+    if (scope === 'current') {
+      const best = [...clubs]
+        .filter((c) => c.avgOppElo !== null && c.gp >= 2)
+        .sort((a, b) => (b.avgOppElo ?? 0) - (a.avgOppElo ?? 0))[0];
+      if (best && best.avgOppElo !== null) {
+        toughestSchedule = {
+          teamId: best.teamId,
+          teamName: best.teamName,
+          avgOppElo: best.avgOppElo,
+          matches: best.gp,
+          record: `${best.wins}-${best.draws}-${best.losses}`,
+        };
+      }
+    } else {
+      const careerSos: Array<{
+        teamId: string | null;
+        teamName: string;
+        avgOppElo: number;
+        matches: number;
+        record: string;
+      }> = [];
+      for (const c of clubs) {
+        const prof = eloData.byTeamKey.get(c.key);
+        if (!prof) continue;
+        const pts = prof.history.filter((pt) => {
+          if (divFilter === 'A' && !isDivAId(pt.divisionId)) return false;
+          if (divFilter === 'B' && isDivAId(pt.divisionId)) return false;
+          return true;
+        });
+        if (pts.length < 5) continue;
+        const avg = Math.round(pts.reduce((s, p) => s + p.oppEloBefore, 0) / pts.length);
+        careerSos.push({
+          teamId: c.teamId,
+          teamName: c.teamName,
+          avgOppElo: avg,
+          matches: pts.length,
+          record: `${c.wins}-${c.draws}-${c.losses}`,
+        });
+      }
+      toughestSchedule = careerSos.sort((a, b) => b.avgOppElo - a.avgOppElo)[0] || null;
+    }
+
+    // Table Rank vs. Elo Rank Spotlight (Current Season divisions matching divFilter)
+    const tableVsEloRows: Array<DivisionEloRankingRow & { divisionName: string }> = [];
+    if (currentSeason) {
+      const currentDivs = db.divisions.filter((d) => {
+        if (d.seasonId !== currentSeason.id) return false;
+        if (divFilter === 'A' && !isDivAId(d.id)) return false;
+        if (divFilter === 'B' && isDivAId(d.id)) return false;
+        return true;
+      });
+      for (const d of currentDivs) {
+        const rows = buildDivisionEloRankings(db, teamLookup, d, eloData);
+        for (const r of rows) {
+          if (r.gp >= 2) {
+            tableVsEloRows.push({ ...r, divisionName: d.name });
+          }
+        }
+      }
+    }
+    const overperformer =
+      [...tableVsEloRows]
+        .filter((r) => r.rankDiff < 0)
+        .sort((a, b) => a.rankDiff - b.rankDiff || a.standingsRank - b.standingsRank)[0] || null;
+    const underratedClub =
+      [...tableVsEloRows]
+        .filter((r) => r.rankDiff > 0)
+        .sort((a, b) => b.rankDiff - a.rankDiff || b.currentElo - a.currentElo)[0] || null;
+
+    const mostEntertaining = [...qualPool].sort((a, b) => b.totPg - a.totPg)[0] || null;
+    const brickWall =
+      [...qualPool].sort((a, b) => a.gapg - b.gapg || b.cleanSheets - a.cleanSheets)[0] || null;
+    const shutoutLeader =
+      [...clubs].sort((a, b) => b.cleanSheets - a.cleanSheets || a.gapg - b.gapg)[0] || null;
+
+    const allScopedUpsets = eloData.allUpsets.filter((u) => {
+      if (scope === 'current' && currentSeason && u.seasonId !== currentSeason.id) return false;
+      if (divFilter === 'A' && !isDivAId(u.divisionId)) return false;
+      if (divFilter === 'B' && isDivAId(u.divisionId)) return false;
+      return true;
+    });
+
+    const upsetCounts = new Map<
+      string,
+      { name: string; id: string | null; count: number; maxGap: number }
+    >();
+    for (const u of allScopedUpsets) {
+      const k = u.winnerId || normalizeName(u.winnerName);
+      const cur = upsetCounts.get(k) || {
+        name: u.winnerName,
+        id: u.winnerId,
+        count: 0,
+        maxGap: 0,
+      };
+      cur.count += 1;
+      if (u.eloGap > cur.maxGap) cur.maxGap = u.eloGap;
+      upsetCounts.set(k, cur);
+    }
+    const giantKiller =
+      Array.from(upsetCounts.values()).sort(
+        (a, b) => b.count - a.count || b.maxGap - a.maxGap
+      )[0] || null;
+
+    const biggestClimber =
+      scope === 'current'
+        ? [...clubs].filter((c) => c.gp > 0).sort((a, b) => b.eloDelta - a.eloDelta)[0] || null
+        : [...clubs].sort((a, b) => b.peakElo - a.peakElo)[0] || null;
+
     const highScoring = [...finalMatches]
       .sort((a, b) => b.homeScore! + b.awayScore! - (a.homeScore! + a.awayScore!))
-      .slice(0, 6);
+      .slice(0, 8);
 
+    // Honors archive
     const seasonGroupsMap = new Map<string, Map<string, DivisionHonorsCard>>();
     for (const h of db.honors) {
       if (!h.seasonId || !h.divisionId) continue;
@@ -312,134 +794,260 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           (seasonOrderMap.get(b.seasonId) ?? 0) - (seasonOrderMap.get(a.seasonId) ?? 0)
       );
 
+    const matchCount = finalMatches.length;
+    const marginBuckets = [
+      { label: 'Draw (0)', count: drawsCount, color: '#64748B' },
+      { label: '1-Goal', count: oneGoalGames, color: '#059669' },
+      { label: '2-Goal', count: twoGoalGames, color: '#10B981' },
+      { label: '3-4 Goals', count: threeFourGames, color: '#D97706' },
+      { label: '5+ Blowout', count: blowoutGames, color: '#E11D48' },
+    ];
+
     return {
-      matchCount: finalMatches.length,
+      matchCount,
       totalGoals,
-      goalsPerMatch: finalMatches.length > 0 ? totalGoals / finalMatches.length : 0,
+      goalsPerMatch: matchCount > 0 ? totalGoals / matchCount : 0,
       totalCleanSheets,
-      oneGoalGames,
-      blowoutGames,
       pkShootouts,
+      oneGoalGames,
+      twoGoalGames,
+      blowoutGames,
+      tenPlusGoalGames,
+      homeWins,
+      awayWins,
+      drawsCount,
+      homeGpg: matchCount > 0 ? homeGoalsTotal / matchCount : 0,
+      awayGpg: matchCount > 0 ? awayGoalsTotal / matchCount : 0,
       divAGpg: divAMatches > 0 ? divAGoals / divAMatches : 0,
       divBGpg: divBMatches > 0 ? divBGoals / divBMatches : 0,
+      clubs,
+      qualifiedClubs,
+      minGp,
+      longestWinStreak,
+      singleTeamHigh,
       biggestMarginMatch,
       biggestMargin,
-      singleTeamHigh,
       highestScoringGw,
-      minGames,
-      topOffense,
-      topGpg,
-      bestDefense,
-      bestGd,
-      bestWinPct,
-      mostCleanSheets,
-      longestWinStreak,
+      clutchKing,
+      heartbreakLeader,
+      activeHotStreak,
+      playoffPedigree,
+      playoffIsAllTimeFallback,
+      biggestRivalry,
+      rivalryIsAllTimeFallback,
+      seasonTrends,
+      toughestSchedule,
+      overperformer,
+      underratedClub,
+      mostEntertaining,
+      brickWall,
+      shutoutLeader,
+      giantKiller,
+      biggestClimber,
       highScoring,
+      scopedUpsets: allScopedUpsets.slice(0, 8),
+      marginBuckets,
       honorsBySeason,
     };
-  }, [db.matches, db.honors, scope, currentSeason, teamLookup, seasonNameMap, seasonOrderMap, divMap]);
+  }, [
+    db,
+    scope,
+    divFilter,
+    currentSeason,
+    teamLookup,
+    eloData,
+    seasonNameMap,
+    seasonOrderMap,
+    divMap,
+  ]);
+
+  const handleSort = (col: SortColumn) => {
+    if (sortCol === col) {
+      setSortAsc(!sortAsc);
+    } else {
+      setSortCol(col);
+      setSortAsc(col === 'teamName' || col === 'gapg' || col === 'ga');
+    }
+  };
+
+  const sortedClubs = useMemo(() => {
+    const q = tableQuery.trim().toLowerCase();
+    const list = analytics.clubs.filter((c) =>
+      q ? c.teamName.toLowerCase().includes(q) : true
+    );
+    return list.sort((a, b) => {
+      let diff = 0;
+      if (sortCol === 'teamName') diff = a.teamName.localeCompare(b.teamName);
+      else if (sortCol === 'gp') diff = a.gp - b.gp;
+      else if (sortCol === 'winPct') diff = a.winPct - b.winPct;
+      else if (sortCol === 'gf') diff = a.gf - b.gf;
+      else if (sortCol === 'gpg') diff = a.gpg - b.gpg;
+      else if (sortCol === 'ga') diff = a.ga - b.ga;
+      else if (sortCol === 'gapg') diff = a.gapg - b.gapg;
+      else if (sortCol === 'totPg') diff = a.totPg - b.totPg;
+      else if (sortCol === 'gd') diff = a.gd - b.gd;
+      else if (sortCol === 'cleanSheets') diff = a.cleanSheets - b.cleanSheets;
+      else if (sortCol === 'bestWinStreak') diff = a.bestWinStreak - b.bestWinStreak;
+      else if (sortCol === 'elo') diff = a.elo - b.elo;
+      else if (sortCol === 'eloDelta') diff = a.eloDelta - b.eloDelta;
+      else if (sortCol === 'avgOppElo') diff = (a.avgOppElo ?? 0) - (b.avgOppElo ?? 0);
+
+      if (diff !== 0) return sortAsc ? diff : -diff;
+      return b.gd - a.gd || b.gf - a.gf;
+    });
+  }, [analytics.clubs, tableQuery, sortCol, sortAsc]);
+
+  // Paginate All-Time to 10/page; Current Season shows all clubs
+  const isPaginated = scope === 'all' && sortedClubs.length > ALL_TIME_PAGE_SIZE;
+  const totalTablePages = isPaginated ? Math.ceil(sortedClubs.length / ALL_TIME_PAGE_SIZE) : 1;
+  const safeTablePage = Math.min(tablePage, totalTablePages);
+  const visibleClubs = isPaginated
+    ? sortedClubs.slice(
+        (safeTablePage - 1) * ALL_TIME_PAGE_SIZE,
+        safeTablePage * ALL_TIME_PAGE_SIZE
+      )
+    : sortedClubs;
+  const rankOffset = isPaginated ? (safeTablePage - 1) * ALL_TIME_PAGE_SIZE : 0;
+
+  const scatterGeom = useMemo(() => {
+    const pts = analytics.qualifiedClubs.length >= 2 ? analytics.qualifiedClubs : analytics.clubs;
+    if (pts.length < 2) return null;
+    const W = 580;
+    const H = 300;
+    const pL = 48;
+    const pR = 20;
+    const pT = 22;
+    const pB = 38;
+    const pW = W - pL - pR;
+    const pH = H - pT - pB;
+
+    const avgGpg = pts.reduce((s, p) => s + p.gpg, 0) / pts.length;
+    const avgGapg = pts.reduce((s, p) => s + p.gapg, 0) / pts.length;
+
+    const minX = Math.max(0, Math.min(...pts.map((p) => p.gpg)) - 0.5);
+    const maxX = Math.max(...pts.map((p) => p.gpg)) + 0.6;
+    const minY = Math.max(0, Math.min(...pts.map((p) => p.gapg)) - 0.5);
+    const maxY = Math.max(...pts.map((p) => p.gapg)) + 0.6;
+
+    const sx = (v: number) => pL + ((v - minX) / Math.max(0.5, maxX - minX)) * pW;
+    const sy = (v: number) => pT + ((v - minY) / Math.max(0.5, maxY - minY)) * pH;
+
+    return { W, H, pL, pR, pT, pB, pW, pH, avgGpg, avgGapg, sx, sy, pts };
+  }, [analytics.qualifiedClubs, analytics.clubs]);
+
+  const hoveredClub = useMemo(
+    () => (hoveredDot ? analytics.clubs.find((c) => c.key === hoveredDot) || null : null),
+    [hoveredDot, analytics.clubs]
+  );
+
+  const trendGeom = useMemo(() => {
+    const pts = analytics.seasonTrends;
+    if (pts.length < 2) return null;
+    const W = 860;
+    const H = 220;
+    const pL = 48;
+    const pR = 48;
+    const pT = 22;
+    const pB = 40;
+    const pW = W - pL - pR;
+    const pH = H - pT - pB;
+
+    const minG = Math.max(0, Math.floor(Math.min(...pts.map((p) => p.goalsPerMatch)) - 0.8));
+    const maxG = Math.ceil(Math.max(...pts.map((p) => p.goalsPerMatch)) + 0.8);
+    const maxB = Math.max(30, Math.ceil((Math.max(...pts.map((p) => p.blowoutPct)) + 6) / 10) * 10);
+
+    const sx = (idx: number) => pL + (idx / Math.max(1, pts.length - 1)) * pW;
+    const syGoals = (v: number) => pT + pH - ((v - minG) / Math.max(1, maxG - minG)) * pH;
+    const syBlowout = (v: number) => pT + pH - (v / Math.max(10, maxB)) * pH;
+
+    const goalsPath = pts
+      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(i).toFixed(1)} ${syGoals(p.goalsPerMatch).toFixed(1)}`)
+      .join(' ');
+    const blowoutPath = pts
+      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(i).toFixed(1)} ${syBlowout(p.blowoutPct).toFixed(1)}`)
+      .join(' ');
+
+    return { W, H, pL, pR, pT, pB, pW, pH, minG, maxG, maxB, sx, syGoals, syBlowout, goalsPath, blowoutPath, pts };
+  }, [analytics.seasonTrends]);
+
+  const hoveredTrend = useMemo(
+    () =>
+      hoveredTrendSeason
+        ? analytics.seasonTrends.find((s) => s.seasonId === hoveredTrendSeason) || null
+        : null,
+    [hoveredTrendSeason, analytics.seasonTrends]
+  );
+
+  const renderSortIcon = (col: SortColumn) => {
+    if (sortCol !== col) return <ArrowUpDown className="w-3 h-3 opacity-40 inline ml-0.5" />;
+    return sortAsc ? (
+      <ArrowUp className="w-3 h-3 text-[#34D399] inline ml-0.5" />
+    ) : (
+      <ArrowDown className="w-3 h-3 text-[#34D399] inline ml-0.5" />
+    );
+  };
 
   const scrollWinners = (dir: -1 | 1) => {
     if (!winnersScrollerRef.current) return;
     winnersScrollerRef.current.scrollBy({ left: dir * 390, behavior: 'smooth' });
   };
 
-  const renderMiniBoard = (
-    title: string,
-    sub: string,
-    accent: 'emerald' | 'blue',
-    rows: TeamAgg[],
-    valFn: (t: TeamAgg) => string,
-    subFn: (t: TeamAgg) => string
-  ) => (
-    <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
-      <div
-        className={`px-3.5 py-2.5 text-white flex items-center justify-between gap-2 ${
-          accent === 'emerald' ? 'div-a-gradient' : 'div-b-gradient'
-        }`}
-      >
-        <h3 className="text-xs font-black uppercase tracking-wider">{title}</h3>
-        <span className="text-[10px] font-bold text-white/85">{sub}</span>
-      </div>
-      <div className="divide-y divide-[#F1F5F9]">
-        {rows.map((t, idx) => (
-          <div
-            key={t.key}
-            className={`px-3.5 py-2 flex items-center justify-between gap-2 ${
-              idx === 0 ? 'bg-[#F4F7FB]' : 'bg-white'
-            }`}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className={`w-4 text-[11px] font-black tabular-nums ${
-                  idx === 0
-                    ? accent === 'emerald'
-                      ? 'text-[#059669]'
-                      : 'text-[#1E40AF]'
-                    : 'text-[#94A3B8]'
-                }`}
-              >
-                {idx + 1}
-              </span>
-              <span
-                className="w-2 h-2 rounded-full shrink-0 border border-[#CBD5E1]"
-                style={{ backgroundColor: t.color }}
-              />
-              <button
-                type="button"
-                disabled={!t.teamId}
-                onClick={() => t.teamId && navigateTo(teamHash(t.teamId))}
-                className={`text-xs truncate text-left ${
-                  idx === 0 ? 'font-black text-[#0A1526]' : 'font-bold text-[#334155]'
-                } ${t.teamId ? 'hover:text-[#059669] cursor-pointer' : ''}`}
-              >
-                {t.teamName}
-              </button>
-            </div>
-            <div className="text-right shrink-0 tabular-nums leading-tight">
-              <span className="block text-xs font-black text-[#0A1526]">{valFn(t)}</span>
-              <span className="block text-[10px] text-[#64748B]">{subFn(t)}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  const closePct =
+    analytics.matchCount > 0
+      ? Math.round(((analytics.oneGoalGames + analytics.twoGoalGames) / analytics.matchCount) * 100)
+      : 0;
+  const oneGoalPct =
+    analytics.matchCount > 0
+      ? Math.round((analytics.oneGoalGames / analytics.matchCount) * 100)
+      : 0;
+  const blowoutPct =
+    analytics.matchCount > 0
+      ? Math.round((analytics.blowoutGames / analytics.matchCount) * 100)
+      : 0;
+  const tenPlusPct =
+    analytics.matchCount > 0
+      ? Math.round((analytics.tenPlusGoalGames / analytics.matchCount) * 100)
+      : 0;
+  const homeWinPct =
+    analytics.matchCount > 0 ? Math.round((analytics.homeWins / analytics.matchCount) * 100) : 0;
+  const awayWinPct =
+    analytics.matchCount > 0 ? Math.round((analytics.awayWins / analytics.matchCount) * 100) : 0;
+  const drawPct = Math.max(0, 100 - homeWinPct - awayWinPct);
 
   const pulseMetrics = [
     {
       label: 'Matches',
-      value: stats.matchCount.toLocaleString(),
-      sub: `${stats.pkShootouts} PK shootouts`,
+      value: analytics.matchCount.toLocaleString(),
+      sub: `${analytics.pkShootouts} PK shootouts`,
       help: 'Total completed matches in this view, including postseason penalty shootouts.',
     },
     {
       label: 'Total Goals',
-      value: stats.totalGoals.toLocaleString(),
-      sub: `${stats.goalsPerMatch.toFixed(2)} / match`,
+      value: analytics.totalGoals.toLocaleString(),
+      sub: `${analytics.goalsPerMatch.toFixed(2)} / match`,
       help: 'Combined goals scored by both teams across all final matches.',
     },
     {
       label: 'Clean Sheets',
-      value: stats.totalCleanSheets.toLocaleString(),
+      value: analytics.totalCleanSheets.toLocaleString(),
       sub: 'Shutouts',
-      help: 'Number of times a team held their opponent to 0 goals in a match.',
+      help: 'Number of times a club held their opponent to 0 goals in a match.',
     },
     {
       label: '1-Goal Games',
-      value: stats.oneGoalGames.toLocaleString(),
-      sub: `${Math.round((stats.oneGoalGames / (stats.matchCount || 1)) * 100)}% of matches`,
+      value: analytics.oneGoalGames.toLocaleString(),
+      sub: `${oneGoalPct}% of matches`,
       help: 'Matches decided by a margin of exactly 1 goal (tightest finishes).',
     },
     {
       label: '5+ Blowouts',
-      value: stats.blowoutGames.toLocaleString(),
-      sub: `${Math.round((stats.blowoutGames / (stats.matchCount || 1)) * 100)}% of matches`,
-      help: 'Matches won by 5 or more goals.',
+      value: analytics.blowoutGames.toLocaleString(),
+      sub: `${blowoutPct}% of matches`,
+      help: 'Matches decided by 5 or more goals.',
     },
     {
       label: 'Div A vs B',
-      value: `${stats.divAGpg.toFixed(1)} vs ${stats.divBGpg.toFixed(1)}`,
+      value: `${analytics.divAGpg.toFixed(1)} vs ${analytics.divBGpg.toFixed(1)}`,
       sub: 'Goals / match',
       help: 'Average combined goals per match in Division A compared to Division B.',
     },
@@ -447,47 +1055,76 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
   return (
     <div className="space-y-7">
-      {/* 1. DRAMATIC STAT-DENSE HEADER & LEAGUE PULSE (with Help Bubbles) */}
+      {/* CHAPTER 1: HIGH-LEVEL LEAGUE PULSE (Restored all 6 original metrics + ? info bubbles) */}
       <section className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] border-b-4 border-b-[#10B981] p-4 sm:p-5 shadow-md space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-              League Statistics
+              League Stats
             </h1>
             <p className="text-xs text-[#94A3B8]">
               {scope === 'current'
-                ? `${currentSeason?.name || 'Current Season'} scoring, streaks, and records`
-                : 'Complete BG Futsal almanac across every recorded season'}
+                ? `${currentSeason?.name || 'Current Season'} overview, records, club metrics, parity, and Elo`
+                : 'Complete all-time BG Futsal statistical almanac across every recorded season'}
             </p>
           </div>
 
-          <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
-            <button
-              type="button"
-              onClick={() => setScope('current')}
-              className={`px-3 py-1.5 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
-                scope === 'current'
-                  ? 'bg-[#059669] text-white'
-                  : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              {currentSeason?.name || 'Current'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setScope('all')}
-              className={`px-3 py-1.5 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
-                scope === 'all'
-                  ? 'bg-white text-[#0A1526]'
-                  : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              All-Time
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
+              {(
+                [
+                  ['all', 'All Divs'],
+                  ['A', 'Div A'],
+                  ['B', 'Div B'],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setDivFilter(val)}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                    divFilter === val
+                      ? val === 'A'
+                        ? 'bg-[#059669] text-white'
+                        : val === 'B'
+                          ? 'bg-[#1E40AF] text-white'
+                          : 'bg-white text-[#0A1526]'
+                      : 'text-[#94A3B8] hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
+              <button
+                type="button"
+                onClick={() => setScope('current')}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                  scope === 'current'
+                    ? 'bg-[#059669] text-white'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+              >
+                {currentSeason?.name || 'Current'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setScope('all')}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                  scope === 'all'
+                    ? 'bg-white text-[#0A1526]'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+              >
+                All-Time
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* 6-Metric Dense Pulse Strip with Interactive ? Info Bubbles */}
+        {/* 6-Metric League Pulse Strip with Interactive ? Info Bubbles */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-3 border-t border-white/10">
           {pulseMetrics.map((m) => {
             const isOpen = openHelp === m.label;
@@ -528,190 +1165,1264 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         </div>
       </section>
 
-      {/* 2. FOUR DISTINCT STORYTELLING RECORDS */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {stats.longestWinStreak && (
-          <div className="bg-white border border-[#D5DFEC] border-t-4 border-t-[#059669] rounded-2xl p-4 shadow-xs space-y-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#059669]">
+      {/* CHAPTER 2: LEAGUE HEADLINES & SUPERLATIVES (High-level stories first) */}
+      <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+        <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
+          <h2 className="text-xs font-black uppercase tracking-wider">
+            League Superlatives &amp; Storylines
+          </h2>
+          <span className="text-[11px] font-bold text-[#94A3B8]">
+            {scope === 'current' ? currentSeason?.name || 'Current Season' : 'All-Time'}
+          </span>
+        </div>
+
+        {/* Row 1: Classic Records */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-b border-[#E2E8F0]">
+          {analytics.longestWinStreak && (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                <Flame className="w-3.5 h-3.5" />
+                <span>Longest Win Streak</span>
+              </div>
+              <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                {analytics.longestWinStreak.bestWinStreak} Straight Wins
+              </div>
+              <div className="text-xs font-bold text-[#475569] truncate">
+                {analytics.longestWinStreak.teamName}
+              </div>
+            </div>
+          )}
+
+          {analytics.singleTeamHigh && (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+                <Zap className="w-3.5 h-3.5" />
+                <span>Single-Match Goal High</span>
+              </div>
+              <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                {analytics.singleTeamHigh.goals} Goals
+              </div>
+              <div className="text-xs font-bold text-[#475569] truncate">
+                {analytics.singleTeamHigh.team} ({analytics.singleTeamHigh.score} vs{' '}
+                {analytics.singleTeamHigh.opponent})
+              </div>
+            </div>
+          )}
+
+          {analytics.biggestMarginMatch && (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#E11D48]">
+                <Target className="w-3.5 h-3.5" />
+                <span>Biggest Margin</span>
+              </div>
+              <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                +{analytics.biggestMargin} Goals
+              </div>
+              <div className="text-xs font-bold text-[#475569] truncate">
+                {analytics.biggestMarginMatch.homeTeam} {analytics.biggestMarginMatch.homeScore}-
+                {analytics.biggestMarginMatch.awayScore} {analytics.biggestMarginMatch.awayTeam}
+              </div>
+            </div>
+          )}
+
+          {analytics.highestScoringGw && (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Highest-Scoring Weekend</span>
+              </div>
+              <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                {analytics.highestScoringGw.goals} Goals
+              </div>
+              <div className="text-xs font-bold text-[#475569] truncate">
+                {analytics.highestScoringGw.seasonName}, GW {analytics.highestScoringGw.gw} (
+                {analytics.highestScoringGw.matches} gms)
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Row 2: Fun On-Court Stories */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] bg-[#F8FAFC]/60">
+          <div className="p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+              <Crosshair className="w-3.5 h-3.5" />
+              <span>Clutch Kings (1-Goal Gms)</span>
+            </div>
+            {analytics.clutchKing ? (
+              <>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {analytics.clutchKing.oneGoalWins}-{analytics.clutchKing.oneGoalLosses} (
+                  {Math.round(
+                    (analytics.clutchKing.oneGoalWins /
+                      (analytics.clutchKing.oneGoalWins + analytics.clutchKing.oneGoalLosses)) *
+                      100
+                  )}
+                  %)
+                </div>
+                <div className="text-xs font-bold text-[#475569] truncate">
+                  {analytics.clutchKing.teamName}
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64748B]">Not enough 1-goal games yet</div>
+            )}
+          </div>
+
+          <div className="p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
               <Flame className="w-3.5 h-3.5" />
-              <span>Longest Win Streak</span>
+              <span>Most Entertaining</span>
             </div>
-            <div className="text-2xl font-black text-[#0A1526] tabular-nums">
-              {stats.longestWinStreak.bestWinStreak} Straight Wins
-            </div>
-            <div className="text-xs font-bold text-[#475569] truncate">
-              {stats.longestWinStreak.teamName}
-            </div>
+            {analytics.mostEntertaining ? (
+              <>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {analytics.mostEntertaining.totPg.toFixed(1)} Goals / Gm
+                </div>
+                <div className="text-xs font-bold text-[#475569] truncate">
+                  {analytics.mostEntertaining.teamName} (combined GF+GA)
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64748B]">-</div>
+            )}
           </div>
-        )}
 
-        {stats.singleTeamHigh && (
-          <div className="bg-white border border-[#D5DFEC] border-t-4 border-t-[#1E40AF] rounded-2xl p-4 shadow-xs space-y-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#1E40AF]">
-              <Zap className="w-3.5 h-3.5" />
-              <span>Single-Match Goal High</span>
+          <div className="p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+              <Shield className="w-3.5 h-3.5" />
+              <span>Brick Wall Defense</span>
             </div>
-            <div className="text-2xl font-black text-[#0A1526] tabular-nums">
-              {stats.singleTeamHigh.goals} Goals
-            </div>
-            <div className="text-xs font-bold text-[#475569] truncate">
-              {stats.singleTeamHigh.team} ({stats.singleTeamHigh.score} vs {stats.singleTeamHigh.opponent})
-            </div>
+            {analytics.brickWall ? (
+              <>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {analytics.brickWall.gapg.toFixed(2)} GA / Gm
+                </div>
+                <div className="text-xs font-bold text-[#475569] truncate">
+                  {analytics.brickWall.teamName} ({analytics.brickWall.ga} allowed in{' '}
+                  {analytics.brickWall.gp} GP)
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64748B]">-</div>
+            )}
           </div>
-        )}
 
-        {stats.biggestMarginMatch && (
-          <div className="bg-white border border-[#D5DFEC] border-t-4 border-t-[#E11D48] rounded-2xl p-4 shadow-xs space-y-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#E11D48]">
-              <Target className="w-3.5 h-3.5" />
-              <span>Biggest Margin</span>
+          <div className="p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+              <Award className="w-3.5 h-3.5" />
+              <span>Shutout Leader</span>
             </div>
-            <div className="text-2xl font-black text-[#0A1526] tabular-nums">
-              +{stats.biggestMargin} Goals
-            </div>
-            <div className="text-xs font-bold text-[#475569] truncate">
-              {stats.biggestMarginMatch.homeTeam} {stats.biggestMarginMatch.homeScore}-
-              {stats.biggestMarginMatch.awayScore} {stats.biggestMarginMatch.awayTeam}
-            </div>
+            {analytics.shutoutLeader && analytics.shutoutLeader.cleanSheets > 0 ? (
+              <>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {analytics.shutoutLeader.cleanSheets}{' '}
+                  {analytics.shutoutLeader.cleanSheets === 1 ? 'Clean Sheet' : 'Clean Sheets'}
+                </div>
+                <div className="text-xs font-bold text-[#475569] truncate">
+                  {analytics.shutoutLeader.teamName}
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64748B]">No clean sheets yet</div>
+            )}
           </div>
-        )}
+        </div>
 
-        {stats.highestScoringGw && (
-          <div className="bg-white border border-[#D5DFEC] border-t-4 border-t-[#D97706] rounded-2xl p-4 shadow-xs space-y-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#B45309]">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Highest-Scoring Weekend</span>
+        {/* Row 3: Storylines, Streaks, Playoffs & Rivalries */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-t border-[#E2E8F0]">
+          <div className="p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#E11D48]">
+              <HeartCrack className="w-3.5 h-3.5" />
+              <span>Heartbreak Award</span>
             </div>
-            <div className="text-2xl font-black text-[#0A1526] tabular-nums">
-              {stats.highestScoringGw.goals} Goals
-            </div>
-            <div className="text-xs font-bold text-[#475569] truncate">
-              {stats.highestScoringGw.seasonName}, GW {stats.highestScoringGw.gw} ({stats.highestScoringGw.matches} matches)
-            </div>
+            {analytics.heartbreakLeader ? (
+              <>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {analytics.heartbreakLeader.oneGoalLosses}{' '}
+                  {analytics.heartbreakLeader.oneGoalLosses === 1
+                    ? 'One-Goal Loss'
+                    : 'One-Goal Losses'}
+                </div>
+                <div className="text-xs font-bold text-[#475569] truncate">
+                  {analytics.heartbreakLeader.teamName} ({analytics.heartbreakLeader.oneGoalWins}-
+                  {analytics.heartbreakLeader.oneGoalLosses} in 1-goal gms)
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64748B]">No 1-goal losses recorded</div>
+            )}
           </div>
-        )}
+
+          <div className="p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+              <Activity className="w-3.5 h-3.5" />
+              <span>Active Hot Streak</span>
+            </div>
+            {analytics.activeHotStreak ? (
+              <>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {analytics.activeHotStreak.curWinStreak ===
+                  analytics.activeHotStreak.curUnbeatenStreak
+                    ? `${analytics.activeHotStreak.curWinStreak} Straight Wins`
+                    : `${analytics.activeHotStreak.curUnbeatenStreak} Unbeaten (${analytics.activeHotStreak.curUnbeatenWins}W-${analytics.activeHotStreak.curUnbeatenDraws}D)`}
+                </div>
+                <div className="text-xs font-bold text-[#475569] truncate">
+                  {analytics.activeHotStreak.teamName}
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64748B]">No active 2+ match streak</div>
+            )}
+          </div>
+
+          <div className="p-4 space-y-1">
+            <div className="flex items-center justify-between gap-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                <Trophy className="w-3.5 h-3.5" />
+                <span>Playoff Pedigree</span>
+              </div>
+              {analytics.playoffIsAllTimeFallback && (
+                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#64748B]">
+                  All-Time
+                </span>
+              )}
+            </div>
+            {analytics.playoffPedigree ? (
+              <>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {analytics.playoffPedigree.wins}-{analytics.playoffPedigree.losses} (
+                  {Math.round(
+                    (analytics.playoffPedigree.wins / Math.max(1, analytics.playoffPedigree.gp)) *
+                      100
+                  )}
+                  %)
+                </div>
+                <div className="text-xs font-bold text-[#475569] truncate">
+                  {analytics.playoffPedigree.teamName}
+                  {analytics.playoffPedigree.titles > 0
+                    ? ` · ${analytics.playoffPedigree.titles} ${analytics.playoffPedigree.titles === 1 ? 'Title' : 'Titles'}`
+                    : ''}
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64748B]">No playoff matches recorded</div>
+            )}
+          </div>
+
+          <div className="p-4 space-y-1">
+            <div className="flex items-center justify-between gap-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+                <Swords className="w-3.5 h-3.5" />
+                <span>Biggest Rivalry</span>
+              </div>
+              {analytics.rivalryIsAllTimeFallback && (
+                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#64748B]">
+                  All-Time
+                </span>
+              )}
+            </div>
+            {analytics.biggestRivalry ? (
+              <>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {analytics.biggestRivalry.meetings} Meetings ({analytics.biggestRivalry.totalGoals}
+                  G)
+                </div>
+                <div className="text-xs font-bold text-[#475569] truncate">
+                  {analytics.biggestRivalry.teamAName} {analytics.biggestRivalry.aWins}-
+                  {analytics.biggestRivalry.draws}-{analytics.biggestRivalry.bWins}{' '}
+                  {analytics.biggestRivalry.teamBName}
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64748B]">No repeat matchups yet</div>
+            )}
+          </div>
+        </div>
       </section>
 
-      {/* 3. SIX DENSE LEADERBOARD COLUMNS */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {renderMiniBoard(
-          'Best Offense',
-          'Total GF',
-          'emerald',
-          stats.topOffense,
-          (t) => `${t.gf} GF`,
-          (t) => `${t.gp} GP`
-        )}
-        {renderMiniBoard(
-          'Goals Per Game',
-          `Min ${stats.minGames} GP`,
-          'emerald',
-          stats.topGpg,
-          (t) => `${t.gpg.toFixed(2)}`,
-          (t) => `${t.gf} in ${t.gp} GP`
-        )}
-        {renderMiniBoard(
-          'Best Defense',
-          `GA/G (Min ${stats.minGames})`,
-          'blue',
-          stats.bestDefense,
-          (t) => `${t.gapg.toFixed(2)}`,
-          (t) => `${t.ga} GA`
-        )}
-        {renderMiniBoard(
-          'Goal Differential',
-          'GF - GA',
-          'blue',
-          stats.bestGd,
-          (t) => (t.gd > 0 ? `+${t.gd}` : String(t.gd)),
-          (t) => `${t.gf}-${t.ga}`
-        )}
-        {renderMiniBoard(
-          'Win Rate',
-          `Min ${stats.minGames} GP`,
-          'emerald',
-          stats.bestWinPct,
-          (t) => `${t.winPct.toFixed(1)}%`,
-          (t) => `${t.wins}-${t.draws}-${t.losses}`
-        )}
-        {renderMiniBoard(
-          'Clean Sheets',
-          'Shutouts',
-          'blue',
-          stats.mostCleanSheets,
-          (t) => `${t.cleanSheets} CS`,
-          (t) => `${t.gapg.toFixed(2)} GA/G`
-        )}
-      </section>
-
-      {/* 4. ALIGNED HIGHEST-SCORING MATCHES TABLE */}
-      {stats.highScoring.length > 0 && (
-        <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
-          <div className="px-4 sm:px-5 py-3 bg-[#0F1E36] text-white flex items-center justify-between">
-            <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider">
-              Highest-Scoring Matches
+      {/* CHAPTER 3: MASTER SORTABLE CLUB LEADERBOARD (All clubs for current season; 10/page paginated for All-Time) */}
+      <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+        <div className="px-4 py-3 bg-[#F4F7FB] border-b border-[#D5DFEC] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h2 className="text-sm sm:text-base font-black tracking-tight text-[#0A1526]">
+              Club Statistical Leaderboard
             </h2>
-            <span className="text-[11px] font-semibold text-[#94A3B8]">
-              Sorted by combined goals
+            <p className="text-[11px] text-[#64748B]">
+              Click any column header to sort ({sortedClubs.length} clubs
+              {isPaginated ? `, showing ${rankOffset + 1}-${rankOffset + visibleClubs.length}` : ''}).
+              Click any club to open its full profile.
+            </p>
+          </div>
+
+          <div className="relative w-full sm:w-56">
+            <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={tableQuery}
+              onChange={(e) => setTableQuery(e.target.value)}
+              placeholder="Filter club..."
+              className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0A1526] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#059669]"
+            />
+            {tableQuery && (
+              <button
+                type="button"
+                onClick={() => setTableQuery('')}
+                aria-label="Clear filter"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0A1526] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto clean-scroll">
+          <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
+            <thead>
+              <tr className="bg-[#0F1E36] text-[#CBD5E1] text-[10px] font-extrabold uppercase tracking-wider select-none whitespace-nowrap">
+                <th className="py-2.5 pl-4 pr-2 w-10 text-center">#</th>
+                <th
+                  onClick={() => handleSort('teamName')}
+                  className="py-2.5 px-2 min-w-[160px] cursor-pointer hover:text-white"
+                >
+                  Club {renderSortIcon('teamName')}
+                </th>
+                <th
+                  onClick={() => handleSort('gp')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white"
+                >
+                  GP {renderSortIcon('gp')}
+                </th>
+                <th className="py-2.5 px-2 text-center hidden sm:table-cell">W-D-L</th>
+                <th
+                  onClick={() => handleSort('winPct')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white"
+                >
+                  Win% {renderSortIcon('winPct')}
+                </th>
+                <th
+                  onClick={() => handleSort('gf')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white hidden xl:table-cell"
+                  title="Total Goals Scored"
+                >
+                  GF {renderSortIcon('gf')}
+                </th>
+                <th
+                  onClick={() => handleSort('gpg')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white"
+                  title="Goals For Per Game"
+                >
+                  GF/G {renderSortIcon('gpg')}
+                </th>
+                <th
+                  onClick={() => handleSort('ga')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white hidden xl:table-cell"
+                  title="Total Goals Conceded"
+                >
+                  GA {renderSortIcon('ga')}
+                </th>
+                <th
+                  onClick={() => handleSort('gapg')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white"
+                  title="Goals Against Per Game"
+                >
+                  GA/G {renderSortIcon('gapg')}
+                </th>
+                <th
+                  onClick={() => handleSort('totPg')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white hidden lg:table-cell"
+                  title="Entertainment Index: Average combined goals per match"
+                >
+                  Tot/G {renderSortIcon('totPg')}
+                </th>
+                <th
+                  onClick={() => handleSort('gd')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white"
+                >
+                  GD {renderSortIcon('gd')}
+                </th>
+                <th
+                  onClick={() => handleSort('cleanSheets')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white hidden md:table-cell"
+                  title="Clean Sheets"
+                >
+                  CS {renderSortIcon('cleanSheets')}
+                </th>
+                <th
+                  onClick={() => handleSort('bestWinStreak')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white hidden xl:table-cell"
+                  title="Longest Win Streak"
+                >
+                  Strk {renderSortIcon('bestWinStreak')}
+                </th>
+                <th
+                  onClick={() => handleSort('elo')}
+                  className="py-2.5 px-2 text-right cursor-pointer hover:text-white bg-[#162947]"
+                  title="Rolling Elo Rating (Matchmaking and analytics only)"
+                >
+                  Elo {renderSortIcon('elo')}
+                </th>
+                {scope === 'current' && (
+                  <th
+                    onClick={() => handleSort('eloDelta')}
+                    className="py-2.5 px-2 text-right cursor-pointer hover:text-white bg-[#162947] hidden sm:table-cell"
+                  >
+                    Delta {renderSortIcon('eloDelta')}
+                  </th>
+                )}
+                {scope === 'current' && (
+                  <th
+                    onClick={() => handleSort('avgOppElo')}
+                    className="py-2.5 pl-2 pr-4 text-right cursor-pointer hover:text-white bg-[#162947] hidden md:table-cell"
+                    title="Strength of Schedule: Average Pre-Match Opponent Elo"
+                  >
+                    Opp Elo {renderSortIcon('avgOppElo')}
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F1F5F9]">
+              {visibleClubs.map((c, idx) => (
+                <tr
+                  key={c.key}
+                  className={`transition-colors hover:bg-[#F0FDF9] ${
+                    idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'
+                  }`}
+                >
+                  <td className="py-2 pl-4 pr-2 text-center font-bold text-[#64748B] tabular-nums">
+                    {rankOffset + idx + 1}
+                  </td>
+                  <td className="py-2 px-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
+                        style={{ backgroundColor: c.color }}
+                      />
+                      <button
+                        type="button"
+                        disabled={!c.teamId}
+                        onClick={() => c.teamId && navigateTo(teamHash(c.teamId))}
+                        className={`font-extrabold text-[#0A1526] truncate text-left ${
+                          c.teamId ? 'hover:text-[#059669] cursor-pointer' : ''
+                        }`}
+                      >
+                        {c.teamName}
+                      </button>
+                      {divFilter === 'all' && (
+                        <span
+                          className={`text-[9px] font-black px-1.5 py-0.5 rounded shrink-0 ${
+                            c.divisionTag === 'A'
+                              ? 'bg-[#ECFDF5] text-[#065F46]'
+                              : c.divisionTag === 'B'
+                                ? 'bg-[#EFF6FF] text-[#1E40AF]'
+                                : 'bg-[#F1F5F9] text-[#475569]'
+                          }`}
+                        >
+                          {c.divisionTag === 'Both' ? 'A/B' : `Div ${c.divisionTag}`}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#475569] tabular-nums">
+                    {c.gp}
+                  </td>
+                  <td className="py-2 px-2 text-center font-semibold text-[#475569] tabular-nums hidden sm:table-cell whitespace-nowrap">
+                    {c.wins}-{c.draws}-{c.losses}
+                  </td>
+                  <td className="py-2 px-2 text-right font-extrabold text-[#0A1526] tabular-nums">
+                    {c.winPct.toFixed(0)}%
+                  </td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#475569] tabular-nums hidden xl:table-cell">
+                    {c.gf}
+                  </td>
+                  <td className="py-2 px-2 text-right font-bold text-[#059669] tabular-nums">
+                    {c.gpg.toFixed(2)}
+                  </td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#475569] tabular-nums hidden xl:table-cell">
+                    {c.ga}
+                  </td>
+                  <td className="py-2 px-2 text-right font-bold text-[#475569] tabular-nums">
+                    {c.gapg.toFixed(2)}
+                  </td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#1E40AF] tabular-nums hidden lg:table-cell">
+                    {c.totPg.toFixed(1)}
+                  </td>
+                  <td
+                    className={`py-2 px-2 text-right font-extrabold tabular-nums ${
+                      c.gd > 0
+                        ? 'text-[#059669]'
+                        : c.gd < 0
+                          ? 'text-[#E11D48]'
+                          : 'text-[#64748B]'
+                    }`}
+                  >
+                    {c.gd > 0 ? `+${c.gd}` : c.gd}
+                  </td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#475569] tabular-nums hidden md:table-cell">
+                    {c.cleanSheets}
+                  </td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#475569] tabular-nums hidden xl:table-cell">
+                    {c.bestWinStreak}W
+                  </td>
+                  <td className="py-2 px-2 text-right font-black text-[#0A1526] tabular-nums bg-[#F4F7FB]/80">
+                    {c.elo}
+                  </td>
+                  {scope === 'current' && (
+                    <td className="py-2 px-2 text-right font-extrabold tabular-nums bg-[#F4F7FB]/80 hidden sm:table-cell">
+                      <span
+                        className={
+                          c.eloDelta > 0
+                            ? 'text-[#059669]'
+                            : c.eloDelta < 0
+                              ? 'text-[#E11D48]'
+                              : 'text-[#64748B]'
+                        }
+                      >
+                        {c.eloDelta > 0 ? `+${c.eloDelta}` : c.eloDelta}
+                      </span>
+                    </td>
+                  )}
+                  {scope === 'current' && (
+                    <td className="py-2 pl-2 pr-4 text-right font-semibold text-[#475569] tabular-nums bg-[#F4F7FB]/80 hidden md:table-cell">
+                      {c.avgOppElo ?? '-'}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* All-Time Pagination Footer (10 per page) */}
+        {isPaginated && (
+          <div className="px-4 py-3 bg-[#F4F7FB] border-t border-[#D5DFEC] flex items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={safeTablePage <= 1}
+              onClick={() => setTablePage((p) => Math.max(1, p - 1))}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-colors ${
+                safeTablePage <= 1
+                  ? 'bg-white/60 border-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
+                  : 'bg-white border-[#CBD5E1] text-[#0A1526] hover:border-[#059669] cursor-pointer'
+              }`}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Previous</span>
+            </button>
+
+            <span className="text-xs font-extrabold text-[#475569] tabular-nums">
+              Page {safeTablePage} of {totalTablePages} ({sortedClubs.length} all-time clubs)
+            </span>
+
+            <button
+              type="button"
+              disabled={safeTablePage >= totalTablePages}
+              onClick={() => setTablePage((p) => Math.min(totalTablePages, p + 1))}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-colors ${
+                safeTablePage >= totalTablePages
+                  ? 'bg-white/60 border-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
+                  : 'bg-white border-[#CBD5E1] text-[#0A1526] hover:border-[#059669] cursor-pointer'
+              }`}
+            >
+              <span>Next</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* CHAPTER 4: VISUAL STYLE & PARITY DEEP DIVE */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {scatterGeom && (
+          <div className="lg:col-span-7 bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm flex flex-col">
+            <div className="px-4 py-3 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xs font-black uppercase tracking-wider">
+                  Attack vs. Defense Efficiency Quadrant
+                </h2>
+                <p className="text-[11px] text-[#94A3B8]">
+                  Click any dot to open club profile
+                </p>
+              </div>
+              {hoveredClub ? (
+                <span className="text-xs font-extrabold text-[#34D399] tabular-nums">
+                  {hoveredClub.teamName}: {hoveredClub.gpg.toFixed(2)} GF/G ·{' '}
+                  {hoveredClub.gapg.toFixed(2)} GA/G ({hoveredClub.wins}-{hoveredClub.draws}-
+                  {hoveredClub.losses})
+                </span>
+              ) : (
+                <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                  Avg: {scatterGeom.avgGpg.toFixed(2)} GF/G · {scatterGeom.avgGapg.toFixed(2)} GA/G
+                </span>
+              )}
+            </div>
+
+            <div className="p-4 flex-1 flex items-center overflow-x-auto clean-scroll">
+              <svg
+                viewBox={`0 0 ${scatterGeom.W} ${scatterGeom.H}`}
+                className="w-full min-w-[420px] h-auto"
+              >
+                <rect
+                  x={scatterGeom.pL}
+                  y={scatterGeom.pT}
+                  width={scatterGeom.pW}
+                  height={scatterGeom.pH}
+                  fill="#F8FAFC"
+                  rx="6"
+                />
+
+                <text x={scatterGeom.pL + 8} y={scatterGeom.pT + 14} fontSize="9.5" fontWeight="800" fill="#64748B">
+                  LOCKDOWN
+                </text>
+                <text x={scatterGeom.W - scatterGeom.pR - 8} y={scatterGeom.pT + 14} textAnchor="end" fontSize="9.5" fontWeight="800" fill="#059669">
+                  DOMINANT
+                </text>
+                <text x={scatterGeom.pL + 8} y={scatterGeom.pT + scatterGeom.pH - 8} fontSize="9.5" fontWeight="800" fill="#94A3B8">
+                  REBUILDING
+                </text>
+                <text x={scatterGeom.W - scatterGeom.pR - 8} y={scatterGeom.pT + scatterGeom.pH - 8} textAnchor="end" fontSize="9.5" fontWeight="800" fill="#1E40AF">
+                  HIGH-FLYING
+                </text>
+
+                <line
+                  x1={scatterGeom.sx(scatterGeom.avgGpg)}
+                  y1={scatterGeom.pT}
+                  x2={scatterGeom.sx(scatterGeom.avgGpg)}
+                  y2={scatterGeom.pT + scatterGeom.pH}
+                  stroke="#94A3B8"
+                  strokeDasharray="4,4"
+                  strokeWidth="1.2"
+                />
+                <line
+                  x1={scatterGeom.pL}
+                  y1={scatterGeom.sy(scatterGeom.avgGapg)}
+                  x2={scatterGeom.W - scatterGeom.pR}
+                  y2={scatterGeom.sy(scatterGeom.avgGapg)}
+                  stroke="#94A3B8"
+                  strokeDasharray="4,4"
+                  strokeWidth="1.2"
+                />
+
+                <text
+                  x={scatterGeom.pL + scatterGeom.pW / 2}
+                  y={scatterGeom.H - 7}
+                  textAnchor="middle"
+                  fontSize="10.5"
+                  fontWeight="700"
+                  fill="#475569"
+                >
+                  Goals Scored / Match (Higher Attack -&gt;)
+                </text>
+                <text
+                  x="14"
+                  y={scatterGeom.pT + scatterGeom.pH / 2}
+                  textAnchor="middle"
+                  fontSize="10.5"
+                  fontWeight="700"
+                  fill="#475569"
+                  transform={`rotate(-90 14 ${scatterGeom.pT + scatterGeom.pH / 2})`}
+                >
+                  Goals Allowed / Match (Better Up)
+                </text>
+
+                {scatterGeom.pts.map((c) => {
+                  const cx = scatterGeom.sx(c.gpg);
+                  const cy = scatterGeom.sy(c.gapg);
+                  const isHovered = hoveredDot === c.key;
+                  return (
+                    <g
+                      key={c.key}
+                      className="cursor-pointer"
+                      onMouseEnter={() => setHoveredDot(c.key)}
+                      onMouseLeave={() => setHoveredDot(null)}
+                      onClick={() => c.teamId && navigateTo(teamHash(c.teamId))}
+                    >
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={isHovered ? 8 : 5.5}
+                        fill={c.color}
+                        fillOpacity={isHovered ? 1 : 0.9}
+                        stroke="#0A1526"
+                        strokeOpacity={isHovered ? 0.85 : 0.45}
+                        strokeWidth="1.5"
+                      />
+                      {(isHovered || scatterGeom.pts.length <= 20) && (
+                        <text
+                          x={cx + 8}
+                          y={cy + 3.5}
+                          fontSize="9.5"
+                          fontWeight={isHovered ? '800' : '600'}
+                          fill={isHovered ? '#0A1526' : '#475569'}
+                        >
+                          {c.teamName.length > 13 ? `${c.teamName.slice(0, 12)}...` : c.teamName}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
+        )}
+
+        <div className="lg:col-span-5 bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="px-4 py-3 bg-[#0F1E36] text-white flex items-center justify-between">
+            <h2 className="text-xs font-black uppercase tracking-wider">
+              League Parity &amp; Score Splits
+            </h2>
+            <span className="text-[11px] font-bold text-[#94A3B8] tabular-nums">
+              {tenPlusPct}% are 10+ goal games
             </span>
           </div>
 
-          <div className="overflow-x-auto clean-scroll">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F4F7FB] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                  <th className="py-2.5 pl-4 pr-2 w-40 hidden sm:table-cell">Season / Date</th>
-                  <th className="py-2.5 px-2 text-right">Home</th>
-                  <th className="py-2.5 px-2 text-center w-24">Score</th>
-                  <th className="py-2.5 px-2 text-left">Away</th>
-                  <th className="py-2.5 pl-2 pr-4 text-right w-20">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F1F5F9] text-xs sm:text-sm">
-                {stats.highScoring.map((m, idx) => (
-                  <tr
-                    key={m.id}
-                    className={`${idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'} hover:bg-[#F0FDF9] transition-colors`}
+          <div className="p-4 sm:p-5 space-y-5 flex-1 flex flex-col justify-between">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-extrabold text-[#0A1526]">Margin of Victory</span>
+                <span className="font-bold text-[#059669] tabular-nums">
+                  {closePct}% close · {blowoutPct}% blowouts
+                </span>
+              </div>
+
+              <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-[#F1F5F9]">
+                {analytics.marginBuckets.map((b) => {
+                  const pct = analytics.matchCount > 0 ? (b.count / analytics.matchCount) * 100 : 0;
+                  if (pct <= 0) return null;
+                  return (
+                    <div
+                      key={b.label}
+                      style={{ width: `${pct}%`, backgroundColor: b.color }}
+                      title={`${b.label}: ${b.count} matches (${Math.round(pct)}%)`}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 text-xs tabular-nums">
+                {analytics.marginBuckets.map((b) => {
+                  const pct =
+                    analytics.matchCount > 0 ? Math.round((b.count / analytics.matchCount) * 100) : 0;
+                  return (
+                    <div
+                      key={b.label}
+                      className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]"
+                    >
+                      <span className="flex items-center gap-1.5 font-bold text-[#334155]">
+                        <span
+                          className="w-2.5 h-2.5 rounded-xs shrink-0"
+                          style={{ backgroundColor: b.color }}
+                        />
+                        <span>{b.label}</span>
+                      </span>
+                      <span className="font-black text-[#0A1526]">
+                        {pct}% <span className="font-semibold text-[#64748B]">({b.count})</span>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-[#E2E8F0] space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-extrabold text-[#0A1526]">Home vs. Away Split</span>
+                <span className="text-[11px] font-bold text-[#64748B] tabular-nums">
+                  Avg {analytics.homeGpg.toFixed(2)} vs {analytics.awayGpg.toFixed(2)} goals
+                </span>
+              </div>
+
+              <div className="h-3 w-full rounded-full overflow-hidden flex bg-[#F1F5F9]">
+                <div style={{ width: `${homeWinPct}%` }} className="bg-[#059669]" />
+                <div style={{ width: `${drawPct}%` }} className="bg-[#94A3B8]" />
+                <div style={{ width: `${awayWinPct}%` }} className="bg-[#1E40AF]" />
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] font-extrabold tabular-nums">
+                <span className="text-[#059669]">Home Win {homeWinPct}%</span>
+                <span className="text-[#64748B]">Draw {drawPct}%</span>
+                <span className="text-[#1E40AF]">Away Win {awayWinPct}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SEASON-BY-SEASON LEAGUE TREND CHART (Goals/Match & 5+ Blowout % across seasons) */}
+      {trendGeom && (
+        <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+          <div className="px-4 py-3 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xs font-black uppercase tracking-wider">
+                Season-by-Season League Trends ({divFilter === 'all' ? 'All Divisions' : `Division ${divFilter}`})
+              </h2>
+              <p className="text-[11px] text-[#94A3B8]">
+                Scoring pace (Goals / Match) vs. parity (5+ Goal Blowout %) across recorded seasons
+              </p>
+            </div>
+            {hoveredTrend ? (
+              <span className="text-xs font-extrabold text-[#34D399] tabular-nums">
+                {hoveredTrend.seasonName}: {hoveredTrend.goalsPerMatch.toFixed(2)} G/Gm ·{' '}
+                {Math.round(hoveredTrend.blowoutPct)}% Blowouts ·{' '}
+                {Math.round(hoveredTrend.closePct)}% Close ({hoveredTrend.matches} gms)
+              </span>
+            ) : (
+              <div className="flex items-center gap-3 text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1.5 text-[#34D399]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
+                  Goals / Match
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[#FDA4AF]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#E11D48]" />
+                  5+ Blowout %
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="p-4 overflow-x-auto clean-scroll">
+            <svg
+              viewBox={`0 0 ${trendGeom.W} ${trendGeom.H}`}
+              className="w-full min-w-[540px] h-auto"
+            >
+              {/* Horizontal gridlines */}
+              {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                const y = trendGeom.pT + trendGeom.pH * (1 - frac);
+                const gVal = trendGeom.minG + frac * (trendGeom.maxG - trendGeom.minG);
+                const bVal = frac * trendGeom.maxB;
+                return (
+                  <g key={frac}>
+                    <line
+                      x1={trendGeom.pL}
+                      y1={y}
+                      x2={trendGeom.W - trendGeom.pR}
+                      y2={y}
+                      stroke="#E2E8F0"
+                      strokeWidth="1"
+                      strokeDasharray={frac === 0 ? undefined : '3,3'}
+                    />
+                    <text
+                      x={trendGeom.pL - 8}
+                      y={y + 3.5}
+                      textAnchor="end"
+                      fontSize="9.5"
+                      fontWeight="700"
+                      fill="#059669"
+                    >
+                      {gVal.toFixed(1)}
+                    </text>
+                    <text
+                      x={trendGeom.W - trendGeom.pR + 8}
+                      y={y + 3.5}
+                      textAnchor="start"
+                      fontSize="9.5"
+                      fontWeight="700"
+                      fill="#E11D48"
+                    >
+                      {Math.round(bVal)}%
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Goals/Match line */}
+              <path
+                d={trendGeom.goalsPath}
+                fill="none"
+                stroke="#059669"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Blowout % line */}
+              <path
+                d={trendGeom.blowoutPath}
+                fill="none"
+                stroke="#E11D48"
+                strokeWidth="2"
+                strokeDasharray="5,4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Season nodes & labels */}
+              {trendGeom.pts.map((pt, idx) => {
+                const cx = trendGeom.sx(idx);
+                const cyG = trendGeom.syGoals(pt.goalsPerMatch);
+                const cyB = trendGeom.syBlowout(pt.blowoutPct);
+                const isHov = hoveredTrendSeason === pt.seasonId;
+                const isCur = currentSeason?.id === pt.seasonId;
+                const shortLabel = pt.seasonName
+                  .replace(/^20(\d{2})\s+/, "'$1 ")
+                  .replace(/Winter/i, 'Win')
+                  .replace(/Spring/i, 'Spr')
+                  .replace(/Summer/i, 'Sum')
+                  .replace(/Autumn/i, 'Fall');
+                return (
+                  <g
+                    key={pt.seasonId}
+                    className="cursor-pointer"
+                    onMouseEnter={() => setHoveredTrendSeason(pt.seasonId)}
+                    onMouseLeave={() => setHoveredTrendSeason(null)}
                   >
-                    <td className="py-2.5 pl-4 pr-2 hidden sm:table-cell">
-                      <span className="block text-xs font-extrabold text-[#059669]">
-                        {seasonNameMap.get(m.seasonId) || m.seasonId}
-                      </span>
-                      <span className="block text-[11px] text-[#64748B] tabular-nums">
-                        {formatShortDate(m.date)}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-2 text-right font-extrabold text-[#0A1526]">
-                      {m.homeTeam}
-                    </td>
-                    <td className="py-2.5 px-2 text-center">
-                      <span className="inline-block px-2.5 py-1 rounded-lg bg-[#0A1526] text-white font-black text-xs sm:text-sm tabular-nums min-w-[68px]">
-                        {m.homeScore} - {m.awayScore}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-2 text-left font-extrabold text-[#0A1526]">
-                      {m.awayTeam}
-                    </td>
-                    <td className="py-2.5 pl-2 pr-4 text-right font-black text-[#1E40AF] tabular-nums whitespace-nowrap">
-                      {m.homeScore! + m.awayScore!} goals
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    {isHov && (
+                      <line
+                        x1={cx}
+                        y1={trendGeom.pT}
+                        x2={cx}
+                        y2={trendGeom.pT + trendGeom.pH}
+                        stroke="#94A3B8"
+                        strokeWidth="1"
+                        strokeDasharray="2,2"
+                      />
+                    )}
+                    <circle
+                      cx={cx}
+                      cy={cyG}
+                      r={isHov ? 6 : isCur ? 5 : 4}
+                      fill="#059669"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.5"
+                    />
+                    <circle
+                      cx={cx}
+                      cy={cyB}
+                      r={isHov ? 5.5 : isCur ? 4.5 : 3.5}
+                      fill="#E11D48"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.5"
+                    />
+                    <text
+                      x={cx}
+                      y={trendGeom.H - 12}
+                      textAnchor="middle"
+                      fontSize="9.5"
+                      fontWeight={isHov || isCur ? '800' : '600'}
+                      fill={isHov || isCur ? '#0A1526' : '#64748B'}
+                    >
+                      {shortLabel}
+                    </text>
+                    {/* Invisible vertical hover target for easy mouseover */}
+                    <rect
+                      x={cx - 22}
+                      y={trendGeom.pT}
+                      width={44}
+                      height={trendGeom.pH + 24}
+                      fill="transparent"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
           </div>
         </section>
       )}
 
-      {/* 5. SEASON WINNERS HORIZONTAL CAROUSEL (Upgraded Kinetic Styling) */}
-      {stats.honorsBySeason.length > 0 && (
+      {/* CHAPTER 5: MATCH DRAMATICS & ELO UPSETS */}
+      <section className="space-y-4">
+        <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+          <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xs font-black uppercase tracking-wider">
+              Elo Insights, Schedule Strength &amp; Match Ledgers
+            </h2>
+            <span className="text-[11px] text-[#94A3B8]">
+              Elo is for matchmaking and analytics only. Playoffs use official match results.
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                  <Swords className="w-3.5 h-3.5" />
+                  <span>Giant Killer (Most Elo Upsets)</span>
+                </div>
+                {analytics.giantKiller ? (
+                  <div className="text-sm font-black text-[#0A1526] truncate">
+                    {analytics.giantKiller.name}{' '}
+                    <span className="font-semibold text-[#64748B]">
+                      (up to -{analytics.giantKiller.maxGap} Elo underdog)
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-xs text-[#64748B]">No Elo upsets yet</div>
+                )}
+              </div>
+              {analytics.giantKiller && (
+                <span className="px-2.5 py-1 rounded-lg bg-[#FEF3C7] text-[#B45309] font-black text-xs tabular-nums shrink-0">
+                  {analytics.giantKiller.count}{' '}
+                  {analytics.giantKiller.count === 1 ? 'Upset' : 'Upsets'}
+                </span>
+              )}
+            </div>
+
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  <span>
+                    {scope === 'current' ? 'Biggest Elo Climber' : 'Highest All-Time Peak Elo'}
+                  </span>
+                </div>
+                {analytics.biggestClimber ? (
+                  <div className="text-sm font-black text-[#0A1526] truncate">
+                    {analytics.biggestClimber.teamName}{' '}
+                    <span className="font-semibold text-[#64748B]">
+                      {scope === 'all' && analytics.biggestClimber.peakSeason
+                        ? `(${analytics.biggestClimber.peakSeason})`
+                        : `(Now ${analytics.biggestClimber.elo} Elo)`}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-xs text-[#64748B]">-</div>
+                )}
+              </div>
+              {analytics.biggestClimber && (
+                <span className="px-2.5 py-1 rounded-lg bg-[#D1FAE5] text-[#065F46] font-black text-xs tabular-nums shrink-0">
+                  {scope === 'current'
+                    ? `${analytics.biggestClimber.eloDelta >= 0 ? '+' : ''}${analytics.biggestClimber.eloDelta} Elo`
+                    : `${analytics.biggestClimber.peakElo} Peak`}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Schedule Strength & Table Rank vs. Elo Rank Spotlight */}
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0] border-t border-[#E2E8F0] bg-[#F8FAFC]/60">
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+                  <Gauge className="w-3.5 h-3.5" />
+                  <span>Toughest Schedule</span>
+                </div>
+                {analytics.toughestSchedule ? (
+                  <div className="text-sm font-black text-[#0A1526] truncate">
+                    <button
+                      type="button"
+                      disabled={!analytics.toughestSchedule.teamId}
+                      onClick={() =>
+                        analytics.toughestSchedule?.teamId &&
+                        navigateTo(teamHash(analytics.toughestSchedule.teamId))
+                      }
+                      className="hover:text-[#059669] cursor-pointer text-left"
+                    >
+                      {analytics.toughestSchedule.teamName}
+                    </button>{' '}
+                    <span className="font-semibold text-[#64748B]">
+                      ({analytics.toughestSchedule.record})
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-xs text-[#64748B]">Not enough matches yet</div>
+                )}
+              </div>
+              {analytics.toughestSchedule && (
+                <span className="px-2.5 py-1 rounded-lg bg-[#DBEAFE] text-[#1E40AF] font-black text-xs tabular-nums shrink-0">
+                  {analytics.toughestSchedule.avgOppElo} Opp Elo
+                </span>
+              )}
+            </div>
+
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                  <ArrowUp className="w-3.5 h-3.5" />
+                  <span>Overperforming Table</span>
+                  {scope === 'all' && (
+                    <span className="text-[9px] font-bold text-[#64748B] normal-case">(Current)</span>
+                  )}
+                </div>
+                {analytics.overperformer ? (
+                  <div className="text-sm font-black text-[#0A1526] truncate">
+                    <button
+                      type="button"
+                      disabled={!analytics.overperformer.teamId}
+                      onClick={() =>
+                        analytics.overperformer?.teamId &&
+                        navigateTo(teamHash(analytics.overperformer.teamId))
+                      }
+                      className="hover:text-[#059669] cursor-pointer text-left"
+                    >
+                      {analytics.overperformer.teamName}
+                    </button>{' '}
+                    <span className="font-semibold text-[#64748B]">
+                      (#{analytics.overperformer.standingsRank} Table vs #
+                      {analytics.overperformer.eloRank} Elo)
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-xs text-[#64748B]">Standings aligned with Elo</div>
+                )}
+              </div>
+              {analytics.overperformer && (
+                <span className="px-2.5 py-1 rounded-lg bg-[#D1FAE5] text-[#065F46] font-black text-xs tabular-nums shrink-0">
+                  +{Math.abs(analytics.overperformer.rankDiff)} Spots
+                </span>
+              )}
+            </div>
+
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>Underrated Contender</span>
+                  {scope === 'all' && (
+                    <span className="text-[9px] font-bold text-[#64748B] normal-case">(Current)</span>
+                  )}
+                </div>
+                {analytics.underratedClub ? (
+                  <div className="text-sm font-black text-[#0A1526] truncate">
+                    <button
+                      type="button"
+                      disabled={!analytics.underratedClub.teamId}
+                      onClick={() =>
+                        analytics.underratedClub?.teamId &&
+                        navigateTo(teamHash(analytics.underratedClub.teamId))
+                      }
+                      className="hover:text-[#059669] cursor-pointer text-left"
+                    >
+                      {analytics.underratedClub.teamName}
+                    </button>{' '}
+                    <span className="font-semibold text-[#64748B]">
+                      (#{analytics.underratedClub.standingsRank} Table vs #
+                      {analytics.underratedClub.eloRank} Elo)
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-xs text-[#64748B]">Standings aligned with Elo</div>
+                )}
+              </div>
+              {analytics.underratedClub && (
+                <span className="px-2.5 py-1 rounded-lg bg-[#FEF3C7] text-[#B45309] font-black text-xs tabular-nums shrink-0">
+                  {analytics.underratedClub.currentElo} Elo
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+                <Flame className="w-3.5 h-3.5 text-[#34D399]" />
+                <span>Highest-Scoring Matches</span>
+              </h3>
+              <span className="text-[10px] font-bold text-[#94A3B8]">
+                Top {analytics.highScoring.length}
+              </span>
+            </div>
+            <div className="overflow-x-auto clean-scroll">
+              <table className="w-full text-left border-collapse text-xs">
+                <tbody className="divide-y divide-[#F1F5F9]">
+                  {analytics.highScoring.map((m, idx) => (
+                    <tr key={m.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
+                      <td className="py-2.5 pl-4 pr-2 whitespace-nowrap">
+                        <span className="block font-bold text-[#475569]">
+                          {seasonNameMap.get(m.seasonId) || m.seasonId}
+                        </span>
+                        <span className="block text-[10px] text-[#64748B] tabular-nums">
+                          {formatShortDate(m.date)}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-extrabold text-[#0A1526]">
+                        {m.homeTeam}
+                      </td>
+                      <td className="py-2.5 px-1.5 text-center">
+                        <span className="inline-block px-2 py-0.5 rounded-md bg-[#0A1526] text-white font-black tabular-nums min-w-[54px]">
+                          {m.homeScore}-{m.awayScore}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-2 text-left font-extrabold text-[#0A1526]">
+                        {m.awayTeam}
+                      </td>
+                      <td className="py-2.5 pl-2 pr-4 text-right font-black text-[#1E40AF] tabular-nums whitespace-nowrap">
+                        {m.homeScore! + m.awayScore!}G
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <span>Biggest Elo Upsets</span>
+              </h3>
+              <span className="text-[10px] font-bold text-[#94A3B8]">Pre-match win odds</span>
+            </div>
+            {analytics.scopedUpsets.length === 0 ? (
+              <div className="p-6 text-xs text-[#64748B] text-center">
+                No major Elo upsets recorded in this filter.
+              </div>
+            ) : (
+              <div className="overflow-x-auto clean-scroll">
+                <table className="w-full text-left border-collapse text-xs">
+                  <tbody className="divide-y divide-[#F1F5F9]">
+                    {analytics.scopedUpsets.map((u, idx) => (
+                      <tr key={u.matchId} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
+                        <td className="py-2.5 pl-4 pr-2 whitespace-nowrap">
+                          <span className="block font-bold text-[#475569]">
+                            {scope === 'all' ? `${u.seasonName} · ` : ''}GW {u.gameweek}
+                          </span>
+                          <span className="block text-[10px] text-[#64748B]">{u.divisionName}</span>
+                        </td>
+                        <td className="py-2.5 px-2">
+                          <div>
+                            <button
+                              type="button"
+                              disabled={!u.winnerId}
+                              onClick={() => u.winnerId && navigateTo(teamHash(u.winnerId))}
+                              className="font-black text-[#0A1526] hover:text-[#059669] cursor-pointer"
+                            >
+                              {u.winnerName}
+                            </button>{' '}
+                            <span className="text-[#64748B]">def.</span>{' '}
+                            <button
+                              type="button"
+                              disabled={!u.loserId}
+                              onClick={() => u.loserId && navigateTo(teamHash(u.loserId))}
+                              className="font-bold text-[#475569] hover:text-[#0A1526] cursor-pointer"
+                            >
+                              {u.loserName}
+                            </button>
+                          </div>
+                          <div className="text-[10px] text-[#64748B] tabular-nums">
+                            Elo {u.winnerEloBefore} beat {u.loserEloBefore} (-{u.eloGap})
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 text-center">
+                          <span className="inline-block px-2 py-0.5 rounded-md bg-[#0A1526] text-white font-black tabular-nums">
+                            {u.score}
+                          </span>
+                        </td>
+                        <td className="py-2.5 pl-2 pr-4 text-right font-black text-[#B45309] tabular-nums whitespace-nowrap">
+                          {u.winProbPct}% odds
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* CHAPTER 6: LEAGUE HALL OF FAME (SEASON WINNERS ARCHIVE) */}
+      {analytics.honorsBySeason.length > 0 && (
         <section className="space-y-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-[#D97706]" />
               <div>
                 <h2 className="text-lg sm:text-xl font-black tracking-tight text-[#0A1526]">
-                  Season Winners
+                  Season Winners &amp; League Honors
                 </h2>
                 <p className="text-xs text-[#64748B]">
                   Most recent first. Scroll right to browse league history.
@@ -743,7 +2454,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             ref={winnersScrollerRef}
             className="flex gap-4 overflow-x-auto clean-scroll pb-3 snap-x snap-mandatory items-stretch"
           >
-            {stats.honorsBySeason.map((group) => (
+            {analytics.honorsBySeason.map((group) => (
               <div
                 key={group.seasonId}
                 className="snap-start shrink-0 w-[330px] sm:w-[400px] bg-[#0A1526] text-white border border-[#1E3252] rounded-2xl overflow-hidden shadow-lg flex flex-col"
@@ -784,7 +2495,6 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                           </span>
                         </div>
 
-                        {/* Champion Banner on Top */}
                         <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-gradient-to-r from-[#F59E0B]/20 to-[#D97706]/10 border border-[#F59E0B]/40">
                           <div className="w-8 h-8 rounded-lg bg-[#F59E0B] text-[#0A1526] flex items-center justify-center shrink-0">
                             <Trophy className="w-4 h-4" />
@@ -799,7 +2509,6 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                           </div>
                         </div>
 
-                        {/* Golden Boot & Golden Glove Underneath */}
                         <div className="grid grid-cols-2 gap-2">
                           <div className="p-2.5 rounded-xl bg-[#0A1526]/80 border border-[#10B981]/30">
                             <div className="flex items-center gap-1 text-[10px] font-black uppercase text-[#34D399]">

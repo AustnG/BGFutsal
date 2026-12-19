@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Award, Star, Trophy } from 'lucide-react';
+import { ArrowLeft, Award, Flame, Shield, Star, Swords, Target, Trophy } from 'lucide-react';
 import { LeagueDatabase } from '../types/league';
 import { formatShortDate } from '../utils/dateTime';
+import { BASE_ELO, LeagueEloData } from '../utils/elo';
 import { navigateTo, PAGE_TO_HASH, teamHash } from '../utils/router';
 import {
   computeTeamProfile,
@@ -18,6 +19,7 @@ interface TeamProfilePageProps {
   teamLookup: TeamLookupIndex;
   starredTeam: string | null;
   onToggleStarTeam: (teamName: string) => void;
+  eloData: LeagueEloData;
 }
 
 export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
@@ -26,6 +28,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
   teamLookup,
   starredTeam,
   onToggleStarTeam,
+  eloData,
 }) => {
   const profile = useMemo(
     () => computeTeamProfile(db, teamLookup, teamId),
@@ -33,6 +36,16 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
   );
 
   const [matchSeasonFilter, setMatchSeasonFilter] = useState<string>('all');
+  const [hoveredEloIdx, setHoveredEloIdx] = useState<number | null>(null);
+
+  const teamElo = useMemo(() => {
+    if (!profile) return null;
+    return (
+      eloData.byTeamKey.get(profile.team.id) ||
+      eloData.byTeamKey.get(normalizeName(profile.team.name)) ||
+      null
+    );
+  }, [profile, eloData.byTeamKey]);
 
   const knownNames = useMemo(() => {
     if (!profile) return new Set<string>();
@@ -41,6 +54,114 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
     profile.seasonHistory.forEach((sh) => set.add(normalizeName(sh.teamNameUsed)));
     return set;
   }, [profile]);
+
+  // Compute rich club statistical profile and head-to-head rivalries from match ledger
+  const clubInsights = useMemo(() => {
+    if (!profile) return null;
+    const finals = [...profile.matches]
+      .filter((m) => m.status === 'final' && m.homeScore !== null && m.awayScore !== null)
+      .reverse(); // chronological oldest -> newest
+
+    let gf = 0;
+    let ga = 0;
+    let cleanSheets = 0;
+    let oneGoalWins = 0;
+    let oneGoalLosses = 0;
+    let curStreak = 0;
+    let bestStreak = 0;
+    let playoffWins = 0;
+    let playoffLosses = 0;
+    let biggestWin: { margin: number; score: string; opp: string; season: string } | null = null;
+
+    const rivalsMap = new Map<
+      string,
+      { name: string; id: string | null; color: string; gp: number; w: number; d: number; l: number; gf: number; ga: number }
+    >();
+
+    for (const m of finals) {
+      const isHome = knownNames.has(normalizeName(m.homeTeam));
+      const myGoals = isHome ? m.homeScore! : m.awayScore!;
+      const oppGoals = isHome ? m.awayScore! : m.homeScore!;
+      const oppRaw = isHome ? m.awayTeam : m.homeTeam;
+      const oppId = resolveTeamId(teamLookup, oppRaw);
+      const oppName = oppId ? teamLookup.byId.get(oppId)?.name || oppRaw : oppRaw;
+      const oppKey = oppId || normalizeName(oppRaw);
+
+      gf += myGoals;
+      ga += oppGoals;
+      if (oppGoals === 0) cleanSheets += 1;
+
+      const margin = myGoals - oppGoals;
+      let won = margin > 0;
+      let lost = margin < 0;
+      if (margin === 0 && m.homePk !== null && m.awayPk !== null) {
+        const myPk = isHome ? m.homePk : m.awayPk;
+        const oppPk = isHome ? m.awayPk : m.homePk;
+        if (myPk > oppPk) won = true;
+        else if (myPk < oppPk) lost = true;
+      }
+
+      if (m.stage === 'playoff') {
+        if (won) playoffWins += 1;
+        else if (lost) playoffLosses += 1;
+      }
+
+      if (margin > 0) {
+        curStreak += 1;
+        if (curStreak > bestStreak) bestStreak = curStreak;
+        if (margin === 1) oneGoalWins += 1;
+        if (!biggestWin || margin > biggestWin.margin) {
+          biggestWin = {
+            margin,
+            score: `${myGoals}-${oppGoals}`,
+            opp: oppName,
+            season: m.seasonName,
+          };
+        }
+      } else {
+        curStreak = 0;
+        if (margin === -1) oneGoalLosses += 1;
+      }
+
+      const r = rivalsMap.get(oppKey) || {
+        name: oppName,
+        id: oppId,
+        color: resolveTeamColor(teamLookup, oppName, m.seasonId),
+        gp: 0,
+        w: 0,
+        d: 0,
+        l: 0,
+        gf: 0,
+        ga: 0,
+      };
+      r.gp += 1;
+      r.gf += myGoals;
+      r.ga += oppGoals;
+      if (margin > 0) r.w += 1;
+      else if (margin < 0) r.l += 1;
+      else r.d += 1;
+      rivalsMap.set(oppKey, r);
+    }
+
+    const gp = finals.length;
+    const topRivals = Array.from(rivalsMap.values())
+      .sort((a, b) => b.gp - a.gp || b.w - a.w)
+      .slice(0, 6);
+
+    return {
+      gp,
+      gpg: gp > 0 ? gf / gp : 0,
+      gapg: gp > 0 ? ga / gp : 0,
+      cleanSheets,
+      oneGoalWins,
+      oneGoalLosses,
+      bestStreak,
+      biggestWin,
+      playoffWins,
+      playoffLosses,
+      topRivals,
+    };
+  }, [profile, knownNames, teamLookup]);
 
   if (!profile) {
     return (
@@ -101,11 +222,16 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
   }, [filteredMatches]);
 
   const statItems = [
-    { label: 'Seasons', value: String(profile.seasonsPlayed) },
-    { label: 'All-Time Record', value: `${profile.wins}-${profile.draws}-${profile.losses}` },
-    { label: 'Win Rate', value: `${profile.winPct}%` },
-    { label: 'Goal Diff', value: profile.gd > 0 ? `+${profile.gd}` : String(profile.gd) },
-    { label: 'Titles', value: String(profile.championships) },
+    { label: 'Seasons', value: String(profile.seasonsPlayed), sub: '' },
+    { label: 'All-Time Record', value: `${profile.wins}-${profile.draws}-${profile.losses}`, sub: '' },
+    { label: 'Win Rate', value: `${profile.winPct}%`, sub: '' },
+    { label: 'Goal Diff', value: profile.gd > 0 ? `+${profile.gd}` : String(profile.gd), sub: '' },
+    { label: 'Titles', value: String(profile.championships), sub: '' },
+    {
+      label: 'Current Elo',
+      value: String(teamElo?.currentElo ?? BASE_ELO),
+      sub: teamElo ? `Peak ${teamElo.peakElo}` : 'Base 1500',
+    },
   ];
 
   const monogram = (() => {
@@ -213,7 +339,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
             )}
 
             {/* Career KPIs */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {statItems.map((s, idx) => (
                 <div
                   key={s.label}
@@ -227,6 +353,11 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                   <span className="block text-lg font-black tabular-nums mt-0.5 text-white">
                     {s.value}
                   </span>
+                  {s.sub && (
+                    <span className="block text-[10px] font-bold text-[#34D399] tabular-nums">
+                      {s.sub}
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
@@ -290,7 +421,87 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         </section>
       )}
 
-      {/* Season-by-Season History (Aligned Columns, Separate Reg. Finish & Postseason) */}
+      {/* Club Performance Profile */}
+      {clubInsights && clubInsights.gp > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+            Club Performance Profile
+          </h2>
+
+          {/* 4-Column Compact Career Stat Strip */}
+          <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#E2E8F0]">
+              <div className="p-4 space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                  <Flame className="w-3.5 h-3.5" />
+                  <span>Scoring vs. Defense</span>
+                </div>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {clubInsights.gpg.toFixed(2)}{' '}
+                  <span className="text-xs font-bold text-[#64748B]">GF</span> /{' '}
+                  {clubInsights.gapg.toFixed(2)}{' '}
+                  <span className="text-xs font-bold text-[#64748B]">GA</span>
+                </div>
+                <div className="text-xs font-semibold text-[#64748B] tabular-nums">
+                  Per match across {clubInsights.gp} finals
+                </div>
+              </div>
+
+              <div className="p-4 space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+                  <Target className="w-3.5 h-3.5" />
+                  <span>Clutch &amp; Streaks</span>
+                </div>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {clubInsights.oneGoalWins}-{clubInsights.oneGoalLosses}{' '}
+                  <span className="text-xs font-bold text-[#64748B]">in 1-goal gms</span>
+                </div>
+                <div className="text-xs font-semibold text-[#64748B] tabular-nums">
+                  Best win streak: {clubInsights.bestStreak} straight
+                </div>
+              </div>
+
+              <div className="p-4 space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>Biggest Win &amp; Shutouts</span>
+                </div>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {clubInsights.biggestWin ? clubInsights.biggestWin.score : '-'}
+                </div>
+                <div className="text-xs font-semibold text-[#64748B] truncate">
+                  {clubInsights.biggestWin
+                    ? `vs ${clubInsights.biggestWin.opp} · ${clubInsights.cleanSheets} shutouts`
+                    : `${clubInsights.cleanSheets} clean sheets`}
+                </div>
+              </div>
+
+              <div className="p-4 space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                  <Trophy className="w-3.5 h-3.5" />
+                  <span>Postseason Record</span>
+                </div>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {clubInsights.playoffWins + clubInsights.playoffLosses > 0
+                    ? `${clubInsights.playoffWins}W - ${clubInsights.playoffLosses}L`
+                    : '0 Games'}
+                </div>
+                <div className="text-xs font-semibold text-[#64748B] tabular-nums">
+                  {clubInsights.playoffWins + clubInsights.playoffLosses > 0
+                    ? `${Math.round(
+                        (clubInsights.playoffWins /
+                          (clubInsights.playoffWins + clubInsights.playoffLosses)) *
+                          100
+                      )}% playoff win rate`
+                    : 'No knockout appearances recorded'}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Season-by-Season History (Balanced Column Widths, No Header/Cell Wrapping) */}
       <section className="space-y-3">
         <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
           Season-by-Season History
@@ -299,15 +510,16 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
           <div className="overflow-x-auto clean-scroll">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#0F1E36] text-[11px] font-extrabold uppercase tracking-wider text-[#CBD5E1]">
-                  <th className="py-3 pl-5 pr-3 min-w-[140px]">Season</th>
-                  <th className="py-3 px-3 w-28">Division</th>
-                  <th className="py-3 px-3 text-right w-24">Reg. Finish</th>
-                  <th className="py-3 px-3 w-36">Postseason</th>
-                  <th className="py-3 px-3 text-right w-14">GP</th>
-                  <th className="py-3 px-3 text-right w-24">W-D-L</th>
-                  <th className="py-3 px-3 text-right w-16">GD</th>
-                  <th className="py-3 pl-3 pr-5 text-right w-16">PTS</th>
+                <tr className="border-b border-[#E2E8F0] bg-[#0F1E36] text-[11px] font-extrabold uppercase tracking-wider text-[#CBD5E1] whitespace-nowrap">
+                  <th className="py-3 pl-5 pr-3 w-[18%]">Season</th>
+                  <th className="py-3 px-3 w-[12%]">Division</th>
+                  <th className="py-3 px-3 text-center w-[11%]">Reg. Finish</th>
+                  <th className="py-3 px-3 w-[15%]">Postseason</th>
+                  <th className="py-3 px-2.5 text-center w-[7%]">GP</th>
+                  <th className="py-3 px-3 text-center w-[12%]">W-D-L</th>
+                  <th className="py-3 px-2.5 text-right w-[7%]">GD</th>
+                  <th className="py-3 px-2.5 text-right w-[7%]">PTS</th>
+                  <th className="py-3 pl-3 pr-5 text-right w-[11%]">Elo (Delta)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5F9] text-sm">
@@ -317,12 +529,19 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                     (h) => h.awardType === 'division_winner'
                   );
                   const postseason = getPostseasonOutcome(item.division.id, wonTitle);
+                  const seasonEloSnap =
+                    eloData.bySeasonDivTeam.get(
+                      `${item.season.id}::${item.division.id}::${profile.team.id}`
+                    ) ||
+                    eloData.bySeasonDivTeam.get(
+                      `${item.season.id}::${item.division.id}::${normalizeName(profile.team.name)}`
+                    );
                   return (
                     <tr
                       key={`${item.season.id}-${item.division.id}`}
                       className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}
                     >
-                      <td className="py-3 pl-5 pr-3 font-extrabold text-[#0A1526]">
+                      <td className="py-3 pl-5 pr-3 font-extrabold text-[#0A1526] whitespace-nowrap">
                         <span>{item.season.name}</span>
                         {item.teamNameUsed.toLowerCase() !==
                           profile.team.name.toLowerCase() && (
@@ -331,17 +550,17 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <DivisionBadge
                           name={item.division.name}
                           tier={item.division.tier}
                           compact
                         />
                       </td>
-                      <td className="py-3 px-3 text-right font-black tabular-nums text-[#0A1526]">
+                      <td className="py-3 px-3 text-center font-black tabular-nums text-[#0A1526] whitespace-nowrap">
                         {st ? `#${st.rank}` : '-'}
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         {postseason.isChamp ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#B45309] text-xs font-extrabold">
                             <Trophy className="w-3 h-3" />
@@ -355,14 +574,14 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                           <span className="text-xs text-[#94A3B8]">-</span>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-right text-xs font-semibold text-[#475569] tabular-nums">
+                      <td className="py-3 px-2.5 text-center text-xs font-semibold text-[#475569] tabular-nums whitespace-nowrap">
                         {st ? st.gp : '-'}
                       </td>
-                      <td className="py-3 px-3 text-right text-xs font-semibold text-[#475569] tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-3 text-center text-xs font-semibold text-[#475569] tabular-nums whitespace-nowrap">
                         {st ? `${st.wins}-${st.draws}-${st.losses}` : '-'}
                       </td>
                       <td
-                        className={`py-3 px-3 text-right text-xs font-extrabold tabular-nums ${
+                        className={`py-3 px-2.5 text-right text-xs font-extrabold tabular-nums whitespace-nowrap ${
                           st && st.gd > 0
                             ? 'text-[#059669]'
                             : st && st.gd < 0
@@ -372,8 +591,28 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       >
                         {st ? (st.gd > 0 ? `+${st.gd}` : st.gd) : '-'}
                       </td>
-                      <td className="py-3 pl-3 pr-5 text-right font-black tabular-nums text-[#0A1526]">
+                      <td className="py-3 px-2.5 text-right font-black tabular-nums text-[#0A1526] whitespace-nowrap">
                         {st ? st.points : '-'}
+                      </td>
+                      <td className="py-3 pl-3 pr-5 text-right text-xs font-bold tabular-nums whitespace-nowrap">
+                        {seasonEloSnap ? (
+                          <>
+                            <span className="text-[#0A1526]">{seasonEloSnap.endElo}</span>{' '}
+                            <span
+                              className={
+                                seasonEloSnap.delta > 0
+                                  ? 'text-[#059669]'
+                                  : seasonEloSnap.delta < 0
+                                    ? 'text-[#E11D48]'
+                                    : 'text-[#64748B]'
+                              }
+                            >
+                              ({seasonEloSnap.delta >= 0 ? `+${seasonEloSnap.delta}` : seasonEloSnap.delta})
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-[#94A3B8]">-</span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -383,6 +622,195 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
           </div>
         </div>
       </section>
+
+      {/* All-Time Elo Trajectory Chart (Below Season-by-Season History) */}
+      {teamElo && teamElo.history.length > 0 && (() => {
+        const pts = teamElo.history;
+        const W = 740;
+        const H = 210;
+        const pL = 48;
+        const pR = 20;
+        const pT = 20;
+        const pB = 34;
+        const pW = W - pL - pR;
+        const pH = H - pT - pB;
+        const vals = pts.map((p) => p.eloAfter);
+        const minV = Math.min(1440, ...vals) - 20;
+        const maxV = Math.max(1560, ...vals) + 20;
+        const range = Math.max(40, maxV - minV);
+        const sx = (i: number) =>
+          pts.length === 1 ? pL + pW / 2 : pL + (i / (pts.length - 1)) * pW;
+        const sy = (v: number) => pT + pH - ((v - minV) / range) * pH;
+        const polyPts = pts.map((p, i) => `${sx(i).toFixed(1)},${sy(p.eloAfter).toFixed(1)}`).join(' ');
+        const areaPts = `${sx(0).toFixed(1)},${(pT + pH).toFixed(1)} ${polyPts} ${sx(pts.length - 1).toFixed(1)},${(pT + pH).toFixed(1)}`;
+        const seasonMarkers: { idx: number; label: string }[] = [];
+        pts.forEach((p, i) => {
+          if (i === 0 || pts[i - 1].seasonId !== p.seasonId) {
+            seasonMarkers.push({ idx: i, label: p.seasonName });
+          }
+        });
+        const hovered = hoveredEloIdx !== null ? pts[hoveredEloIdx] : null;
+        const strokeColor = isLightKit ? '#059669' : profile.color;
+
+        return (
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+                All-Time Elo Trajectory
+              </h2>
+              <span className="text-xs font-semibold text-[#64748B]">
+                Peak {teamElo.peakElo} ({teamElo.peakSeasonName || 'All-Time'}) · {pts.length} regular-season matches
+              </span>
+            </div>
+
+            <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
+              <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#CBD5E1]">
+                  Match-by-Match Rating (Base 1500)
+                </span>
+                {hovered ? (
+                  <span className="font-bold text-[#34D399] tabular-nums">
+                    {hovered.seasonName} GW{hovered.gameweek} vs {hovered.opponentName} ({hovered.gf}-{hovered.ga} {hovered.result}) · Elo {hovered.eloAfter} ({hovered.eloDelta >= 0 ? `+${hovered.eloDelta}` : hovered.eloDelta})
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-[#94A3B8]">
+                    Hover any dot for match breakdown
+                  </span>
+                )}
+              </div>
+
+              <div className="p-4 overflow-x-auto clean-scroll">
+                <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[460px] h-auto">
+                  <defs>
+                    <linearGradient id="profileEloArea" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={strokeColor} stopOpacity="0.22" />
+                      <stop offset="100%" stopColor={strokeColor} stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
+
+                  <line
+                    x1={pL}
+                    y1={sy(1500)}
+                    x2={W - pR}
+                    y2={sy(1500)}
+                    stroke="#94A3B8"
+                    strokeDasharray="4,4"
+                    strokeWidth="1.2"
+                  />
+                  <text x={pL - 8} y={sy(1500) + 4} textAnchor="end" fontSize="11" fill="#64748B">
+                    1500
+                  </text>
+                  <text x={pL - 8} y={pT + 6} textAnchor="end" fontSize="11" fill="#64748B">
+                    {Math.round(maxV)}
+                  </text>
+                  <text x={pL - 8} y={pT + pH} textAnchor="end" fontSize="11" fill="#64748B">
+                    {Math.round(minV)}
+                  </text>
+
+                  {seasonMarkers.map((sm, idx) => (
+                    <g key={`${sm.label}-${idx}`}>
+                      {idx > 0 && (
+                        <line
+                          x1={sx(sm.idx)}
+                          y1={pT}
+                          x2={sx(sm.idx)}
+                          y2={pT + pH}
+                          stroke="#E2E8F0"
+                          strokeDasharray="2,3"
+                        />
+                      )}
+                      <text x={sx(sm.idx) + 3} y={H - 8} fontSize="10" fill="#64748B">
+                        {sm.label.replace('20', "'")}
+                      </text>
+                    </g>
+                  ))}
+
+                  <polygon points={areaPts} fill="url(#profileEloArea)" />
+                  <polyline
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeWidth="2.5"
+                    strokeLinejoin="round"
+                    points={polyPts}
+                  />
+
+                  {pts.map((pt, i) => (
+                    <circle
+                      key={`${pt.matchId}-${i}`}
+                      cx={sx(i)}
+                      cy={sy(pt.eloAfter)}
+                      r={hoveredEloIdx === i ? 6 : 3.5}
+                      fill={
+                        pt.result === 'W'
+                          ? '#059669'
+                          : pt.result === 'L'
+                            ? '#E11D48'
+                            : '#D97706'
+                      }
+                      stroke="#FFFFFF"
+                      strokeWidth="1.5"
+                      className="cursor-pointer transition-all"
+                      onMouseEnter={() => setHoveredEloIdx(i)}
+                      onMouseLeave={() => setHoveredEloIdx(null)}
+                    />
+                  ))}
+                </svg>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* Top Head-to-Head Rivalries */}
+      {clubInsights && clubInsights.topRivals.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+            Top Head-to-Head Rivalries
+          </h2>
+          <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+                <Swords className="w-3.5 h-3.5 text-[#34D399]" />
+                <span>Most Frequent Opponents</span>
+              </span>
+              <span className="text-[10px] font-bold text-[#94A3B8]">Click any club to view profile</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#F1F5F9]">
+              {clubInsights.topRivals.map((r) => (
+                <button
+                  key={r.name}
+                  type="button"
+                  disabled={!r.id}
+                  onClick={() => r.id && navigateTo(teamHash(r.id))}
+                  className={`p-3.5 text-left flex items-center justify-between gap-2.5 transition-colors border-b border-[#F1F5F9] ${
+                    r.id ? 'hover:bg-[#F8FAFC] cursor-pointer' : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
+                      style={{ backgroundColor: r.color }}
+                    />
+                    <div className="min-w-0">
+                      <span className="block text-xs font-extrabold text-[#0A1526] truncate">
+                        {r.name}
+                      </span>
+                      <span className="block text-[10px] font-semibold text-[#64748B] tabular-nums">
+                        {r.gp} {r.gp === 1 ? 'meeting' : 'meetings'} · GF {r.gf}-{r.ga} GA
+                      </span>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-md bg-[#F4F7FB] border border-[#E2E8F0] text-xs font-black tabular-nums shrink-0">
+                    <span className="text-[#059669]">{r.w}</span>-
+                    <span className="text-[#64748B]">{r.d}</span>-
+                    <span className="text-[#E11D48]">{r.l}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Redesigned Broadcast Match Ledger */}
       <section className="space-y-4">
