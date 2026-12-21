@@ -78,9 +78,9 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
     if (!canShowTrajectory) return map;
     for (const s of trajectory.series) {
       if (s.ranks.length < 2) continue;
-      const firstRank = s.ranks[0].rank;
+      const prevRank = s.ranks[s.ranks.length - 2].rank;
       const lastRank = s.ranks[s.ranks.length - 1].rank;
-      map.set(normalizeName(s.teamName), firstRank - lastRank);
+      map.set(normalizeName(s.teamName), prevRank - lastRank);
     }
     return map;
   }, [canShowTrajectory, trajectory.series]);
@@ -120,7 +120,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
         starredTeam={starredTeam}
         onToggleStarTeam={onToggleStarTeam}
         rankChangeByTeam={rankChangeByTeam}
-        firstGameweek={trajectory.gameweeks[0]}
+        previousGameweek={trajectory.gameweeks[trajectory.gameweeks.length - 2]}
         latestGameweek={trajectory.gameweeks[trajectory.gameweeks.length - 1]}
         canShowTrend={canShowTrajectory}
         onChangeViewMode={setTableViewMode}

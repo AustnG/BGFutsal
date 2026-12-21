@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minus, Star, Table2, TrendingUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Minus, Star, Table2, TrendingUp } from 'lucide-react';
 import { Division, StandingRow } from '../types/league';
 import { navigateTo, teamHash } from '../utils/router';
 import { normalizeName } from '../utils/standings';
@@ -10,7 +10,7 @@ interface StandingsTableProps {
   starredTeam: string | null;
   onToggleStarTeam: (teamName: string) => void;
   rankChangeByTeam?: Map<string, number>;
-  firstGameweek?: number;
+  previousGameweek?: number;
   latestGameweek?: number;
   canShowTrend?: boolean;
   onChangeViewMode?: (mode: 'table' | 'trajectory') => void;
@@ -22,7 +22,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
   starredTeam,
   onToggleStarTeam,
   rankChangeByTeam,
-  firstGameweek,
+  previousGameweek,
   latestGameweek,
   canShowTrend = false,
   onChangeViewMode,
@@ -89,8 +89,8 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#F4F7FB] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
                 <th
-                  className={`py-2.5 pl-3 sm:pl-4 pr-1 ${
-                    showRankChange ? 'w-14 sm:w-16' : 'w-7 sm:w-10'
+                  className={`py-2.5 pl-3 sm:pl-4 ${
+                    showRankChange ? 'pr-2.5 sm:pr-4 w-16 sm:w-20' : 'pr-1 w-7 sm:w-10'
                   }`}
                 >
                   #
@@ -142,8 +142,12 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                             : 'bg-white'
                     } hover:bg-[#F0FDF9]`}
                   >
-                    <td className="py-2.5 sm:py-3 pl-3 sm:pl-4 pr-1 font-black text-xs tabular-nums">
-                      <div className="flex items-center gap-1.5 sm:gap-2">
+                    <td
+                      className={`py-2.5 sm:py-3 pl-3 sm:pl-4 font-black text-xs tabular-nums ${
+                        showRankChange ? 'pr-2.5 sm:pr-4' : 'pr-1'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 sm:gap-3.5">
                         <span
                           className={`w-4 text-right shrink-0 ${
                             row.rank === 1
@@ -161,25 +165,32 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                           <span
                             title={
                               rankDelta > 0
-                                ? `Up ${rankDelta} from GW ${firstGameweek ?? 1} to GW ${latestGameweek ?? ''}`
+                                ? `Up ${rankDelta} ${rankDelta === 1 ? 'spot' : 'spots'} from GW ${previousGameweek ?? ''} to GW ${latestGameweek ?? ''}`
                                 : rankDelta < 0
-                                  ? `Down ${Math.abs(rankDelta)} from GW ${firstGameweek ?? 1} to GW ${latestGameweek ?? ''}`
-                                  : `No rank change since GW ${firstGameweek ?? 1}`
+                                  ? `Down ${Math.abs(rankDelta)} ${Math.abs(rankDelta) === 1 ? 'spot' : 'spots'} from GW ${previousGameweek ?? ''} to GW ${latestGameweek ?? ''}`
+                                  : `No rank change from GW ${previousGameweek ?? ''} to GW ${latestGameweek ?? ''}`
                             }
-                            className={`inline-flex items-center justify-center w-6 text-[10px] font-extrabold tabular-nums shrink-0 ${
+                            aria-label={
+                              rankDelta > 0
+                                ? `Up ${rankDelta} since previous game week`
+                                : rankDelta < 0
+                                  ? `Down ${Math.abs(rankDelta)} since previous game week`
+                                  : 'Unchanged since previous game week'
+                            }
+                            className={`inline-flex items-center justify-center w-4 shrink-0 ${
                               rankDelta > 0
                                 ? 'text-[#059669]'
                                 : rankDelta < 0
                                   ? 'text-[#E11D48]'
-                                  : 'text-[#94A3B8]'
+                                  : 'text-[#CBD5E1]'
                             }`}
                           >
                             {rankDelta > 0 ? (
-                              `+${rankDelta}`
+                              <ArrowUp className="w-3.5 h-3.5 stroke-[2.75]" />
                             ) : rankDelta < 0 ? (
-                              `${rankDelta}`
+                              <ArrowDown className="w-3.5 h-3.5 stroke-[2.75]" />
                             ) : (
-                              <Minus className="w-3 h-3" />
+                              <Minus className="w-3 h-3 stroke-[2.25]" />
                             )}
                           </span>
                         )}
