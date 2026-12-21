@@ -9,7 +9,7 @@ import {
   Maximize2,
   X,
 } from 'lucide-react';
-import { LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
+import { LEAGUE_LOGOS, LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
 import { NewsItem } from '../types/league';
 import { formatShortDate, parseIsoDateParts } from '../utils/dateTime';
 
@@ -108,11 +108,21 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
             onClick={() => onOpenStory(leadStory)}
             className="group relative bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] overflow-hidden shadow-lg cursor-pointer hover:border-[#10B981] transition-all flex flex-col justify-end min-h-[260px] sm:min-h-[340px]"
           >
-            <img
-              src={leadStory.imageUrl || LEAGUE_PHOTOS[0].src}
-              alt={leadStory.title}
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
-            />
+            {leadStory.imageUrl ? (
+              <img
+                src={leadStory.imageUrl}
+                alt={leadStory.title}
+                className="absolute inset-0 w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
+              />
+            ) : (
+              <div className="absolute inset-0 bg-gradient-to-br from-[#0A1526] via-[#102542] to-[#063326] flex items-center justify-end pr-6 sm:pr-12">
+                <img
+                  src={LEAGUE_LOGOS.whiteSquare}
+                  alt="BG Futsal"
+                  className="w-32 h-32 sm:w-48 sm:h-48 object-contain opacity-25 sm:opacity-35 group-hover:scale-105 transition-transform duration-500"
+                />
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-[#06181A] via-[#0A1526]/75 to-[#0A1526]/20" />
 
             <div className="relative z-10 p-5 sm:p-7 space-y-2.5 max-w-3xl">

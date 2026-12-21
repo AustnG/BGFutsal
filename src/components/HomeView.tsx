@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Calendar, Megaphone, X } from 'lucide-react';
-import { LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
+import { LEAGUE_LOGOS, LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
 import { LeagueDatabase, Match, NewsItem, Season } from '../types/league';
 import {
   compareMatchesChronological,
@@ -234,11 +234,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="order-1 lg:col-span-8 lg:col-start-1 lg:row-start-1 group bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md hover:border-[#059669] transition-all cursor-pointer"
             >
               <div className="relative aspect-[16/9] bg-[#0A1526] overflow-hidden">
-                <img
-                  src={leadStory.imageUrl || LEAGUE_PHOTOS[0].src}
-                  alt={leadStory.title}
-                  className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
-                />
+                {leadStory.imageUrl ? (
+                  <img
+                    src={leadStory.imageUrl}
+                    alt={leadStory.title}
+                    className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-[#0A1526] via-[#102542] to-[#063326] flex items-center justify-center pb-14 sm:pb-16">
+                    <img
+                      src={LEAGUE_LOGOS.whiteSquare}
+                      alt="BG Futsal"
+                      className="w-32 h-32 sm:w-44 sm:h-44 object-contain opacity-90 drop-shadow-xl group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#06281E]/95 via-[#0B1F3A]/65 to-[#0A1526]/15" />
                 <div className="absolute bottom-0 inset-x-0 p-5 sm:p-7 text-white space-y-2">
                   <div className="flex items-center gap-2 text-xs font-bold">
