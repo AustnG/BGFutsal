@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Calendar, Megaphone, X } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronDown, ChevronUp, Megaphone, Minus, X } from 'lucide-react';
 import { LEAGUE_LOGOS, LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
 import { LeagueDatabase, Match, NewsItem, Season } from '../types/league';
 import {
@@ -10,7 +10,12 @@ import {
 } from '../utils/dateTime';
 import { areAwardsFinalized, buildBracketModel } from '../utils/playoffs';
 import { navigateTo, PAGE_TO_HASH, teamHash } from '../utils/router';
-import { computeDivisionStandings, TeamLookupIndex } from '../utils/standings';
+import {
+  computeDivisionStandings,
+  computeRankTrajectory,
+  normalizeName,
+  TeamLookupIndex,
+} from '../utils/standings';
 import { ActivePostseasonDivision, HomePlayoffCard } from './HomePlayoffCard';
 import { ResultsRunner } from './ResultsRunner';
 
@@ -65,10 +70,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [db.divisions, currentSeason]);
 
   const divisionTables = useMemo(() => {
-    return currentDivisions.map((div) => ({
-      division: div,
-      rows: computeDivisionStandings(db, teamLookup, div),
-    }));
+    return currentDivisions.map((div) => {
+      const rows = computeDivisionStandings(db, teamLookup, div);
+      const trajectory = computeRankTrajectory(db, teamLookup, div);
+      const rankChangeByTeam = new Map<string, number>();
+      if (trajectory.gameweeks.length >= 2) {
+        for (const s of trajectory.series) {
+          if (s.ranks.length < 2) continue;
+          const prevRank = s.ranks[s.ranks.length - 2].rank;
+          const lastRank = s.ranks[s.ranks.length - 1].rank;
+          rankChangeByTeam.set(normalizeName(s.teamName), prevRank - lastRank);
+        }
+      }
+      return {
+        division: div,
+        rows,
+        rankChangeByTeam,
+        previousGameweek:
+          trajectory.gameweeks.length >= 2
+            ? trajectory.gameweeks[trajectory.gameweeks.length - 2]
+            : undefined,
+        latestGameweek:
+          trajectory.gameweeks.length >= 2
+            ? trajectory.gameweeks[trajectory.gameweeks.length - 1]
+            : undefined,
+      };
+    });
   }, [db, teamLookup, currentDivisions]);
 
   const postseasonDivisions = useMemo<ActivePostseasonDivision[]>(() => {
@@ -409,99 +436,131 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
 
               <div className="divide-y divide-[#D5DFEC]">
-                {divisionTables.map(({ division, rows }) => {
-                  const isDivA =
-                    division.tier === 1 || division.name.toLowerCase().includes('a');
-                  return (
-                    <div key={division.id}>
-                      <div
-                        className={`px-3.5 py-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-white ${
-                          isDivA ? 'div-a-gradient' : 'div-b-gradient'
-                        }`}
-                      >
-                        <span>{division.name}</span>
-                        <span className="text-white/85 tabular-nums">
-                          Top {division.playoffSpots} Playoffs
-                        </span>
-                      </div>
-
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                          <thead>
-                            <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-bold uppercase text-[#64748B]">
-                              <th className="py-1.5 pl-3 pr-1">Team</th>
-                              <th className="py-1.5 px-1 text-right">GP</th>
-                              <th className="py-1.5 px-1 text-right">W</th>
-                              <th className="py-1.5 px-1 text-right">D</th>
-                              <th className="py-1.5 px-1 text-right">L</th>
-                              <th className="py-1.5 px-1 text-right">GD</th>
-                              <th className="py-1.5 pl-1 pr-3 text-right">P</th>
-                            </tr>
-                          </thead>
-                          <tbody className="text-xs">
-                            {rows.slice(0, 8).map((row, idx) => {
-                              const isCutoff =
-                                idx + 1 === division.playoffSpots &&
-                                rows.length > division.playoffSpots;
-                              return (
-                                <tr
-                                  key={row.teamName}
-                                  className={`hover:bg-[#F8FAFC] ${
-                                    isCutoff
-                                      ? isDivA
-                                        ? 'border-b-2 border-b-[#059669]'
-                                        : 'border-b-2 border-b-[#1E40AF]'
-                                      : 'border-b border-[#F1F5F9]'
-                                  }`}
-                                >
-                                  <td className="py-1.5 pl-3 pr-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => navigateTo(teamHash(row.teamId))}
-                                      className="inline-flex items-center gap-1.5 font-semibold text-[#1E40AF] hover:text-[#059669] hover:underline cursor-pointer text-left max-w-[130px]"
-                                    >
-                                      <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums w-3.5 shrink-0">
-                                        {row.rank}
-                                      </span>
-                                      <span className="truncate">{row.teamName}</span>
-                                    </button>
-                                  </td>
-                                  <td className="py-1.5 px-1 text-right text-[#475569] tabular-nums">
-                                    {row.gp}
-                                  </td>
-                                  <td className="py-1.5 px-1 text-right text-[#0A1526] tabular-nums">
-                                    {row.wins}
-                                  </td>
-                                  <td className="py-1.5 px-1 text-right text-[#475569] tabular-nums">
-                                    {row.draws}
-                                  </td>
-                                  <td className="py-1.5 px-1 text-right text-[#475569] tabular-nums">
-                                    {row.losses}
-                                  </td>
-                                  <td className="py-1.5 px-1 text-right font-semibold text-[#334155] tabular-nums">
-                                    {row.gd > 0 ? `+${row.gd}` : row.gd}
-                                  </td>
-                                  <td className="py-1.5 pl-1 pr-3 text-right font-extrabold text-[#0A1526] tabular-nums">
-                                    {row.points}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                      {rows.length > 8 && (
-                        <button
-                          type="button"
-                          onClick={() => navigateTo(PAGE_TO_HASH.schedule)}
-                          className="w-full py-2 text-[11px] font-bold text-[#475569] hover:text-[#059669] bg-[#F8FAFC] hover:bg-[#F1F5F9] border-t border-[#F1F5F9] transition-colors cursor-pointer"
+                {divisionTables.map(
+                  ({ division, rows, rankChangeByTeam, previousGameweek, latestGameweek }) => {
+                    const isDivA =
+                      division.tier === 1 || division.name.toLowerCase().includes('a');
+                    const showRankChange = rankChangeByTeam.size > 0;
+                    return (
+                      <div key={division.id}>
+                        <div
+                          className={`px-3.5 py-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-white ${
+                            isDivA ? 'div-a-gradient' : 'div-b-gradient'
+                          }`}
                         >
-                          View all {rows.length} {division.name} teams
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+                          <span>{division.name}</span>
+                          <span className="text-white/85 tabular-nums">
+                            Top {division.playoffSpots} Playoffs
+                          </span>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse">
+                            <thead>
+                              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-bold uppercase text-[#64748B]">
+                                <th className="py-1.5 pl-3 pr-1">Team</th>
+                                <th className="py-1.5 px-1 text-right">GP</th>
+                                <th className="py-1.5 px-1 text-right">W</th>
+                                <th className="py-1.5 px-1 text-right">D</th>
+                                <th className="py-1.5 px-1 text-right">L</th>
+                                <th className="py-1.5 px-1 text-right">GD</th>
+                                <th className="py-1.5 pl-1 pr-3 text-right">P</th>
+                              </tr>
+                            </thead>
+                            <tbody className="text-xs">
+                              {rows.slice(0, 8).map((row, idx) => {
+                                const isCutoff =
+                                  idx + 1 === division.playoffSpots &&
+                                  rows.length > division.playoffSpots;
+                                const rankDelta = showRankChange
+                                  ? rankChangeByTeam.get(normalizeName(row.teamName))
+                                  : undefined;
+                                return (
+                                  <tr
+                                    key={row.teamName}
+                                    className={`hover:bg-[#F8FAFC] ${
+                                      isCutoff
+                                        ? isDivA
+                                          ? 'border-b-2 border-b-[#059669]'
+                                          : 'border-b-2 border-b-[#1E40AF]'
+                                        : 'border-b border-[#F1F5F9]'
+                                    }`}
+                                  >
+                                    <td className="py-1.5 pl-3 pr-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => navigateTo(teamHash(row.teamId))}
+                                        className="inline-flex items-center gap-1.5 font-semibold text-[#1E40AF] hover:text-[#059669] hover:underline cursor-pointer text-left max-w-[148px]"
+                                      >
+                                        <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums w-3.5 text-right shrink-0">
+                                          {row.rank}
+                                        </span>
+                                        {showRankChange && rankDelta !== undefined && (
+                                          <span
+                                            title={
+                                              rankDelta > 0
+                                                ? `Up ${rankDelta} ${rankDelta === 1 ? 'spot' : 'spots'} from GW ${previousGameweek ?? ''} to GW ${latestGameweek ?? ''}`
+                                                : rankDelta < 0
+                                                  ? `Down ${Math.abs(rankDelta)} ${Math.abs(rankDelta) === 1 ? 'spot' : 'spots'} from GW ${previousGameweek ?? ''} to GW ${latestGameweek ?? ''}`
+                                                  : `No rank change from GW ${previousGameweek ?? ''} to GW ${latestGameweek ?? ''}`
+                                            }
+                                            className={`inline-flex items-center justify-center w-3.5 shrink-0 ${
+                                              rankDelta > 0
+                                                ? 'text-[#059669]'
+                                                : rankDelta < 0
+                                                  ? 'text-[#E11D48]'
+                                                  : 'text-[#CBD5E1]'
+                                            }`}
+                                          >
+                                            {rankDelta > 0 ? (
+                                              <ChevronUp className="w-3.5 h-3.5 stroke-[2.75]" />
+                                            ) : rankDelta < 0 ? (
+                                              <ChevronDown className="w-3.5 h-3.5 stroke-[2.75]" />
+                                            ) : (
+                                              <Minus className="w-2.5 h-2.5 stroke-[2.25]" />
+                                            )}
+                                          </span>
+                                        )}
+                                        <span className="truncate">{row.teamName}</span>
+                                      </button>
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right text-[#475569] tabular-nums">
+                                      {row.gp}
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right text-[#0A1526] tabular-nums">
+                                      {row.wins}
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right text-[#475569] tabular-nums">
+                                      {row.draws}
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right text-[#475569] tabular-nums">
+                                      {row.losses}
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right font-semibold text-[#334155] tabular-nums">
+                                      {row.gd > 0 ? `+${row.gd}` : row.gd}
+                                    </td>
+                                    <td className="py-1.5 pl-1 pr-3 text-right font-extrabold text-[#0A1526] tabular-nums">
+                                      {row.points}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                        {rows.length > 8 && (
+                          <button
+                            type="button"
+                            onClick={() => navigateTo(PAGE_TO_HASH.schedule)}
+                            className="w-full py-2 text-[11px] font-bold text-[#475569] hover:text-[#059669] bg-[#F8FAFC] hover:bg-[#F1F5F9] border-t border-[#F1F5F9] transition-colors cursor-pointer"
+                          >
+                            View all {rows.length} {division.name} teams
+                          </button>
+                        )}
+                      </div>
+                    );
+                  }
+                )}
               </div>
             </section>
           </aside>
