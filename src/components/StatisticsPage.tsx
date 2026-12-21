@@ -1536,7 +1536,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
               : cardCount === 2
                 ? 'grid-cols-1 sm:grid-cols-2'
                 : cardCount === 3
-                  ? 'grid-cols-1 sm:grid-cols-3'
+                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
                   : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
 
           return (
@@ -1691,7 +1691,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                 <th className="py-2.5 pl-4 pr-2 w-10 text-center">#</th>
                 <th
                   onClick={() => handleSort('teamName')}
-                  className="py-2.5 px-2 min-w-[160px] cursor-pointer hover:text-white"
+                  className="py-2.5 px-2 min-w-[155px] cursor-pointer hover:text-white sticky left-0 z-20 bg-[#0F1E36] border-r border-[#1E3252] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.3)]"
                 >
                   Club {renderSortIcon('teamName')}
                 </th>
@@ -1809,7 +1809,11 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   <td className="py-2 pl-4 pr-2 text-center font-bold text-[#64748B] tabular-nums">
                     {rankOffset + idx + 1}
                   </td>
-                  <td className="py-2 px-2">
+                  <td
+                    className={`py-2 px-2 sticky left-0 z-10 border-r border-[#E2E8F0] shadow-[2px_0_6px_-2px_rgba(10,21,38,0.08)] ${
+                      idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'
+                    }`}
+                  >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
@@ -1979,10 +1983,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
               )}
             </div>
 
-            <div className="p-4 flex-1 flex items-center overflow-x-auto clean-scroll">
+            <div className="p-3 sm:p-4 flex-1 flex items-center">
               <svg
                 viewBox={`0 0 ${scatterGeom.W} ${scatterGeom.H}`}
-                className="w-full min-w-[420px] h-auto"
+                className="w-full h-auto"
               >
                 <rect
                   x={scatterGeom.pL}
@@ -2033,7 +2037,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   fontWeight="700"
                   fill="#475569"
                 >
-                  Goals Scored / Match (Higher Attack -&gt;)
+                  Goals Scored / Match (Higher Attack →)
                 </text>
                 <text
                   x="14"
@@ -2526,7 +2530,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
             <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
               <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">

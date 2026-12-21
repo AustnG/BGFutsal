@@ -15,8 +15,9 @@ export function teamHash(teamId: string): string {
 }
 
 export function parseHashRoute(hash: string): RouteState {
-  const clean = (hash || '#/').replace(/^#/, '').replace(/\/+$/, '') || '/';
-  const parts = clean.split('/').filter(Boolean);
+  const raw = (hash || '#/').replace(/^#/, '');
+  const pathOnly = raw.split('?')[0].replace(/\/+$/, '') || '/';
+  const parts = pathOnly.split('/').filter(Boolean);
 
   if (parts.length === 0) return { page: 'home' };
 
@@ -40,6 +41,31 @@ export function parseHashRoute(hash: string): RouteState {
   if (first === 'info' || first === 'rules' || first === 'about') return { page: 'info' };
 
   return { page: 'home' };
+}
+
+export function getHashQueryParams(hash: string = window.location.hash): URLSearchParams {
+  const raw = (hash || '').replace(/^#/, '');
+  const qIndex = raw.indexOf('?');
+  if (qIndex === -1) return new URLSearchParams();
+  return new URLSearchParams(raw.slice(qIndex + 1));
+}
+
+export function updateHashQueryParams(updates: Record<string, string | null | undefined>): void {
+  const raw = (window.location.hash || '#/').replace(/^#/, '');
+  const [pathPart, queryPart] = raw.split('?');
+  const params = new URLSearchParams(queryPart || '');
+  for (const [k, v] of Object.entries(updates)) {
+    if (v === null || v === undefined || v === '') {
+      params.delete(k);
+    } else {
+      params.set(k, v);
+    }
+  }
+  const qs = params.toString();
+  const nextHash = `#${pathPart || '/'}${qs ? `?${qs}` : ''}`;
+  if (window.location.hash !== nextHash) {
+    window.history.replaceState(null, '', nextHash);
+  }
 }
 
 export function navigateTo(hash: string): void {

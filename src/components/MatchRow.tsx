@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { CalendarPlus, ChevronDown, ChevronUp, Swords } from 'lucide-react';
 import { Division, Match } from '../types/league';
-import { formatKickoffTime } from '../utils/dateTime';
+import { buildMatchesIcs, downloadIcsFile } from '../utils/calendar';
+import { compareMatchesChronological, formatKickoffTime } from '../utils/dateTime';
+import { BASE_ELO, LeagueEloData } from '../utils/elo';
 import { navigateTo, teamHash } from '../utils/router';
-import { resolveTeamColor, resolveTeamId, TeamLookupIndex } from '../utils/standings';
+import { normalizeName, resolveTeamColor, resolveTeamId, TeamLookupIndex } from '../utils/standings';
 import { DivisionBadge } from './DivisionBadge';
 
 interface MatchRowProps {
@@ -12,6 +15,8 @@ interface MatchRowProps {
   starredTeam: string | null;
   onToggleStarTeam?: (teamName: string) => void;
   showDate?: boolean;
+  allMatches?: Match[];
+  eloData?: LeagueEloData;
 }
 
 export const MatchRow: React.FC<MatchRowProps> = ({
@@ -19,17 +24,25 @@ export const MatchRow: React.FC<MatchRowProps> = ({
   division,
   teamLookup,
   starredTeam,
-  onToggleStarTeam,
+  allMatches,
+  eloData,
 }) => {
-  const homeId = resolveTeamId(teamLookup, match.homeTeam);
-  const awayId = resolveTeamId(teamLookup, match.awayTeam);
+  const [expanded, setExpanded] = useState(false);
+
+  const homeDisplay = (match.homeTeam || '').trim() || 'TBD';
+  const awayDisplay = (match.awayTeam || '').trim() || 'TBD';
+  const isHomePlaceholder = !match.homeTeam.trim() || homeDisplay.toLowerCase() === 'tbd';
+  const isAwayPlaceholder = !match.awayTeam.trim() || awayDisplay.toLowerCase() === 'tbd';
+
+  const homeId = isHomePlaceholder ? null : resolveTeamId(teamLookup, match.homeTeam);
+  const awayId = isAwayPlaceholder ? null : resolveTeamId(teamLookup, match.awayTeam);
   const homeColor = resolveTeamColor(teamLookup, match.homeTeam, match.seasonId);
   const awayColor = resolveTeamColor(teamLookup, match.awayTeam, match.seasonId);
 
   const isHomeStarred =
-    Boolean(starredTeam) && starredTeam!.toLowerCase() === match.homeTeam.toLowerCase();
+    Boolean(starredTeam) && starredTeam!.toLowerCase() === homeDisplay.toLowerCase();
   const isAwayStarred =
-    Boolean(starredTeam) && starredTeam!.toLowerCase() === match.awayTeam.toLowerCase();
+    Boolean(starredTeam) && starredTeam!.toLowerCase() === awayDisplay.toLowerCase();
   const hasStarred = isHomeStarred || isAwayStarred;
 
   const isFinal = match.status === 'final' && match.homeScore !== null && match.awayScore !== null;
@@ -45,8 +58,67 @@ export const MatchRow: React.FC<MatchRowProps> = ({
     (match.awayScore! > match.homeScore! ||
       (match.homeScore === match.awayScore && hasPk && match.awayPk! > match.homePk!));
 
+  const canExpand = Boolean(!isHomePlaceholder && !isAwayPlaceholder && (allMatches || eloData));
+
+  const h2hPreview = useMemo(() => {
+    if (!expanded || !canExpand) return null;
+    const hKey = homeId || normalizeName(homeDisplay);
+    const aKey = awayId || normalizeName(awayDisplay);
+
+    let homeWins = 0;
+    let awayWins = 0;
+    let draws = 0;
+    let lastMeeting: Match | null = null;
+
+    if (allMatches) {
+      const priorFinals = allMatches
+        .filter((m) => {
+          if (m.id === match.id || m.status !== 'final' || m.homeScore === null || m.awayScore === null) {
+            return false;
+          }
+          const mh = resolveTeamId(teamLookup, m.homeTeam) || normalizeName(m.homeTeam);
+          const ma = resolveTeamId(teamLookup, m.awayTeam) || normalizeName(m.awayTeam);
+          return (mh === hKey && ma === aKey) || (mh === aKey && ma === hKey);
+        })
+        .sort(compareMatchesChronological);
+
+      for (const m of priorFinals) {
+        const mh = resolveTeamId(teamLookup, m.homeTeam) || normalizeName(m.homeTeam);
+        const hScore = mh === hKey ? m.homeScore! : m.awayScore!;
+        const aScore = mh === hKey ? m.awayScore! : m.homeScore!;
+        if (hScore > aScore) homeWins += 1;
+        else if (aScore > hScore) awayWins += 1;
+        else draws += 1;
+        lastMeeting = m;
+      }
+    }
+
+    const homeElo = eloData?.byTeamKey.get(hKey)?.currentElo ?? BASE_ELO;
+    const awayElo = eloData?.byTeamKey.get(aKey)?.currentElo ?? BASE_ELO;
+    const homeWinProb = Math.round((1 / (1 + Math.pow(10, (awayElo - homeElo) / 400))) * 100);
+
+    return {
+      meetings: homeWins + awayWins + draws,
+      homeWins,
+      draws,
+      awayWins,
+      lastMeeting,
+      homeElo,
+      awayElo,
+      homeWinProb,
+      awayWinProb: 100 - homeWinProb,
+    };
+  }, [expanded, canExpand, homeId, awayId, homeDisplay, awayDisplay, allMatches, match.id, teamLookup, eloData]);
+
   const openTeam = (teamId: string | null) => {
     if (teamId) navigateTo(teamHash(teamId));
+  };
+
+  const handleDownloadMatchIcs = () => {
+    const map = division ? new Map([[division.id, division]]) : undefined;
+    const ics = buildMatchesIcs([match], `BG Futsal: ${homeDisplay} vs ${awayDisplay}`, map);
+    if (!ics) return;
+    downloadIcsFile(`bgfutsal-${match.id}.ics`, ics);
   };
 
   const renderTeamLabel = (
@@ -54,6 +126,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
     teamId: string | null,
     color: string,
     isWinner: boolean,
+    isPlaceholder: boolean,
     align: 'left' | 'right'
   ) => {
     const content = (
@@ -62,17 +135,21 @@ export const MatchRow: React.FC<MatchRowProps> = ({
           align === 'right' ? 'flex-row-reverse sm:flex-row-reverse' : ''
         }`}
       >
-        <span
-          className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10"
-          style={{ backgroundColor: color }}
-        />
+        {!isPlaceholder && (
+          <span
+            className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10"
+            style={{ backgroundColor: color }}
+          />
+        )}
         <span
           className={`truncate text-sm ${
-            isWinner
-              ? 'font-bold text-[#0A1526]'
-              : isFinal
-                ? 'font-medium text-[#475569]'
-                : 'font-semibold text-[#0A1526]'
+            isPlaceholder
+              ? 'italic font-medium text-[#94A3B8]'
+              : isWinner
+                ? 'font-bold text-[#0A1526]'
+                : isFinal
+                  ? 'font-medium text-[#475569]'
+                  : 'font-semibold text-[#0A1526]'
           } ${teamId ? 'group-hover/team:text-[#059669] transition-colors' : ''}`}
         >
           {name}
@@ -80,7 +157,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
       </span>
     );
 
-    if (!teamId) {
+    if (!teamId || isPlaceholder) {
       return <div className="min-w-0">{content}</div>;
     }
 
@@ -110,11 +187,11 @@ export const MatchRow: React.FC<MatchRowProps> = ({
           ? 'bg-[#FEF3C7]/45 border-l-[#D97706]'
           : isDivA
             ? 'bg-white hover:bg-[#F0FDF9] border-l-[#059669]'
-            : 'bg-white hover:bg-[#EFF6FF]/60 border-l-[#1E40AF]'
+            : 'bg-white hover:bg-[#EFF6FF]/60 border-l-[#2563EB]'
       }`}
     >
       {/* Desktop single-row broadcast layout */}
-      <div className="hidden sm:grid sm:grid-cols-[92px_68px_1fr_104px_1fr] items-center gap-3">
+      <div className="hidden sm:grid sm:grid-cols-[92px_68px_1fr_104px_1fr_28px] items-center gap-3">
         {/* Time / Status */}
         <div className="flex flex-col">
           <span className="text-xs font-semibold text-[#0A1526] tabular-nums">
@@ -140,7 +217,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
 
         {/* Home Team (right aligned) */}
         <div className="flex justify-end min-w-0">
-          {renderTeamLabel(match.homeTeam, homeId, homeColor, homeWon, 'right')}
+          {renderTeamLabel(homeDisplay, homeId, homeColor, homeWon, isHomePlaceholder, 'right')}
         </div>
 
         {/* Score / Kickoff Box */}
@@ -169,7 +246,23 @@ export const MatchRow: React.FC<MatchRowProps> = ({
 
         {/* Away Team (left aligned) */}
         <div className="flex justify-start min-w-0">
-          {renderTeamLabel(match.awayTeam, awayId, awayColor, awayWon, 'left')}
+          {renderTeamLabel(awayDisplay, awayId, awayColor, awayWon, isAwayPlaceholder, 'left')}
+        </div>
+
+        {/* Matchup Preview Toggle */}
+        <div className="flex justify-end">
+          {canExpand && (
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              aria-label={expanded ? 'Hide matchup preview' : 'Show matchup preview'}
+              title="Head-to-head & Elo preview"
+              className="p-1 rounded-lg text-[#94A3B8] hover:text-[#0A1526] hover:bg-[#E2E8F0]/60 transition-colors cursor-pointer"
+            >
+              {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+          )}
         </div>
       </div>
 
@@ -187,22 +280,35 @@ export const MatchRow: React.FC<MatchRowProps> = ({
               <span className="text-[11px] font-semibold text-[#D97706]">{roundTag}</span>
             )}
           </div>
-          <span className="text-[11px] font-semibold text-[#64748B]">
-            {isFinal
-              ? match.forfeit !== 'none'
-                ? 'Final (FF)'
-                : hasPk
-                  ? `Final (PK ${match.homePk}-${match.awayPk})`
-                  : 'Final'
-              : isCancelled
-                ? 'Cancelled'
-                : 'Scheduled'}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-[#64748B]">
+              {isFinal
+                ? match.forfeit !== 'none'
+                  ? 'Final (FF)'
+                  : hasPk
+                    ? `Final (PK ${match.homePk}-${match.awayPk})`
+                    : 'Final'
+                : isCancelled
+                  ? 'Cancelled'
+                  : 'Scheduled'}
+            </span>
+            {canExpand && (
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                aria-expanded={expanded}
+                aria-label={expanded ? 'Hide matchup preview' : 'Show matchup preview'}
+                className="p-1 rounded text-[#64748B] hover:text-[#0A1526] cursor-pointer"
+              >
+                {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-3">
-            {renderTeamLabel(match.homeTeam, homeId, homeColor, homeWon, 'left')}
+            {renderTeamLabel(homeDisplay, homeId, homeColor, homeWon, isHomePlaceholder, 'left')}
             <span
               className={`text-base tabular-nums ${
                 homeWon ? 'font-black text-[#0A1526]' : 'font-bold text-[#64748B]'
@@ -212,7 +318,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
             </span>
           </div>
           <div className="flex items-center justify-between gap-3">
-            {renderTeamLabel(match.awayTeam, awayId, awayColor, awayWon, 'left')}
+            {renderTeamLabel(awayDisplay, awayId, awayColor, awayWon, isAwayPlaceholder, 'left')}
             <span
               className={`text-base tabular-nums ${
                 awayWon ? 'font-black text-[#0A1526]' : 'font-bold text-[#64748B]'
@@ -223,6 +329,53 @@ export const MatchRow: React.FC<MatchRowProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Expandable Head-to-Head & Elo Preview Drawer */}
+      {expanded && h2hPreview && (
+        <div className="mt-3 pt-2.5 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5 font-extrabold text-[#0A1526]">
+              <Swords className="w-3.5 h-3.5 text-[#059669]" />
+              <span>
+                H2H:{' '}
+                {h2hPreview.meetings > 0 ? (
+                  <span className="tabular-nums">
+                    {homeDisplay} {h2hPreview.homeWins}-{h2hPreview.draws}-{h2hPreview.awayWins}{' '}
+                    {awayDisplay}
+                  </span>
+                ) : (
+                  <span className="font-semibold text-[#64748B]">First recorded meeting</span>
+                )}
+              </span>
+            </span>
+
+            {h2hPreview.lastMeeting && (
+              <span className="text-[11px] font-semibold text-[#64748B] tabular-nums">
+                Last: {h2hPreview.lastMeeting.homeTeam} {h2hPreview.lastMeeting.homeScore}-
+                {h2hPreview.lastMeeting.awayScore} {h2hPreview.lastMeeting.awayTeam}
+              </span>
+            )}
+
+            {eloData && (
+              <span className="text-[11px] font-bold text-[#334155] tabular-nums">
+                Elo Edge: {homeDisplay} {h2hPreview.homeWinProb}% ({h2hPreview.homeElo}) vs{' '}
+                {awayDisplay} {h2hPreview.awayWinProb}% ({h2hPreview.awayElo})
+              </span>
+            )}
+          </div>
+
+          {!isFinal && match.date && (
+            <button
+              type="button"
+              onClick={handleDownloadMatchIcs}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F4F7FB] hover:bg-[#ECFDF5] border border-[#D5DFEC] hover:border-[#059669] text-[11px] font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer shrink-0"
+            >
+              <CalendarPlus className="w-3.5 h-3.5" />
+              <span>Add to Calendar</span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

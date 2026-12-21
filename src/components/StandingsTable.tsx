@@ -1,5 +1,15 @@
-import React from 'react';
-import { ChevronDown, ChevronUp, Minus, Star, Table2, TrendingUp } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronUp,
+  Minus,
+  RotateCcw,
+  Star,
+  Table2,
+  TrendingUp,
+} from 'lucide-react';
 import { Division, StandingRow } from '../types/league';
 import { navigateTo, teamHash } from '../utils/router';
 import { normalizeName } from '../utils/standings';
@@ -16,6 +26,8 @@ interface StandingsTableProps {
   onChangeViewMode?: (mode: 'table' | 'trajectory') => void;
 }
 
+type StandingSortKey = 'rank' | 'gp' | 'wins' | 'draws' | 'losses' | 'gf' | 'ga' | 'gd' | 'points';
+
 export const StandingsTable: React.FC<StandingsTableProps> = ({
   division,
   rows,
@@ -27,10 +39,46 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
   canShowTrend = false,
   onChangeViewMode,
 }) => {
+  const [sortKey, setSortKey] = useState<StandingSortKey>('rank');
+  const [sortAsc, setSortAsc] = useState<boolean>(true);
+
   const isDivA = division.tier === 1 || division.name.toLowerCase().includes('a');
   const playoffSpots = division.playoffSpots || 8;
   const adjustments = rows.filter((r) => r.pointsAdjustment !== 0 || r.status === 'withdrawn');
   const showRankChange = Boolean(rankChangeByTeam && rankChangeByTeam.size > 0);
+  const isCustomSorted = sortKey !== 'rank' || !sortAsc;
+
+  const handleSort = (key: StandingSortKey) => {
+    if (sortKey === key) {
+      setSortAsc((a) => !a);
+    } else {
+      setSortKey(key);
+      setSortAsc(key === 'rank' || key === 'ga' || key === 'losses');
+    }
+  };
+
+  const resetSort = () => {
+    setSortKey('rank');
+    setSortAsc(true);
+  };
+
+  const sortedRows = useMemo(() => {
+    if (!isCustomSorted) return rows;
+    return [...rows].sort((a, b) => {
+      const diff = a[sortKey] - b[sortKey];
+      if (diff !== 0) return sortAsc ? diff : -diff;
+      return a.rank - b.rank;
+    });
+  }, [rows, isCustomSorted, sortKey, sortAsc]);
+
+  const renderSortIndicator = (key: StandingSortKey) => {
+    if (sortKey !== key || !isCustomSorted) return null;
+    return sortAsc ? (
+      <ArrowUp className="w-2.5 h-2.5 inline-block ml-0.5 text-[#059669]" />
+    ) : (
+      <ArrowDown className="w-2.5 h-2.5 inline-block ml-0.5 text-[#059669]" />
+    );
+  };
 
   return (
     <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
@@ -87,34 +135,77 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
         <div className="overflow-x-auto clean-scroll">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#F4F7FB] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
+              <tr className="border-b border-[#E2E8F0] bg-[#F4F7FB] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] select-none">
                 <th
-                  className={`py-2.5 pl-3 sm:pl-4 ${
+                  onClick={resetSort}
+                  title="Official standings rank"
+                  className={`py-2.5 pl-3 sm:pl-4 cursor-pointer hover:text-[#0A1526] ${
                     showRankChange ? 'pr-2.5 sm:pr-4 w-16 sm:w-20' : 'pr-1 w-7 sm:w-10'
                   }`}
                 >
                   #
                 </th>
                 <th className="py-2.5 px-1.5 sm:px-2">Team</th>
-                <th className="py-2.5 px-1 sm:px-2 text-right w-8 sm:w-11">GP</th>
-                <th className="py-2.5 px-1 sm:px-2 text-right w-7 sm:w-11">W</th>
-                <th className="py-2.5 px-1 sm:px-2 text-right w-7 sm:w-11">D</th>
-                <th className="py-2.5 px-1 sm:px-2 text-right w-7 sm:w-11">L</th>
-                <th className="py-2.5 px-2 text-right w-12 hidden sm:table-cell">GF</th>
-                <th className="py-2.5 px-2 text-right w-12 hidden sm:table-cell">GA</th>
-                <th className="py-2.5 px-1 sm:px-2 text-right w-9 sm:w-14">GD</th>
-                <th className="py-2.5 pl-1 pr-3 sm:px-3 text-right w-10 sm:w-14">PTS</th>
-                <th className="py-2.5 pl-2 pr-4 text-right w-28 hidden md:table-cell">
+                <th
+                  onClick={() => handleSort('gp')}
+                  className="py-2.5 px-1 sm:px-2 text-right w-8 sm:w-11 cursor-pointer hover:text-[#0A1526] whitespace-nowrap"
+                >
+                  GP{renderSortIndicator('gp')}
+                </th>
+                <th
+                  onClick={() => handleSort('wins')}
+                  className="py-2.5 px-1 sm:px-2 text-right w-7 sm:w-11 cursor-pointer hover:text-[#0A1526] whitespace-nowrap"
+                >
+                  W{renderSortIndicator('wins')}
+                </th>
+                <th
+                  onClick={() => handleSort('draws')}
+                  className="py-2.5 px-1 sm:px-2 text-right w-7 sm:w-11 cursor-pointer hover:text-[#0A1526] whitespace-nowrap"
+                >
+                  D{renderSortIndicator('draws')}
+                </th>
+                <th
+                  onClick={() => handleSort('losses')}
+                  className="py-2.5 px-1 sm:px-2 text-right w-7 sm:w-11 cursor-pointer hover:text-[#0A1526] whitespace-nowrap"
+                >
+                  L{renderSortIndicator('losses')}
+                </th>
+                <th
+                  onClick={() => handleSort('gf')}
+                  className="py-2.5 px-2 text-right w-12 hidden sm:table-cell cursor-pointer hover:text-[#0A1526] whitespace-nowrap"
+                >
+                  GF{renderSortIndicator('gf')}
+                </th>
+                <th
+                  onClick={() => handleSort('ga')}
+                  className="py-2.5 px-2 text-right w-12 hidden sm:table-cell cursor-pointer hover:text-[#0A1526] whitespace-nowrap"
+                >
+                  GA{renderSortIndicator('ga')}
+                </th>
+                <th
+                  onClick={() => handleSort('gd')}
+                  className="py-2.5 px-1 sm:px-2 text-right w-9 sm:w-14 cursor-pointer hover:text-[#0A1526] whitespace-nowrap"
+                >
+                  GD{renderSortIndicator('gd')}
+                </th>
+                <th
+                  onClick={() => handleSort('points')}
+                  className="py-2.5 pl-1 pr-3 sm:px-3 text-right w-10 sm:w-14 cursor-pointer hover:text-[#0A1526] whitespace-nowrap"
+                >
+                  PTS{renderSortIndicator('points')}
+                </th>
+                <th className="py-2.5 pl-2 pr-4 sm:pr-5 text-right w-28 hidden md:table-cell">
                   Last 3
                 </th>
               </tr>
             </thead>
             <tbody className="text-xs sm:text-sm">
-              {rows.map((row, idx) => {
+              {sortedRows.map((row, idx) => {
                 const isStarred =
                   Boolean(starredTeam) &&
                   starredTeam!.toLowerCase() === row.teamName.toLowerCase();
-                const isCutoffRow = idx + 1 === playoffSpots && idx + 1 < rows.length;
+                const isCutoffRow =
+                  !isCustomSorted && idx + 1 === playoffSpots && idx + 1 < rows.length;
                 const isWithdrawn = row.status === 'withdrawn';
                 const recentThree = row.form.slice(-3);
                 const rankDelta = showRankChange
@@ -128,7 +219,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                       isCutoffRow
                         ? isDivA
                           ? 'border-b-2 border-b-[#059669]'
-                          : 'border-b-2 border-b-[#1E40AF]'
+                          : 'border-b-2 border-b-[#2563EB]'
                         : 'border-b border-[#F1F5F9]'
                     } ${
                       isStarred
@@ -318,13 +409,30 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
         </div>
       )}
 
-      <div className="px-3.5 sm:px-5 py-2.5 bg-[#F4F7FB] border-t border-[#E2E8F0] flex items-center gap-2 text-xs font-semibold text-[#475569]">
-        <span
-          className={`w-4 h-0.5 rounded-full inline-block ${
-            isDivA ? 'bg-[#059669]' : 'bg-[#1E40AF]'
-          }`}
-        />
-        <span>Top {playoffSpots} teams qualify for Playoffs</span>
+      <div className="px-3.5 sm:px-5 py-2.5 bg-[#F4F7FB] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#475569]">
+        <div className="flex items-center gap-2">
+          <span
+            className={`w-4 h-0.5 rounded-full inline-block ${
+              isDivA ? 'bg-[#059669]' : 'bg-[#2563EB]'
+            }`}
+          />
+          <span>
+            {rows.length > 0 && rows.length <= playoffSpots
+              ? `All ${rows.length} teams qualify for Playoffs`
+              : `Top ${playoffSpots} teams qualify for Playoffs`}
+          </span>
+        </div>
+
+        {isCustomSorted && (
+          <button
+            type="button"
+            onClick={resetSort}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#CBD5E1] hover:border-[#059669] text-[11px] font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+            <span>Reset Rank Order</span>
+          </button>
+        )}
       </div>
 
       {adjustments.length > 0 && (

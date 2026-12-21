@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Camera,
@@ -9,7 +9,7 @@ import {
   Maximize2,
   X,
 } from 'lucide-react';
-import { LEAGUE_LOGOS, LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
+import { LEAGUE_LOGOS, LEAGUE_PHOTOS } from '../data/mediaAssets';
 import { NewsItem } from '../types/league';
 import { formatShortDate, parseIsoDateParts } from '../utils/dateTime';
 
@@ -27,7 +27,7 @@ function getCategoryAccent(category: string): { bar: string; badge: string } {
     return { bar: 'border-l-[#059669]', badge: 'bg-[#D1FAE5] text-[#065F46]' };
   }
   if (c.includes('reg')) {
-    return { bar: 'border-l-[#1E40AF]', badge: 'bg-[#DBEAFE] text-[#1E3A8A]' };
+    return { bar: 'border-l-[#2563EB]', badge: 'bg-[#DBEAFE] text-[#1E3A8A]' };
   }
   return { bar: 'border-l-[#D97706]', badge: 'bg-[#FEF3C7] text-[#92400E]' };
 }
@@ -36,7 +36,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [page, setPage] = useState<number>(1);
   const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0);
-  const [lightboxPhoto, setLightboxPhoto] = useState<MediaPhoto | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const sortedNews = useMemo(
     () => [...news].reverse().sort((a, b) => (b.date || '').localeCompare(a.date || '')),
@@ -53,14 +53,32 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
   );
 
   const activePhoto = LEAGUE_PHOTOS[activePhotoIndex % LEAGUE_PHOTOS.length] || LEAGUE_PHOTOS[0];
+  const lightboxPhoto =
+    lightboxIndex !== null ? LEAGUE_PHOTOS[lightboxIndex % LEAGUE_PHOTOS.length] || null : null;
 
   const stepPhoto = (delta: number) => {
     setActivePhotoIndex((prev) => (prev + delta + LEAGUE_PHOTOS.length) % LEAGUE_PHOTOS.length);
   };
 
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxIndex(null);
+      else if (e.key === 'ArrowRight') {
+        setLightboxIndex((i) => (i === null ? null : (i + 1) % LEAGUE_PHOTOS.length));
+      } else if (e.key === 'ArrowLeft') {
+        setLightboxIndex((i) =>
+          i === null ? null : (i - 1 + LEAGUE_PHOTOS.length) % LEAGUE_PHOTOS.length
+        );
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxIndex]);
+
   return (
     <div className="space-y-8">
-      {/* 1. CLEAN DARK HEADER BAR (List/Grid toggle only, no category clutter) */}
+      {/* 1. CLEAN DARK HEADER BAR */}
       <section className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] border-b-4 border-b-[#10B981] p-4 sm:p-5 shadow-md flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
@@ -71,7 +89,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
           </p>
         </div>
 
-        <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10 shrink-0">
+        <div className="hidden md:inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10 shrink-0">
           <button
             type="button"
             onClick={() => setViewMode('list')}
@@ -101,12 +119,16 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
         </div>
       </section>
 
-      {/* 2. UNIFIED NEWS FLOW: Featured Lead Story -> All Stories directly below (no photo interruption on mobile) */}
+      {/* 2. UNIFIED NEWS FLOW: Featured Lead Story -> All Stories directly below */}
       <section className="space-y-5">
         {leadStory && (
           <article
             onClick={() => onOpenStory(leadStory)}
-            className="group relative bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] overflow-hidden shadow-lg cursor-pointer hover:border-[#10B981] transition-all flex flex-col justify-end min-h-[260px] sm:min-h-[340px]"
+            className={`group relative bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] overflow-hidden shadow-lg cursor-pointer hover:border-[#10B981] transition-all flex flex-col justify-end ${
+              leadStory.imageUrl
+                ? 'min-h-[260px] sm:min-h-[340px]'
+                : 'min-h-[220px] sm:min-h-[270px]'
+            }`}
           >
             {leadStory.imageUrl ? (
               <img
@@ -119,7 +141,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                 <img
                   src={LEAGUE_LOGOS.whiteSquare}
                   alt="BG Futsal"
-                  className="w-32 h-32 sm:w-48 sm:h-48 object-contain opacity-25 sm:opacity-35 group-hover:scale-105 transition-transform duration-500"
+                  className="w-28 h-28 sm:w-44 sm:h-44 object-contain opacity-20 sm:opacity-30 group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
             )}
@@ -230,7 +252,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                 })}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
                 {pageStories.map((item) => {
                   const accent = getCategoryAccent(item.category);
                   return (
@@ -238,7 +260,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                       key={item.id}
                       type="button"
                       onClick={() => onOpenStory(item)}
-                      className={`group text-left bg-white border border-[#D5DFEC] border-t-4 ${accent.bar.replace('border-l-', 'border-t-')} rounded-2xl overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between cursor-pointer`}
+                      className={`group h-full text-left bg-white border border-[#D5DFEC] border-t-4 ${accent.bar.replace('border-l-', 'border-t-')} rounded-2xl overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between cursor-pointer`}
                     >
                       <div>
                         {item.imageUrl && (
@@ -355,23 +377,23 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => stepPhoto(-1)}
               aria-label="Previous photo"
-              className="p-1.5 rounded-lg bg-[#0A1526] hover:bg-[#059669] text-white transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg bg-[#0A1526] hover:bg-[#059669] text-white transition-colors cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs font-extrabold text-[#475569] tabular-nums px-1.5">
+            <span className="text-xs font-extrabold text-[#475569] tabular-nums px-1.5 whitespace-nowrap shrink-0">
               {(activePhotoIndex % LEAGUE_PHOTOS.length) + 1} / {LEAGUE_PHOTOS.length}
             </span>
             <button
               type="button"
               onClick={() => stepPhoto(1)}
               aria-label="Next photo"
-              className="p-1.5 rounded-lg bg-[#0A1526] hover:bg-[#059669] text-white transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg bg-[#0A1526] hover:bg-[#059669] text-white transition-colors cursor-pointer shrink-0"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -381,7 +403,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
         <div className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] overflow-hidden shadow-lg grid grid-cols-1 lg:grid-cols-12">
           {/* Active Large Frame */}
           <div
-            onClick={() => setLightboxPhoto(activePhoto)}
+            onClick={() => setLightboxIndex(activePhotoIndex % LEAGUE_PHOTOS.length)}
             className="lg:col-span-8 relative aspect-[16/10] lg:aspect-auto lg:min-h-[340px] bg-[#060D1A] overflow-hidden cursor-pointer group"
           >
             <img
@@ -394,7 +416,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setLightboxPhoto(activePhoto);
+                setLightboxIndex(activePhotoIndex % LEAGUE_PHOTOS.length);
               }}
               aria-label="Expand full screen"
               className="absolute top-3 right-3 p-2 rounded-lg bg-black/55 hover:bg-[#059669] text-white transition-colors cursor-pointer"
@@ -443,28 +465,60 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
       </section>
 
       {/* Lightbox Modal */}
-      {lightboxPhoto && (
+      {lightboxPhoto && lightboxIndex !== null && (
         <div
           className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setLightboxPhoto(null)}
+          onClick={() => setLightboxIndex(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxPhoto.title}
         >
           <div
             className="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E2E8F0]">
-              <div>
-                <h3 className="text-sm font-extrabold text-[#0A1526]">{lightboxPhoto.title}</h3>
-                <p className="text-xs text-[#64748B]">{lightboxPhoto.location}</p>
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E2E8F0] gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold text-[#0A1526] truncate">{lightboxPhoto.title}</h3>
+                <p className="text-xs text-[#64748B] truncate">{lightboxPhoto.location}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setLightboxPhoto(null)}
-                aria-label="Close photo"
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F1F5F9] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex((i) =>
+                      i === null ? null : (i - 1 + LEAGUE_PHOTOS.length) % LEAGUE_PHOTOS.length
+                    )
+                  }
+                  aria-label="Previous photo"
+                  className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-bold text-[#64748B] tabular-nums whitespace-nowrap">
+                  {(lightboxIndex % LEAGUE_PHOTOS.length) + 1} / {LEAGUE_PHOTOS.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex((i) =>
+                      i === null ? null : (i + 1) % LEAGUE_PHOTOS.length
+                    )
+                  }
+                  aria-label="Next photo"
+                  className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(null)}
+                  aria-label="Close photo"
+                  className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F1F5F9] cursor-pointer ml-1"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
             <div className="bg-[#0A1526] max-h-[72vh] flex items-center justify-center">
               <img

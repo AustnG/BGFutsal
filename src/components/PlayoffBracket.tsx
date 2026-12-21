@@ -115,9 +115,11 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
   const m = slot.match;
   const { isFinal, hasPk, homeWon, awayWon } = getMatchOutcome(m);
 
+  const homeDisplay = (m.homeTeam || '').trim() || 'TBD';
+  const awayDisplay = (m.awayTeam || '').trim() || 'TBD';
   const sides = [
     {
-      name: m.homeTeam,
+      name: homeDisplay,
       id: resolveTeamId(teamLookup, m.homeTeam),
       seed: seedByTeam.get(normalizeName(m.homeTeam)) ?? null,
       score: m.homeScore,
@@ -125,10 +127,10 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
       won: homeWon,
       lost: awayWon,
       color: resolveTeamColor(teamLookup, m.homeTeam, m.seasonId),
-      placeholder: isPlaceholderName(m.homeTeam),
+      placeholder: isPlaceholderName(homeDisplay),
     },
     {
-      name: m.awayTeam,
+      name: awayDisplay,
       id: resolveTeamId(teamLookup, m.awayTeam),
       seed: seedByTeam.get(normalizeName(m.awayTeam)) ?? null,
       score: m.awayScore,
@@ -136,7 +138,7 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
       won: awayWon,
       lost: homeWon,
       color: resolveTeamColor(teamLookup, m.awayTeam, m.seasonId),
-      placeholder: isPlaceholderName(m.awayTeam),
+      placeholder: isPlaceholderName(awayDisplay),
     },
   ];
 
@@ -266,9 +268,11 @@ const MobileMatchCard: React.FC<MobileMatchCardProps> = ({
       ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
       : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]';
 
+  const homeDisplay = (match.homeTeam || '').trim() || 'TBD';
+  const awayDisplay = (match.awayTeam || '').trim() || 'TBD';
   const sides = [
     {
-      name: match.homeTeam,
+      name: homeDisplay,
       id: resolveTeamId(teamLookup, match.homeTeam),
       seed: seedByTeam.get(normalizeName(match.homeTeam)) ?? null,
       score: match.homeScore,
@@ -276,10 +280,10 @@ const MobileMatchCard: React.FC<MobileMatchCardProps> = ({
       won: homeWon,
       lost: awayWon,
       color: resolveTeamColor(teamLookup, match.homeTeam, match.seasonId),
-      placeholder: isPlaceholderName(match.homeTeam),
+      placeholder: isPlaceholderName(homeDisplay),
     },
     {
-      name: match.awayTeam,
+      name: awayDisplay,
       id: resolveTeamId(teamLookup, match.awayTeam),
       seed: seedByTeam.get(normalizeName(match.awayTeam)) ?? null,
       score: match.awayScore,
@@ -287,7 +291,7 @@ const MobileMatchCard: React.FC<MobileMatchCardProps> = ({
       won: awayWon,
       lost: homeWon,
       color: resolveTeamColor(teamLookup, match.awayTeam, match.seasonId),
-      placeholder: isPlaceholderName(match.awayTeam),
+      placeholder: isPlaceholderName(awayDisplay),
     },
   ];
 
@@ -462,7 +466,7 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
       </div>
 
       {/* DESKTOP VIEW: True Horizontal Tournament Tree with Connector Lines */}
-      <div className="hidden md:block p-5 lg:p-6 bg-[#F8FAFC] overflow-x-auto">
+      <div className="hidden lg:block p-5 lg:p-6 bg-[#F8FAFC] overflow-x-auto">
         {bracket.hasStandardTree ? (
           <div className="min-w-[680px]">
             {/* Round Column Headers */}
@@ -638,8 +642,8 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
         )}
       </div>
 
-      {/* MOBILE VIEW: Stacked Day-Grouped List (Newest Date First, Earliest Kickoff First) */}
-      <div className="md:hidden p-4 bg-[#F8FAFC] space-y-4">
+      {/* MOBILE & TABLET VIEW: Stacked Day-Grouped List (Newest Date First, Earliest Kickoff First) */}
+      <div className="lg:hidden p-4 bg-[#F8FAFC] space-y-4">
         {availableMobileRounds.length > 1 && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             <button

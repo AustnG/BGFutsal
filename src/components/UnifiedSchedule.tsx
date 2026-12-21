@@ -1,22 +1,28 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, Search, Star, X } from 'lucide-react';
+import { Calendar, CalendarPlus, Search, Star, X } from 'lucide-react';
 import { Division, Match } from '../types/league';
+import { buildMatchesIcs, downloadIcsFile } from '../utils/calendar';
 import {
   compareMatchesChronological,
   formatMatchDayHeader,
   pickDefaultGameweek,
 } from '../utils/dateTime';
+import { LeagueEloData } from '../utils/elo';
 import { TeamLookupIndex } from '../utils/standings';
 import { MatchRow } from './MatchRow';
 
 interface UnifiedScheduleProps {
   seasonId: string;
+  seasonName?: string;
   matches: Match[];
   divisions: Division[];
   teamLookup: TeamLookupIndex;
   starredTeam: string | null;
   onToggleStarTeam: (teamName: string) => void;
   compactHeader?: boolean;
+  eloData?: LeagueEloData;
+  initialWeek?: number | 'playoffs' | 'all' | null;
+  onWeekChange?: (week: number | 'playoffs' | 'all') => void;
 }
 
 interface DayGroup {
@@ -33,12 +39,16 @@ interface WeekSection {
 
 export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
   seasonId,
+  seasonName,
   matches,
   divisions,
   teamLookup,
   starredTeam,
   onToggleStarTeam,
   compactHeader = false,
+  eloData,
+  initialWeek,
+  onWeekChange,
 }) => {
   const seasonMatches = useMemo(
     () => matches.filter((m) => m.seasonId === seasonId),
@@ -46,13 +56,22 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
   );
 
   const defaultWeek = useMemo(() => pickDefaultGameweek(seasonMatches), [seasonMatches]);
-  const [selectedWeek, setSelectedWeek] = useState<number | 'playoffs' | 'all'>(defaultWeek);
+  const [selectedWeek, setSelectedWeek] = useState<number | 'playoffs' | 'all'>(
+    initialWeek ?? defaultWeek
+  );
   const [divisionFilter, setDivisionFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [onlyStarred, setOnlyStarred] = useState<boolean>(false);
 
+  const updateWeek = (next: number | 'playoffs' | 'all') => {
+    setSelectedWeek(next);
+    onWeekChange?.(next);
+  };
+
   useEffect(() => {
-    setSelectedWeek(defaultWeek);
+    const next = defaultWeek;
+    setSelectedWeek(next);
+    onWeekChange?.(next);
     setDivisionFilter('all');
   }, [seasonId, defaultWeek]);
 
@@ -120,6 +139,19 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
     });
   }, [seasonMatches, selectedWeek, divisionFilter, onlyStarred, starredTeam, searchQuery]);
 
+  const exportableMatches = useMemo(
+    () => filteredMatches.filter((m) => Boolean(m.date)),
+    [filteredMatches]
+  );
+
+  const handleExportCalendar = () => {
+    const title = `BG Futsal ${seasonName || ''} Schedule`.trim();
+    const ics = buildMatchesIcs(exportableMatches, title, divisionMap);
+    if (!ics) return;
+    const slug = (seasonName || seasonId).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    downloadIcsFile(`bgfutsal-${slug}-schedule.ics`, ics);
+  };
+
   // Group into Game Week sections (newest week first) with chronological kickoffs inside each week
   const weekSections = useMemo<WeekSection[]>(() => {
     const groupDaysChronologically = (list: Match[]): DayGroup[] => {
@@ -179,53 +211,59 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
     <div className="space-y-4">
       {/* Sleek Broadcast Schedule Control Bar */}
       <div className="bg-[#0F1E36] text-white rounded-2xl border border-[#263E66] p-3.5 sm:p-4 shadow-md space-y-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto dark-scroll pb-1">
-          {hasPlayoffs && (
-            <button
-              type="button"
-              onClick={() => setSelectedWeek('playoffs')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
-                selectedWeek === 'playoffs'
-                  ? 'bg-[#D97706] text-white'
-                  : 'bg-[#162947] border border-white/10 text-[#FDE68A] hover:bg-[#1E3A63]'
-              }`}
-            >
-              Playoffs
-            </button>
-          )}
-
-          {regularWeeksDesc.map((gw) => {
-            const active = selectedWeek === gw;
-            return (
+        <div className="relative">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-6">
+            {hasPlayoffs && (
               <button
-                key={gw}
                 type="button"
-                onClick={() => setSelectedWeek(gw)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#10B981] text-[#04121D]'
-                    : 'bg-[#162947] border border-white/10 text-[#CBD5E1] hover:text-white hover:bg-[#1E3A63]'
+                onClick={() => updateWeek('playoffs')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
+                  selectedWeek === 'playoffs'
+                    ? 'bg-[#D97706] text-white'
+                    : 'bg-[#162947] border border-white/10 text-[#FDE68A] hover:bg-[#1E3A63]'
                 }`}
               >
-                GW {gw}
+                Playoffs
               </button>
-            );
-          })}
+            )}
 
-          <button
-            type="button"
-            onClick={() => setSelectedWeek('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
-              selectedWeek === 'all'
-                ? 'bg-white text-[#0A1526]'
-                : 'bg-[#162947] border border-white/10 text-[#CBD5E1] hover:text-white hover:bg-[#1E3A63]'
-            }`}
-          >
-            All Weeks
-          </button>
+            {regularWeeksDesc.map((gw) => {
+              const active = selectedWeek === gw;
+              return (
+                <button
+                  key={gw}
+                  type="button"
+                  onClick={() => updateWeek(gw)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#10B981] text-[#04121D]'
+                      : 'bg-[#162947] border border-white/10 text-[#CBD5E1] hover:text-white hover:bg-[#1E3A63]'
+                  }`}
+                >
+                  GW {gw}
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => updateWeek('all')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
+                selectedWeek === 'all'
+                  ? 'bg-white text-[#0A1526]'
+                  : 'bg-[#162947] border border-white/10 text-[#CBD5E1] hover:text-white hover:bg-[#1E3A63]'
+              }`}
+            >
+              All Weeks
+            </button>
+          </div>
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#0F1E36] to-transparent"
+            aria-hidden="true"
+          />
         </div>
 
-        {/* Optional Division & Team Filters */}
+        {/* Optional Division, Calendar Export & Team Filters */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2.5 border-t border-white/10">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -237,11 +275,12 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
                   : 'bg-[#162947] text-[#CBD5E1] hover:text-white'
               }`}
             >
-              All Divisions
+              All
             </button>
             {seasonDivisions.map((div) => {
               const active = divisionFilter === div.id;
               const isDivA = div.tier === 1 || div.name.toLowerCase().includes('a');
+              const shortLabel = isDivA ? 'Div A' : 'Div B';
               return (
                 <button
                   key={div.id}
@@ -251,11 +290,12 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
                     active
                       ? isDivA
                         ? 'bg-[#059669] text-white'
-                        : 'bg-[#1E40AF] text-white'
+                        : 'bg-[#2563EB] text-white'
                       : 'bg-[#162947] text-[#CBD5E1] hover:text-white'
                   }`}
                 >
-                  {div.name}
+                  <span className="sm:hidden">{shortLabel}</span>
+                  <span className="hidden sm:inline">{div.name}</span>
                 </button>
               );
             })}
@@ -272,6 +312,18 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
               >
                 <Star className={`w-3 h-3 ${onlyStarred ? 'fill-current' : ''}`} />
                 <span>{starredTeam}</span>
+              </button>
+            )}
+
+            {exportableMatches.length > 0 && (
+              <button
+                type="button"
+                onClick={handleExportCalendar}
+                title="Download filtered matches as an .ics calendar file"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#162947] hover:bg-[#1E3A63] border border-white/10 text-[#CBD5E1] hover:text-white transition-colors cursor-pointer"
+              >
+                <CalendarPlus className="w-3.5 h-3.5 text-[#34D399]" />
+                <span>.ics</span>
               </button>
             )}
           </div>
@@ -352,6 +404,8 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
                         teamLookup={teamLookup}
                         starredTeam={starredTeam}
                         onToggleStarTeam={onToggleStarTeam}
+                        allMatches={matches}
+                        eloData={eloData}
                       />
                     ))}
                   </div>

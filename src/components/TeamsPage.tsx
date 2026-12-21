@@ -480,9 +480,9 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-2.5 border-t border-[#F1F5F9] text-xs gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="font-semibold text-[#64748B] tabular-nums truncate">
+          <div className="flex flex-wrap items-center justify-between pt-2.5 border-t border-[#F1F5F9] text-xs gap-x-2 gap-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span className="font-semibold text-[#64748B] tabular-nums whitespace-nowrap">
                 {item.seasonsPlayed} {item.seasonsPlayed === 1 ? 'season' : 'seasons'}
                 {item.titles > 0 ? ` · ${item.titles}x Champ` : ''}
               </span>
@@ -501,8 +501,8 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                 )}
               </span>
             </div>
-            <span className="inline-flex items-center gap-1 font-extrabold text-[#0A1526] group-hover:text-[#059669] transition-colors shrink-0">
-              <span>Club Profile</span>
+            <span className="inline-flex items-center gap-1 font-extrabold text-[#0A1526] group-hover:text-[#059669] transition-colors shrink-0 ml-auto">
+              <span>Profile</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </span>
           </div>
@@ -574,7 +574,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] shrink-0">
               Sort:
             </span>
@@ -603,6 +603,38 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Quick Division Jump Strip (Active view with multiple divisions) */}
+      {scope === 'active' && !query && activeByDivision.filter((g) => g.teams.length > 0).length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
+            Jump to:
+          </span>
+          {activeByDivision.map(({ division, teams }) => {
+            if (teams.length === 0) return null;
+            const isDivA = division.tier === 1 || division.name.toLowerCase().includes('a');
+            return (
+              <button
+                key={division.id}
+                type="button"
+                onClick={() => {
+                  document
+                    .getElementById(`teams-div-${division.id}`)
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                  isDivA
+                    ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46] hover:bg-[#D1FAE5]'
+                    : 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E40AF] hover:bg-[#DBEAFE]'
+                }`}
+              >
+                <span>{division.name}</span>
+                <span className="opacity-75 tabular-nums">({teams.length})</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* All-Time Dynasty Strip */}
       {scope === 'all' && dynasties.length > 0 && !query && (
@@ -651,11 +683,12 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                 division.tier === 1 || division.name.toLowerCase().includes('a');
               return (
                 <section
+                  id={`teams-div-${division.id}`}
                   key={division.id}
-                  className={`rounded-3xl p-4 sm:p-5 border-2 space-y-4 ${
+                  className={`scroll-mt-20 rounded-3xl p-4 sm:p-5 border-2 space-y-4 ${
                     isDivA
                       ? 'bg-[#ECFDF5]/75 border-[#059669]/35'
-                      : 'bg-[#EFF6FF]/75 border-[#1E40AF]/35'
+                      : 'bg-[#EFF6FF]/75 border-[#2563EB]/35'
                   }`}
                 >
                   <div

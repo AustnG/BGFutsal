@@ -151,7 +151,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
 
   const axisDividerX = 34;
   const padLeft = 58;
-  const padRight = 24;
+  const padRight = 40;
   const plotW = svgWidth - padLeft - padRight;
   const colStep = gameweeks.length > 1 ? plotW / (gameweeks.length - 1) : plotW;
   const shelfHalf = Math.min(11, colStep * 0.14);

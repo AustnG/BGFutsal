@@ -1,5 +1,16 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, Calendar, ChevronDown, ChevronUp, Megaphone, Minus, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Megaphone,
+  Minus,
+  Star,
+  X,
+} from 'lucide-react';
 import { LEAGUE_LOGOS, LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
 import { LeagueDatabase, Match, NewsItem, Season } from '../types/league';
 import {
@@ -14,6 +25,7 @@ import {
   computeDivisionStandings,
   computeRankTrajectory,
   normalizeName,
+  resolveTeamId,
   TeamLookupIndex,
 } from '../utils/standings';
 import { ActivePostseasonDivision, HomePlayoffCard } from './HomePlayoffCard';
@@ -23,16 +35,22 @@ interface HomeViewProps {
   db: LeagueDatabase;
   currentSeason: Season | null;
   teamLookup: TeamLookupIndex;
+  starredTeam?: string | null;
   onOpenStory: (story: NewsItem) => void;
+}
+
+function cleanInlineMarkdown(text: string): string {
+  return (text || '').replace(/\*{1,2}([^*]+)\*{1,2}/g, '$1').trim();
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   db,
   currentSeason,
   teamLookup,
+  starredTeam,
   onOpenStory,
 }) => {
-  const [lightboxPhoto, setLightboxPhoto] = useState<MediaPhoto | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const sortedNews = useMemo(
     () => [...db.news].reverse().sort((a, b) => (b.date || '').localeCompare(a.date || '')),
@@ -181,7 +199,55 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const highlightPhotos = useMemo(() => LEAGUE_PHOTOS.slice(0, 3), []);
 
+  const starredTeamWidget = useMemo(() => {
+    if (!starredTeam || !currentSeason) return null;
+    const norm = normalizeName(starredTeam);
+    const tid = resolveTeamId(teamLookup, starredTeam);
+    const seasonMatches = db.matches
+      .filter(
+        (m) =>
+          m.seasonId === currentSeason.id &&
+          (normalizeName(m.homeTeam) === norm || normalizeName(m.awayTeam) === norm)
+      )
+      .sort(compareMatchesChronological);
+
+    const nextScheduled = seasonMatches.find((m) => m.status === 'scheduled') || null;
+    const latestFinal =
+      [...seasonMatches].reverse().find((m) => m.status === 'final' && m.homeScore !== null && m.awayScore !== null) ||
+      null;
+    const match = nextScheduled || latestFinal;
+    if (!match) return { teamName: starredTeam, teamId: tid, match: null, isNext: false };
+    return {
+      teamName: starredTeam,
+      teamId: tid,
+      match,
+      isNext: Boolean(nextScheduled),
+    };
+  }, [starredTeam, currentSeason, db.matches, teamLookup]);
+
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxIndex(null);
+      else if (e.key === 'ArrowRight') {
+        setLightboxIndex((i) => (i === null ? null : (i + 1) % highlightPhotos.length));
+      } else if (e.key === 'ArrowLeft') {
+        setLightboxIndex((i) =>
+          i === null ? null : (i - 1 + highlightPhotos.length) % highlightPhotos.length
+        );
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxIndex, highlightPhotos.length]);
+
+  const lightboxPhoto: MediaPhoto | null =
+    lightboxIndex !== null ? highlightPhotos[lightboxIndex] || null : null;
+
   if (!currentSeason) return null;
+
+  const pinnedTitle = pinnedNews ? cleanInlineMarkdown(pinnedNews.title) : '';
+  const pinnedSummary = pinnedNews ? cleanInlineMarkdown(pinnedNews.summary) : '';
 
   return (
     <div className="space-y-0">
@@ -206,7 +272,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </span>
               </div>
               <p className="text-[13px] font-extrabold leading-snug text-white line-clamp-2">
-                {pinnedNews.title}
+                {pinnedTitle}
               </p>
             </button>
 
@@ -219,11 +285,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-extrabold leading-snug truncate">
-                    {pinnedNews.title}
+                    {pinnedTitle}
                   </p>
-                  {pinnedNews.summary && (
+                  {pinnedSummary && (
                     <p className="text-xs text-[#CBD5E1] truncate hidden md:block">
-                      {pinnedNews.summary}
+                      {pinnedSummary}
                     </p>
                   )}
                 </div>
@@ -251,8 +317,49 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* 3. MAIN 2/3 + 1/3 GRID
           Mobile order: Hero -> Upcoming Matches & Season Standings -> Latest Stories -> Matchday Atmosphere
+          Tablet layout: Hero -> 2-col Sidebar (Playoffs + Standings) -> Latest Stories -> Matchday Atmosphere
           Desktop layout: Left 2/3 (Hero, Latest Stories, Matchday Atmosphere) | Right 1/3 (Upcoming Matches, Season Standings) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-5">
+        {/* Optional Starred Team Next-Match Bar */}
+        {starredTeamWidget && (
+          <div className="bg-[#FFFBEB] border border-[#FCD34D] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#D97706] text-white text-[10px] font-black uppercase tracking-wider shrink-0">
+                <Star className="w-3 h-3 fill-current" />
+                <span>My Team</span>
+              </span>
+              <span className="font-black text-[#0A1526]">{starredTeamWidget.teamName}</span>
+              {starredTeamWidget.match && (
+                <span className="text-[#475569] font-semibold tabular-nums">
+                  {starredTeamWidget.isNext ? 'Next:' : 'Last:'}{' '}
+                  {normalizeName(starredTeamWidget.match.homeTeam) ===
+                  normalizeName(starredTeamWidget.teamName)
+                    ? `vs ${starredTeamWidget.match.awayTeam || 'TBD'}`
+                    : `@ ${starredTeamWidget.match.homeTeam || 'TBD'}`}
+                  {' · '}
+                  {starredTeamWidget.isNext
+                    ? `${formatMatchDayHeader(starredTeamWidget.match.date)}${
+                        starredTeamWidget.match.time
+                          ? ` at ${formatKickoffTime(starredTeamWidget.match.time)}`
+                          : ''
+                      }`
+                    : `${starredTeamWidget.match.homeScore}-${starredTeamWidget.match.awayScore} Final`}
+                </span>
+              )}
+            </div>
+            {starredTeamWidget.teamId && (
+              <button
+                type="button"
+                onClick={() => navigateTo(teamHash(starredTeamWidget.teamId!))}
+                className="inline-flex items-center gap-1 text-xs font-extrabold text-[#B45309] hover:text-[#0A1526] cursor-pointer shrink-0"
+              >
+                <span>Team Profile</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* 1) HERO LEAD STORY */}
           {leadStory && (
@@ -260,7 +367,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onOpenStory(leadStory)}
               className="order-1 lg:col-span-8 lg:col-start-1 lg:row-start-1 group bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md hover:border-[#059669] transition-all cursor-pointer"
             >
-              <div className="relative aspect-[16/9] bg-[#0A1526] overflow-hidden">
+              <div
+                className={`relative bg-[#0A1526] overflow-hidden ${
+                  leadStory.imageUrl ? 'aspect-[16/9]' : 'min-h-[230px] sm:min-h-[280px]'
+                }`}
+              >
                 {leadStory.imageUrl ? (
                   <img
                     src={leadStory.imageUrl}
@@ -268,16 +379,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#0A1526] via-[#102542] to-[#063326] flex items-center justify-center pb-14 sm:pb-16">
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#0A1526] via-[#102542] to-[#063326] flex items-center justify-end pr-6 sm:pr-12">
                     <img
                       src={LEAGUE_LOGOS.whiteSquare}
                       alt="BG Futsal"
-                      className="w-32 h-32 sm:w-44 sm:h-44 object-contain opacity-90 drop-shadow-xl group-hover:scale-105 transition-transform duration-500"
+                      className="w-28 h-28 sm:w-44 sm:h-44 object-contain opacity-20 sm:opacity-30 drop-shadow-xl group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#06281E]/95 via-[#0B1F3A]/65 to-[#0A1526]/15" />
-                <div className="absolute bottom-0 inset-x-0 p-5 sm:p-7 text-white space-y-2">
+                <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-7 text-white space-y-2 min-h-[230px] sm:min-h-[280px]">
                   <div className="flex items-center gap-2 text-xs font-bold">
                     <span className="px-2.5 py-0.5 rounded-md bg-[#10B981] text-[#04121D] uppercase tracking-wider text-[11px] font-black">
                       {leadStory.category}
@@ -286,7 +397,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       {formatShortDate(leadStory.date)}
                     </span>
                   </div>
-                  <h1 className="text-xl sm:text-3xl font-black tracking-tight leading-tight group-hover:text-[#6EE7B7] transition-colors">
+                  <h1 className="text-xl sm:text-3xl font-black tracking-tight leading-tight group-hover:text-[#6EE7B7] transition-colors max-w-2xl">
                     {leadStory.title}
                   </h1>
                   {leadStory.summary && (
@@ -299,8 +410,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </article>
           )}
 
-          {/* 2) RIGHT SIDEBAR (Mobile: 2nd, right below Hero) */}
-          <aside className="order-2 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-3 space-y-6">
+          {/* 2) RIGHT SIDEBAR (Mobile: stacked, Tablet: 2-col pair, Desktop: right rail) */}
+          <aside className="order-2 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-6 items-start">
             {/* Swap Upcoming Matches / Latest Game Week with Playoffs Card during postseason */}
             {postseasonDivisions.length > 0 ? (
               <HomePlayoffCard
@@ -450,7 +561,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         >
                           <span>{division.name}</span>
                           <span className="text-white/85 tabular-nums">
-                            Top {division.playoffSpots} Playoffs
+                            {rows.length > 0 && rows.length <= division.playoffSpots
+                              ? `All ${rows.length} Qualify`
+                              : `Top ${division.playoffSpots} Playoffs`}
                           </span>
                         </div>
 
@@ -667,11 +780,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
 
             <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              {highlightPhotos.map((photo) => (
+              {highlightPhotos.map((photo, idx) => (
                 <button
                   key={photo.id}
                   type="button"
-                  onClick={() => setLightboxPhoto(photo)}
+                  onClick={() => setLightboxIndex(idx)}
                   className="group relative aspect-[4/3] rounded-xl overflow-hidden border border-white/10 hover:border-[#10B981] transition-all cursor-pointer text-left"
                 >
                   <img
@@ -697,28 +810,60 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </div>
 
       {/* Lightbox for Matchday Highlight Photos */}
-      {lightboxPhoto && (
+      {lightboxPhoto && lightboxIndex !== null && (
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setLightboxPhoto(null)}
+          onClick={() => setLightboxIndex(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxPhoto.title}
         >
           <div
             className="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E2E8F0]">
-              <div>
-                <h3 className="text-sm font-extrabold text-[#0A1526]">{lightboxPhoto.title}</h3>
-                <p className="text-xs text-[#64748B]">{lightboxPhoto.location}</p>
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E2E8F0] gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold text-[#0A1526] truncate">{lightboxPhoto.title}</h3>
+                <p className="text-xs text-[#64748B] truncate">{lightboxPhoto.location}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setLightboxPhoto(null)}
-                aria-label="Close photo"
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F1F5F9] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex((i) =>
+                      i === null ? null : (i - 1 + highlightPhotos.length) % highlightPhotos.length
+                    )
+                  }
+                  aria-label="Previous photo"
+                  className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-bold text-[#64748B] tabular-nums whitespace-nowrap">
+                  {lightboxIndex + 1} / {highlightPhotos.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex((i) =>
+                      i === null ? null : (i + 1) % highlightPhotos.length
+                    )
+                  }
+                  aria-label="Next photo"
+                  className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(null)}
+                  aria-label="Close photo"
+                  className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F1F5F9] cursor-pointer ml-1"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
             <div className="bg-[#0A1526] max-h-[70vh] flex items-center justify-center">
               <img

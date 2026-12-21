@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LeagueDatabase, Season } from '../types/league';
+import { LeagueEloData } from '../utils/elo';
 import { areAwardsFinalized, buildBracketModel } from '../utils/playoffs';
+import { getHashQueryParams, updateHashQueryParams } from '../utils/router';
 import {
   computeDivisionStandings,
   computeRankTrajectory,
@@ -20,6 +22,7 @@ interface SchedulePageProps {
   teamLookup: TeamLookupIndex;
   starredTeam: string | null;
   onToggleStarTeam: (teamName: string) => void;
+  eloData?: LeagueEloData;
 }
 
 export const SchedulePage: React.FC<SchedulePageProps> = ({
@@ -28,15 +31,20 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
   teamLookup,
   starredTeam,
   onToggleStarTeam,
+  eloData,
 }) => {
   const seasons = useMemo(
     () => getSeasonsNewestFirst(db.seasons).filter((s) => s.status !== 'no_data'),
     [db.seasons]
   );
 
-  const [selectedSeasonId, setSelectedSeasonId] = useState<string>(
-    currentSeason?.id || seasons[0]?.id || ''
-  );
+  const initialParams = useMemo(() => getHashQueryParams(), []);
+
+  const [selectedSeasonId, setSelectedSeasonId] = useState<string>(() => {
+    const paramSeason = initialParams.get('season');
+    if (paramSeason && seasons.some((s) => s.id === paramSeason)) return paramSeason;
+    return currentSeason?.id || seasons[0]?.id || '';
+  });
 
   const seasonDivisions = useMemo(
     () =>
@@ -46,16 +54,36 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
     [db.divisions, selectedSeasonId]
   );
 
-  const [selectedDivisionId, setSelectedDivisionId] = useState<string>(
-    seasonDivisions[0]?.id || ''
-  );
+  const [selectedDivisionId, setSelectedDivisionId] = useState<string>(() => {
+    const paramDiv = initialParams.get('div');
+    if (paramDiv && seasonDivisions.some((d) => d.id === paramDiv)) return paramDiv;
+    return seasonDivisions[0]?.id || '';
+  });
   const [tableViewMode, setTableViewMode] = useState<'table' | 'trajectory'>('table');
+  const [activeScheduleWeek, setActiveScheduleWeek] = useState<number | 'playoffs' | 'all' | null>(
+    () => {
+      const gw = initialParams.get('gw');
+      if (!gw) return null;
+      if (gw === 'playoffs' || gw === 'all') return gw;
+      const parsed = Number(gw);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    }
+  );
 
   useEffect(() => {
     if (seasonDivisions.length > 0 && !seasonDivisions.some((d) => d.id === selectedDivisionId)) {
       setSelectedDivisionId(seasonDivisions[0].id);
     }
   }, [seasonDivisions, selectedDivisionId]);
+
+  // Keep shareable URL query params synced with active filters
+  useEffect(() => {
+    updateHashQueryParams({
+      season: selectedSeasonId || null,
+      div: selectedDivisionId || null,
+      gw: activeScheduleWeek !== null ? String(activeScheduleWeek) : null,
+    });
+  }, [selectedSeasonId, selectedDivisionId, activeScheduleWeek]);
 
   const selectedSeason = seasons.find((s) => s.id === selectedSeasonId) || seasons[0];
   const selectedDivision =
@@ -137,60 +165,72 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
     )
   ) : null;
 
+  const scheduleSectionHeading = useMemo(() => {
+    if (!selectedSeason) return 'Fixtures & Results';
+    if (activeScheduleWeek === 'playoffs') {
+      return `${selectedSeason.name} Postseason Fixtures & Results`;
+    }
+    if (activeScheduleWeek === 'all') {
+      return `${selectedSeason.name} Complete Schedule & Results`;
+    }
+    if (isPostseasonUnderway) {
+      return `${selectedSeason.name} Regular Season Results`;
+    }
+    return `${selectedSeason.name} Fixtures & Results`;
+  }, [selectedSeason, activeScheduleWeek, isPostseasonUnderway]);
+
   return (
     <div className="space-y-6 sm:space-y-8">
-      {/* Compact Dramatic Dark Broadcast Control Band */}
-      <section className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] border-b-4 border-b-[#10B981] p-4 sm:p-5 shadow-md space-y-3.5">
-        {/* Row 1: Title + Season Selector on one tight row */}
-        <div className="flex items-center justify-between gap-3">
+      {/* Unified Single-Row Dark Broadcast Control Band */}
+      <section className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] border-b-4 border-b-[#10B981] p-4 sm:p-5 shadow-md">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white">
             Fixtures &amp; Standings
           </h1>
 
-          <select
-            id="hub-season"
-            aria-label="Select Season"
-            value={selectedSeason?.id || ''}
-            onChange={(e) => setSelectedSeasonId(e.target.value)}
-            className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-[#162947] border border-[#2B4570] text-xs sm:text-sm font-extrabold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
-          >
-            {seasons.map((s) => (
-              <option key={s.id} value={s.id} className="bg-[#0A1526] text-white">
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedDivision && seasonDivisions.length > 0 && (
+              <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
+                {seasonDivisions.map((div) => {
+                  const active = div.id === selectedDivision.id;
+                  const isDivA = div.tier === 1 || div.name.toLowerCase().includes('a');
+                  const shortLabel = isDivA ? 'Div A' : 'Div B';
+                  return (
+                    <button
+                      key={div.id}
+                      type="button"
+                      onClick={() => setSelectedDivisionId(div.id)}
+                      className={`px-3 sm:px-3.5 py-1.5 rounded-md text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                        active
+                          ? isDivA
+                            ? 'bg-[#059669] text-white shadow-xs'
+                            : 'bg-[#2563EB] text-white shadow-xs'
+                          : 'text-[#94A3B8] hover:text-white'
+                      }`}
+                    >
+                      <span className="sm:hidden">{shortLabel}</span>
+                      <span className="hidden sm:inline">{div.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-        {/* Row 2: Division Switcher */}
-        {selectedDivision && (
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
-            <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
-              {seasonDivisions.map((div) => {
-                const active = div.id === selectedDivision.id;
-                const isDivA = div.tier === 1 || div.name.toLowerCase().includes('a');
-                const shortLabel = isDivA ? 'Div A' : 'Div B';
-                return (
-                  <button
-                    key={div.id}
-                    type="button"
-                    onClick={() => setSelectedDivisionId(div.id)}
-                    className={`px-3 sm:px-4 py-1.5 rounded-md text-xs font-extrabold transition-all cursor-pointer ${
-                      active
-                        ? isDivA
-                          ? 'bg-[#059669] text-white shadow-xs'
-                          : 'bg-[#1E40AF] text-white shadow-xs'
-                        : 'text-[#94A3B8] hover:text-white'
-                    }`}
-                  >
-                    <span className="sm:hidden">{shortLabel}</span>
-                    <span className="hidden sm:inline">{div.name}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <select
+              id="hub-season"
+              aria-label="Select Season"
+              value={selectedSeason?.id || ''}
+              onChange={(e) => setSelectedSeasonId(e.target.value)}
+              className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-[#162947] border border-[#2B4570] text-xs sm:text-sm font-extrabold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
+            >
+              {seasons.map((s) => (
+                <option key={s.id} value={s.id} className="bg-[#0A1526] text-white">
+                  {s.name}
+                </option>
+              ))}
+            </select>
           </div>
-        )}
+        </div>
       </section>
 
       {selectedDivision && isPostseasonUnderway ? (
@@ -239,18 +279,20 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
       {selectedSeason && (
         <section className="space-y-4 pt-2 border-t border-[#D5DFEC]">
           <h2 className="text-lg sm:text-2xl font-black tracking-tight text-[#0A1526]">
-            {isPostseasonUnderway
-              ? `${selectedSeason.name} Regular Season Results`
-              : `${selectedSeason.name} Fixtures & Results`}
+            {scheduleSectionHeading}
           </h2>
 
           <UnifiedSchedule
             seasonId={selectedSeason.id}
+            seasonName={selectedSeason.name}
             matches={db.matches}
             divisions={db.divisions}
             teamLookup={teamLookup}
             starredTeam={starredTeam}
             onToggleStarTeam={onToggleStarTeam}
+            eloData={eloData}
+            initialWeek={activeScheduleWeek}
+            onWeekChange={setActiveScheduleWeek}
           />
         </section>
       )}

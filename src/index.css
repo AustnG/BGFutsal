@@ -23,11 +23,11 @@
   --color-border: #D5DFEC;
   --color-border-strong: #BCC9DC;
 
-  /* League Brand Colors: Pitch Emerald & Deeper Cobalt */
+  /* League Brand Colors: Pitch Emerald & League Blue */
   --color-brand-green: #059669;
   --color-brand-green-bright: #10B981;
   --color-brand-green-dark: #064E3B;
-  --color-brand-blue: #1E40AF;
+  --color-brand-blue: #2563EB;
   --color-brand-blue-dark: #1E3A8A;
 
   /* Status */
@@ -47,6 +47,14 @@
   h1, h2, h3 {
     text-wrap: balance;
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid #10B981;
+    outline-offset: 2px;
+  }
 }
 
 .kinetic-gradient {
@@ -58,11 +66,20 @@
 }
 
 .div-b-gradient {
-  background: linear-gradient(95deg, #172554 0%, #1E3A8A 55%, #1E40AF 100%);
+  background: linear-gradient(95deg, #172554 0%, #1E3A8A 55%, #2563EB 100%);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .clean-scroll::-webkit-scrollbar {

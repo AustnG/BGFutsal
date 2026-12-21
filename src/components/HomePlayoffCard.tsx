@@ -249,9 +249,11 @@ export const HomePlayoffCard: React.FC<HomePlayoffCardProps> = ({
           const { isFinal, hasPk, homeWon, awayWon } = getOutcome(m);
           const isChamp = normalizeRoundKey(m.round) === 'Final';
 
+          const homeDisplay = (m.homeTeam || '').trim() || 'TBD';
+          const awayDisplay = (m.awayTeam || '').trim() || 'TBD';
           const sides = [
             {
-              name: m.homeTeam,
+              name: homeDisplay,
               id: resolveTeamId(teamLookup, m.homeTeam),
               seed: active.bracket.seedByTeam.get(normalizeName(m.homeTeam)) ?? null,
               score: m.homeScore,
@@ -259,10 +261,10 @@ export const HomePlayoffCard: React.FC<HomePlayoffCardProps> = ({
               won: homeWon,
               lost: awayWon,
               color: resolveTeamColor(teamLookup, m.homeTeam, m.seasonId),
-              placeholder: isPlaceholderName(m.homeTeam),
+              placeholder: isPlaceholderName(homeDisplay),
             },
             {
-              name: m.awayTeam,
+              name: awayDisplay,
               id: resolveTeamId(teamLookup, m.awayTeam),
               seed: active.bracket.seedByTeam.get(normalizeName(m.awayTeam)) ?? null,
               score: m.awayScore,
@@ -270,7 +272,7 @@ export const HomePlayoffCard: React.FC<HomePlayoffCardProps> = ({
               won: awayWon,
               lost: homeWon,
               color: resolveTeamColor(teamLookup, m.awayTeam, m.seasonId),
-              placeholder: isPlaceholderName(m.awayTeam),
+              placeholder: isPlaceholderName(awayDisplay),
             },
           ];
 

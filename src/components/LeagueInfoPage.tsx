@@ -166,7 +166,8 @@ export const LeagueInfoPage: React.FC = () => {
                 F.O. Moxley Community Center
               </h2>
               <p className="text-xs sm:text-sm text-[#CBD5E1]">
-                225 E 3rd Ave, Bowling Green, KY 42101. Hosted by Bowling Green Parks &amp; Rec.
+                225 E 3rd Ave, Bowling Green, KY 42101. Hosted by Bowling Green{' '}
+                <span className="whitespace-nowrap">Parks &amp; Rec.</span>
               </p>
             </div>
 
@@ -196,7 +197,7 @@ export const LeagueInfoPage: React.FC = () => {
                 <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#94A3B8]">
                   {item.label}
                 </span>
-                <span className="font-extrabold text-white">{item.val}</span>
+                <span className="font-extrabold text-white leading-snug block mt-0.5">{item.val}</span>
               </div>
             ))}
           </div>
@@ -205,12 +206,12 @@ export const LeagueInfoPage: React.FC = () => {
 
       {/* 3. OFFICIAL RULES & FAQ ACCORDION */}
       <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
-        <div className="px-4 sm:px-5 py-3.5 kinetic-gradient text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-sm sm:text-base font-black uppercase tracking-wider">
+        <div className="px-4 sm:px-5 py-3.5 kinetic-gradient text-white flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <h2 className="text-sm sm:text-base font-black uppercase tracking-wider shrink-0">
             Rules &amp; Frequently Asked Questions
           </h2>
 
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
             {categories.map((cat) => (
               <button
                 key={cat}
@@ -219,7 +220,7 @@ export const LeagueInfoPage: React.FC = () => {
                   setFaqCategory(cat);
                   setOpenIndex(0);
                 }}
-                className={`px-2.5 py-1 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                className={`px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   faqCategory === cat
                     ? 'bg-white text-[#064E3B]'
                     : 'bg-black/20 text-white/90 hover:bg-black/35'

@@ -1,6 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Award, Calendar, Flame, Shield, Star, Swords, Target, Trophy } from 'lucide-react';
+import {
+  ArrowLeft,
+  Award,
+  Calendar,
+  CalendarPlus,
+  Flame,
+  Shield,
+  Star,
+  Swords,
+  Target,
+  Trophy,
+} from 'lucide-react';
 import { LeagueDatabase, Season } from '../types/league';
+import { buildMatchesIcs, downloadIcsFile } from '../utils/calendar';
 import { formatShortDate } from '../utils/dateTime';
 import { BASE_ELO, LeagueEloData } from '../utils/elo';
 import { navigateTo, PAGE_TO_HASH, teamHash } from '../utils/router';
@@ -533,6 +545,29 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                   </div>
                 )}
 
+                {scopedMatches.some((m) => Boolean(m.date)) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const divMap = new Map(db.divisions.map((d) => [d.id, d]));
+                      const ics = buildMatchesIcs(
+                        scopedMatches.filter((m) => Boolean(m.date)),
+                        `${profile.team.name} (${scopeLabel})`,
+                        divMap
+                      );
+                      if (!ics) return;
+                      const slug = profile.team.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                      downloadIcsFile(`bgfutsal-${slug}.ics`, ics);
+                    }}
+                    title="Download this club's match schedule as an .ics calendar file"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border bg-black/35 border-white/25 text-white hover:bg-black/55 transition-colors cursor-pointer"
+                  >
+                    <CalendarPlus className="w-3.5 h-3.5 text-[#34D399]" />
+                    <span className="hidden sm:inline">Calendar</span>
+                    <span className="sm:hidden">.ics</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => onToggleStarTeam(profile.team.name)}
@@ -665,7 +700,8 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                   <span className="text-xs font-bold text-[#64748B]">GA</span>
                 </div>
                 <div className="text-xs font-semibold text-[#64748B] tabular-nums">
-                  Per match across {clubInsights.gp} finals
+                  Per match across {clubInsights.gp}{' '}
+                  {clubInsights.gp === 1 ? 'completed match' : 'completed matches'}
                 </div>
               </div>
 
@@ -691,10 +727,14 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                 <div className="text-lg font-black text-[#0A1526] tabular-nums">
                   {clubInsights.biggestWin ? clubInsights.biggestWin.score : '-'}
                 </div>
-                <div className="text-xs font-semibold text-[#64748B] truncate">
-                  {clubInsights.biggestWin
-                    ? `vs ${clubInsights.biggestWin.opp} · ${clubInsights.cleanSheets} shutouts`
-                    : `${clubInsights.cleanSheets} clean sheets`}
+                <div className="text-xs font-semibold text-[#64748B] space-y-0.5">
+                  {clubInsights.biggestWin && (
+                    <span className="block truncate">vs {clubInsights.biggestWin.opp}</span>
+                  )}
+                  <span className="block tabular-nums text-[11px] text-[#059669] font-bold">
+                    {clubInsights.cleanSheets}{' '}
+                    {clubInsights.cleanSheets === 1 ? 'shutout' : 'shutouts'}
+                  </span>
                 </div>
               </div>
 
@@ -752,7 +792,9 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E2E8F0] bg-[#0F1E36] text-[11px] font-extrabold uppercase tracking-wider text-[#CBD5E1] whitespace-nowrap">
-                  <th className="py-3 pl-5 pr-3 w-[18%]">Season</th>
+                  <th className="py-3 pl-5 pr-3 w-[18%] sticky left-0 z-10 bg-[#0F1E36] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]">
+                    Season
+                  </th>
                   <th className="py-3 px-3 w-[12%]">Division</th>
                   <th className="py-3 px-3 text-center w-[11%]">Reg. Finish</th>
                   <th className="py-3 px-3 w-[15%]">Postseason</th>
@@ -790,7 +832,15 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                             : 'bg-white hover:bg-[#F8FAFC]'
                       }`}
                     >
-                      <td className="py-3 pl-5 pr-3 font-extrabold text-[#0A1526] whitespace-nowrap">
+                      <td
+                        className={`py-3 pl-5 pr-3 font-extrabold text-[#0A1526] whitespace-nowrap sticky left-0 z-10 shadow-[2px_0_4px_-2px_rgba(10,21,38,0.08)] ${
+                          isRowSelected
+                            ? 'bg-[#ECFDF5]'
+                            : idx % 2 === 1
+                              ? 'bg-[#F8FAFC]'
+                              : 'bg-white'
+                        }`}
+                      >
                         <div className="flex items-center gap-2">
                           <span>{item.season.name}</span>
                           {isRowSelected && (
@@ -1113,9 +1163,11 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               <div className="divide-y divide-[#F1F5F9]">
                 {group.matches.map((m) => {
                   const isHome = knownNames.has(normalizeName(m.homeTeam));
-                  const opponent = isHome ? m.awayTeam : m.homeTeam;
-                  const oppId = resolveTeamId(teamLookup, opponent);
-                  const oppColor = resolveTeamColor(teamLookup, opponent, m.seasonId);
+                  const rawOpponent = isHome ? m.awayTeam : m.homeTeam;
+                  const opponent = (rawOpponent || '').trim() || 'TBD';
+                  const isOppPlaceholder = !rawOpponent.trim() || opponent.toLowerCase() === 'tbd';
+                  const oppId = isOppPlaceholder ? null : resolveTeamId(teamLookup, rawOpponent);
+                  const oppColor = resolveTeamColor(teamLookup, rawOpponent, m.seasonId);
                   const isFinal =
                     m.status === 'final' && m.homeScore !== null && m.awayScore !== null;
                   const hasPk = m.homePk !== null && m.awayPk !== null;
@@ -1176,16 +1228,20 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                           <span className="text-[11px] font-bold uppercase text-[#94A3B8] w-4 shrink-0">
                             {isHome ? 'vs' : '@'}
                           </span>
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
-                            style={{ backgroundColor: oppColor }}
-                          />
+                          {!isOppPlaceholder && (
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
+                              style={{ backgroundColor: oppColor }}
+                            />
+                          )}
                           <button
                             type="button"
-                            disabled={!oppId}
+                            disabled={!oppId || isOppPlaceholder}
                             onClick={() => oppId && navigateTo(teamHash(oppId))}
-                            className={`text-sm font-extrabold text-[#0A1526] truncate text-left ${
-                              oppId ? 'hover:text-[#059669] cursor-pointer' : ''
+                            className={`text-sm truncate text-left ${
+                              isOppPlaceholder
+                                ? 'italic font-medium text-[#94A3B8]'
+                                : `font-extrabold text-[#0A1526] ${oppId ? 'hover:text-[#059669] cursor-pointer' : ''}`
                             }`}
                           >
                             {opponent}
