@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Table2, TrendingUp } from 'lucide-react';
 import { LeagueDatabase, Season } from '../types/league';
 import { areAwardsFinalized, buildBracketModel } from '../utils/playoffs';
 import {
   computeDivisionStandings,
   computeRankTrajectory,
   getSeasonsNewestFirst,
+  normalizeName,
   TeamLookupIndex,
 } from '../utils/standings';
 import { ChampionsAwardsSection } from './ChampionsAwardsSection';
@@ -73,6 +73,18 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
 
   const canShowTrajectory = trajectory.gameweeks.length >= 2 && trajectory.series.length > 0;
 
+  const rankChangeByTeam = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!canShowTrajectory) return map;
+    for (const s of trajectory.series) {
+      if (s.ranks.length < 2) continue;
+      const firstRank = s.ranks[0].rank;
+      const lastRank = s.ranks[s.ranks.length - 1].rank;
+      map.set(normalizeName(s.teamName), firstRank - lastRank);
+    }
+    return map;
+  }, [canShowTrajectory, trajectory.series]);
+
   useEffect(() => {
     if (tableViewMode === 'trajectory' && !canShowTrajectory) {
       setTableViewMode('table');
@@ -107,12 +119,20 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
         rows={standings}
         starredTeam={starredTeam}
         onToggleStarTeam={onToggleStarTeam}
+        rankChangeByTeam={rankChangeByTeam}
+        firstGameweek={trajectory.gameweeks[0]}
+        latestGameweek={trajectory.gameweeks[trajectory.gameweeks.length - 1]}
+        canShowTrend={canShowTrajectory}
+        onChangeViewMode={setTableViewMode}
       />
     ) : (
       <RankProgressionChart
+        division={selectedDivision}
         gameweeks={trajectory.gameweeks}
         series={trajectory.series}
         playoffSpots={selectedDivision.playoffSpots}
+        starredTeam={starredTeam}
+        onChangeViewMode={setTableViewMode}
       />
     )
   ) : null;
@@ -142,7 +162,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
           </select>
         </div>
 
-        {/* Row 2: Division Switcher + Table/Trend Toggle on one single horizontal row */}
+        {/* Row 2: Division Switcher */}
         {selectedDivision && (
           <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
             <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
@@ -169,36 +189,6 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                 );
               })}
             </div>
-
-            <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
-              <button
-                type="button"
-                onClick={() => setTableViewMode('table')}
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-extrabold transition-all cursor-pointer ${
-                  tableViewMode === 'table'
-                    ? 'bg-white text-[#0A1526]'
-                    : 'text-[#94A3B8] hover:text-white'
-                }`}
-              >
-                <Table2 className="w-3.5 h-3.5" />
-                <span>Table</span>
-              </button>
-              <button
-                type="button"
-                disabled={!canShowTrajectory}
-                onClick={() => setTableViewMode('trajectory')}
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-extrabold transition-all ${
-                  !canShowTrajectory
-                    ? 'text-[#475569] cursor-not-allowed'
-                    : tableViewMode === 'trajectory'
-                      ? 'bg-white text-[#0A1526] cursor-pointer'
-                      : 'text-[#94A3B8] hover:text-white cursor-pointer'
-                }`}
-              >
-                <TrendingUp className="w-3.5 h-3.5" />
-                <span>Trend</span>
-              </button>
-            </div>
           </div>
         )}
       </section>
@@ -222,12 +212,16 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
             />
           )}
 
-          <section className="space-y-3" aria-label="Regular Season Table">
+          <section className="space-y-3" aria-label="Regular Season Standings">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base sm:text-lg font-black tracking-tight text-[#0A1526]">
-                Regular Season Table
+                {tableViewMode === 'trajectory'
+                  ? 'Regular Season Rank Trend'
+                  : 'Regular Season Table'}
               </h2>
-              <span className="text-xs font-bold text-[#64748B]">Final Standings</span>
+              <span className="text-xs font-bold text-[#64748B]">
+                {tableViewMode === 'trajectory' ? 'Week-by-Week' : 'Final Standings'}
+              </span>
             </div>
             {standingsOrTrendBlock}
           </section>

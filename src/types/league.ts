@@ -129,6 +129,7 @@ export interface RankTrajectorySeries {
   teamId: string;
   teamName: string;
   color: string;
+  hasTeamColor?: boolean;
   ranks: { gameweek: number; rank: number; points: number }[];
 }
 

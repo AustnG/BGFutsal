@@ -112,6 +112,18 @@ export function resolveTeamColor(
   return hashColor(key);
 }
 
+export function hasExplicitTeamColor(
+  lookup: TeamLookupIndex,
+  teamName: string,
+  seasonId?: string
+): boolean {
+  const key = normalizeName(teamName);
+  if (seasonId && lookup.colorByKey.has(`${seasonId}:${key}`)) return true;
+  if (lookup.colorByKey.has(key)) return true;
+  const id = lookup.idByName.get(key);
+  return Boolean(id && lookup.colorByKey.has(id));
+}
+
 /**
  * Standings rules:
  * - Regular-season final matches only
@@ -261,6 +273,7 @@ export function computeRankTrajectory(
           teamId: row.teamId,
           teamName: row.teamName,
           color: row.color,
+          hasTeamColor: hasExplicitTeamColor(lookup, row.teamName, division.seasonId),
           ranks: [],
         };
         seriesMap.set(key, entry);
