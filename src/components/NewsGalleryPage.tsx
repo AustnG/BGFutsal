@@ -39,7 +39,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
   const [lightboxPhoto, setLightboxPhoto] = useState<MediaPhoto | null>(null);
 
   const sortedNews = useMemo(
-    () => [...news].sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+    () => [...news].reverse().sort((a, b) => (b.date || '').localeCompare(a.date || '')),
     [news]
   );
 

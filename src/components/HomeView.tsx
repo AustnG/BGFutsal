@@ -30,7 +30,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [lightboxPhoto, setLightboxPhoto] = useState<MediaPhoto | null>(null);
 
   const sortedNews = useMemo(
-    () => [...db.news].sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+    () => [...db.news].reverse().sort((a, b) => (b.date || '').localeCompare(a.date || '')),
     [db.news]
   );
 
@@ -41,13 +41,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const leadStory = useMemo(() => {
     if (sortedNews.length === 0) return null;
-    const withImage = sortedNews.find((n) => n.imageUrl && n.id !== pinnedNews?.id);
-    return withImage || sortedNews[0];
+    return sortedNews.find((n) => n.id !== pinnedNews?.id) || sortedNews[0];
   }, [sortedNews, pinnedNews]);
 
   const secondaryStories = useMemo(
-    () => sortedNews.filter((n) => n.id !== leadStory?.id).slice(0, 4),
-    [sortedNews, leadStory]
+    () =>
+      sortedNews
+        .filter((n) => n.id !== leadStory?.id && n.id !== pinnedNews?.id)
+        .slice(0, 4),
+    [sortedNews, leadStory, pinnedNews]
   );
 
   const divisionMap = useMemo(
