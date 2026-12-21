@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, ArrowUp, Minus, Star, Table2, TrendingUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Star, Table2, TrendingUp } from 'lucide-react';
 import { Division, StandingRow } from '../types/league';
 import { navigateTo, teamHash } from '../utils/router';
 import { normalizeName } from '../utils/standings';
@@ -186,9 +186,9 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                             }`}
                           >
                             {rankDelta > 0 ? (
-                              <ArrowUp className="w-3.5 h-3.5 stroke-[2.75]" />
+                              <ChevronUp className="w-4 h-4 stroke-[2.75]" />
                             ) : rankDelta < 0 ? (
-                              <ArrowDown className="w-3.5 h-3.5 stroke-[2.75]" />
+                              <ChevronDown className="w-4 h-4 stroke-[2.75]" />
                             ) : (
                               <Minus className="w-3 h-3 stroke-[2.25]" />
                             )}
