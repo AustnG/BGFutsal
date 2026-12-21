@@ -91,8 +91,10 @@ export default function App() {
 
           {route.page === 'teamDetail' && route.teamId && (
             <TeamProfilePage
+              key={route.teamId}
               teamId={route.teamId}
               db={db}
+              currentSeason={currentSeason}
               teamLookup={teamLookup}
               starredTeam={starredTeam}
               onToggleStarTeam={toggleStarredTeam}

@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Award, Flame, Shield, Star, Swords, Target, Trophy } from 'lucide-react';
-import { LeagueDatabase } from '../types/league';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Award, Calendar, Flame, Shield, Star, Swords, Target, Trophy } from 'lucide-react';
+import { LeagueDatabase, Season } from '../types/league';
 import { formatShortDate } from '../utils/dateTime';
 import { BASE_ELO, LeagueEloData } from '../utils/elo';
 import { navigateTo, PAGE_TO_HASH, teamHash } from '../utils/router';
@@ -16,6 +16,7 @@ import { DivisionBadge } from './DivisionBadge';
 interface TeamProfilePageProps {
   teamId: string;
   db: LeagueDatabase;
+  currentSeason: Season | null;
   teamLookup: TeamLookupIndex;
   starredTeam: string | null;
   onToggleStarTeam: (teamName: string) => void;
@@ -25,6 +26,7 @@ interface TeamProfilePageProps {
 export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
   teamId,
   db,
+  currentSeason,
   teamLookup,
   starredTeam,
   onToggleStarTeam,
@@ -35,8 +37,51 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
     [db, teamLookup, teamId]
   );
 
-  const [matchSeasonFilter, setMatchSeasonFilter] = useState<string>('all');
+  // Deduplicated seasons this club played in, ordered newest first
+  const seasonOptions = useMemo(() => {
+    if (!profile) return [];
+    const seen = new Set<string>();
+    return profile.seasonHistory.filter((sh) => {
+      if (seen.has(sh.season.id)) return false;
+      seen.add(sh.season.id);
+      return true;
+    });
+  }, [profile]);
+
+  const defaultSeasonId = useMemo(() => {
+    if (seasonOptions.length === 0) return 'all';
+    if (currentSeason && seasonOptions.some((sh) => sh.season.id === currentSeason.id)) {
+      return currentSeason.id;
+    }
+    return seasonOptions[0].season.id;
+  }, [seasonOptions, currentSeason]);
+
+  const [selectedSeason, setSelectedSeason] = useState<string>(defaultSeasonId);
   const [hoveredEloIdx, setHoveredEloIdx] = useState<number | null>(null);
+  const [showAllMatches, setShowAllMatches] = useState<boolean>(false);
+
+  // Keep selectedSeason valid if data syncs asynchronously after mount
+  useEffect(() => {
+    if (
+      selectedSeason !== 'all' &&
+      seasonOptions.length > 0 &&
+      !seasonOptions.some((sh) => sh.season.id === selectedSeason)
+    ) {
+      setSelectedSeason(defaultSeasonId);
+    }
+  }, [selectedSeason, seasonOptions, defaultSeasonId]);
+
+  useEffect(() => {
+    setHoveredEloIdx(null);
+    setShowAllMatches(false);
+  }, [selectedSeason]);
+
+  const isAllTime = selectedSeason === 'all';
+
+  const selectedSeasonRecord = useMemo(() => {
+    if (!profile || isAllTime) return null;
+    return profile.seasonHistory.find((sh) => sh.season.id === selectedSeason) || null;
+  }, [profile, isAllTime, selectedSeason]);
 
   const teamElo = useMemo(() => {
     if (!profile) return null;
@@ -47,6 +92,19 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
     );
   }, [profile, eloData.byTeamKey]);
 
+  const selectedSeasonEloSnap = useMemo(() => {
+    if (!profile || !selectedSeasonRecord) return null;
+    return (
+      eloData.bySeasonDivTeam.get(
+        `${selectedSeasonRecord.season.id}::${selectedSeasonRecord.division.id}::${profile.team.id}`
+      ) ||
+      eloData.bySeasonDivTeam.get(
+        `${selectedSeasonRecord.season.id}::${selectedSeasonRecord.division.id}::${normalizeName(profile.team.name)}`
+      ) ||
+      null
+    );
+  }, [profile, selectedSeasonRecord, eloData.bySeasonDivTeam]);
+
   const knownNames = useMemo(() => {
     if (!profile) return new Set<string>();
     const set = new Set<string>([normalizeName(profile.team.name)]);
@@ -55,13 +113,34 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
     return set;
   }, [profile]);
 
-  // Compute rich club statistical profile and head-to-head rivalries from match ledger
+  const scopedMatches = useMemo(() => {
+    if (!profile) return [];
+    if (isAllTime) return profile.matches;
+    return profile.matches.filter((m) => m.seasonId === selectedSeason);
+  }, [profile, isAllTime, selectedSeason]);
+
+  const scopedHonors = useMemo(() => {
+    if (!profile) return [];
+    if (isAllTime) return profile.honors;
+    return profile.honors.filter((h) => h.seasonId === selectedSeason);
+  }, [profile, isAllTime, selectedSeason]);
+
+  const scopedEloHistory = useMemo(() => {
+    if (!teamElo) return [];
+    if (isAllTime) return teamElo.history;
+    return teamElo.history.filter((pt) => pt.seasonId === selectedSeason);
+  }, [teamElo, isAllTime, selectedSeason]);
+
+  // Compute rich club statistical profile, scoped record, and head-to-head rivalries from scoped matches
   const clubInsights = useMemo(() => {
     if (!profile) return null;
-    const finals = [...profile.matches]
+    const finals = [...scopedMatches]
       .filter((m) => m.status === 'final' && m.homeScore !== null && m.awayScore !== null)
       .reverse(); // chronological oldest -> newest
 
+    let wins = 0;
+    let draws = 0;
+    let losses = 0;
     let gf = 0;
     let ga = 0;
     let cleanSheets = 0;
@@ -92,6 +171,10 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       if (oppGoals === 0) cleanSheets += 1;
 
       const margin = myGoals - oppGoals;
+      if (margin > 0) wins += 1;
+      else if (margin < 0) losses += 1;
+      else draws += 1;
+
       let won = margin > 0;
       let lost = margin < 0;
       if (margin === 0 && m.homePk !== null && m.awayPk !== null) {
@@ -144,12 +227,21 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
     }
 
     const gp = finals.length;
+    const gd = gf - ga;
+    const winPct = gp > 0 ? Math.round(((wins + draws * 0.5) / gp) * 1000) / 10 : 0;
     const topRivals = Array.from(rivalsMap.values())
       .sort((a, b) => b.gp - a.gp || b.w - a.w)
       .slice(0, 6);
 
     return {
       gp,
+      wins,
+      draws,
+      losses,
+      gf,
+      ga,
+      gd,
+      winPct,
       gpg: gp > 0 ? gf / gp : 0,
       gapg: gp > 0 ? ga / gp : 0,
       cleanSheets,
@@ -161,7 +253,28 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       playoffLosses,
       topRivals,
     };
-  }, [profile, knownNames, teamLookup]);
+  }, [profile, scopedMatches, knownNames, teamLookup]);
+
+  const visibleMatches = useMemo(() => {
+    if (!isAllTime || showAllMatches) return scopedMatches;
+    return scopedMatches.slice(0, 40);
+  }, [isAllTime, showAllMatches, scopedMatches]);
+
+  // Group match log cleanly by Season
+  const groupedMatches = useMemo(() => {
+    const groups: { seasonId: string; seasonName: string; matches: typeof visibleMatches }[] = [];
+    const byId = new Map<string, { seasonId: string; seasonName: string; matches: typeof visibleMatches }>();
+    for (const m of visibleMatches) {
+      let g = byId.get(m.seasonId);
+      if (!g) {
+        g = { seasonId: m.seasonId, seasonName: m.seasonName, matches: [] };
+        byId.set(m.seasonId, g);
+        groups.push(g);
+      }
+      g.matches.push(m);
+    }
+    return groups;
+  }, [visibleMatches]);
 
   if (!profile) {
     return (
@@ -200,39 +313,96 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
     return { label: 'Playoffs', isChamp: false };
   };
 
-  const filteredMatches =
-    matchSeasonFilter === 'all'
-      ? profile.matches.slice(0, 40)
-      : profile.matches.filter((m) => m.seasonId === matchSeasonFilter);
+  const scopeLabel = isAllTime
+    ? 'All-Time'
+    : selectedSeasonRecord?.season.name || 'Season';
 
-  // Group match log cleanly by Season
-  const groupedMatches = useMemo(() => {
-    const groups: { seasonId: string; seasonName: string; matches: typeof filteredMatches }[] = [];
-    const byId = new Map<string, { seasonId: string; seasonName: string; matches: typeof filteredMatches }>();
-    for (const m of filteredMatches) {
-      let g = byId.get(m.seasonId);
-      if (!g) {
-        g = { seasonId: m.seasonId, seasonName: m.seasonName, matches: [] };
-        byId.set(m.seasonId, g);
-        groups.push(g);
-      }
-      g.matches.push(m);
+  const latestSeasonName = seasonOptions[0]?.season.name || null;
+
+  const scopedWins = clubInsights?.wins ?? 0;
+  const scopedDraws = clubInsights?.draws ?? 0;
+  const scopedLosses = clubInsights?.losses ?? 0;
+  const scopedGp = clubInsights?.gp ?? 0;
+  const scopedGd = clubInsights?.gd ?? 0;
+  const scopedGf = clubInsights?.gf ?? 0;
+  const scopedGa = clubInsights?.ga ?? 0;
+  const scopedWinPct = clubInsights?.winPct ?? 0;
+
+  const statItems = (() => {
+    if (isAllTime || !selectedSeasonRecord) {
+      return [
+        { label: 'Seasons', value: String(profile.seasonsPlayed), sub: '' },
+        {
+          label: 'All-Time Record',
+          value: `${scopedWins}-${scopedDraws}-${scopedLosses}`,
+          sub: `${scopedGp} ${scopedGp === 1 ? 'match' : 'matches'}`,
+        },
+        { label: 'Win Rate', value: scopedGp > 0 ? `${scopedWinPct}%` : '-', sub: '' },
+        {
+          label: 'Goal Diff',
+          value: scopedGp > 0 ? (scopedGd > 0 ? `+${scopedGd}` : String(scopedGd)) : '-',
+          sub: scopedGp > 0 ? `${scopedGf} GF / ${scopedGa} GA` : '',
+        },
+        { label: 'Titles', value: String(profile.championships), sub: '' },
+        {
+          label: 'Current Elo',
+          value: String(teamElo?.currentElo ?? BASE_ELO),
+          sub: teamElo ? `Peak ${teamElo.peakElo}` : 'Base 1500',
+        },
+      ];
     }
-    return groups;
-  }, [filteredMatches]);
 
-  const statItems = [
-    { label: 'Seasons', value: String(profile.seasonsPlayed), sub: '' },
-    { label: 'All-Time Record', value: `${profile.wins}-${profile.draws}-${profile.losses}`, sub: '' },
-    { label: 'Win Rate', value: `${profile.winPct}%`, sub: '' },
-    { label: 'Goal Diff', value: profile.gd > 0 ? `+${profile.gd}` : String(profile.gd), sub: '' },
-    { label: 'Titles', value: String(profile.championships), sub: '' },
-    {
-      label: 'Current Elo',
-      value: String(teamElo?.currentElo ?? BASE_ELO),
-      sub: teamElo ? `Peak ${teamElo.peakElo}` : 'Base 1500',
-    },
-  ];
+    const st = selectedSeasonRecord.standing;
+    const wonTitle = selectedSeasonRecord.honors.some((h) => h.awardType === 'division_winner');
+    const postseason = getPostseasonOutcome(selectedSeasonRecord.division.id, wonTitle);
+    const isViewingCurrent = selectedSeasonRecord.season.id === currentSeason?.id;
+    const postseasonValue =
+      postseason.label !== '-'
+        ? postseason.label
+        : isViewingCurrent
+          ? 'In Progress'
+          : '-';
+
+    return [
+      {
+        label: isViewingCurrent ? 'Standing' : 'Reg. Finish',
+        value: st ? `#${st.rank}` : '-',
+        sub: st
+          ? `${st.points} pts · ${selectedSeasonRecord.division.name}`
+          : selectedSeasonRecord.division.name,
+      },
+      {
+        label: 'Season Record',
+        value: `${scopedWins}-${scopedDraws}-${scopedLosses}`,
+        sub: `${scopedGp} ${scopedGp === 1 ? 'match' : 'matches'}`,
+      },
+      {
+        label: 'Win Rate',
+        value: scopedGp > 0 ? `${scopedWinPct}%` : '-',
+        sub: '',
+      },
+      {
+        label: 'Goal Diff',
+        value: scopedGp > 0 ? (scopedGd > 0 ? `+${scopedGd}` : String(scopedGd)) : '-',
+        sub: scopedGp > 0 ? `${scopedGf} GF / ${scopedGa} GA` : '',
+      },
+      {
+        label: 'Postseason',
+        value: postseasonValue,
+        sub:
+          selectedSeasonRecord.honors.length > 0
+            ? `${selectedSeasonRecord.honors.length} ${selectedSeasonRecord.honors.length === 1 ? 'award' : 'awards'}`
+            : '',
+      },
+      {
+        label: 'Season Elo',
+        value: String(selectedSeasonEloSnap?.endElo ?? teamElo?.currentElo ?? BASE_ELO),
+        sub: selectedSeasonEloSnap
+          ? `${selectedSeasonEloSnap.delta >= 0 ? `+${selectedSeasonEloSnap.delta}` : selectedSeasonEloSnap.delta} in season`
+          : 'No reg. matches',
+      },
+    ];
+  })();
 
   const monogram = (() => {
     const words = profile.team.name
@@ -305,12 +475,29 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                     <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-2xs">
                       {profile.team.name}
                     </h1>
-                    {profile.currentDivisionName && (
-                      <DivisionBadge name={profile.currentDivisionName} />
+                    {selectedSeasonRecord ? (
+                      <DivisionBadge
+                        name={selectedSeasonRecord.division.name}
+                        tier={selectedSeasonRecord.division.tier}
+                      />
+                    ) : (
+                      profile.currentDivisionName && (
+                        <DivisionBadge name={profile.currentDivisionName} />
+                      )
+                    )}
+                    {!profile.isActiveCurrentSeason && currentSeason && (
+                      <span className="px-2 py-0.5 rounded-md bg-black/40 border border-white/20 text-[11px] font-bold text-white/90">
+                        {latestSeasonName ? `Last active ${latestSeasonName}` : 'Past Club'}
+                      </span>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-white/85 mt-1">
                     {foundedSeasonName && <span>Founded {foundedSeasonName}</span>}
+                    {selectedSeasonRecord &&
+                      selectedSeasonRecord.teamNameUsed.toLowerCase() !==
+                        profile.team.name.toLowerCase() && (
+                        <span>Played as {selectedSeasonRecord.teamNameUsed}</span>
+                      )}
                     {profile.team.formerNames.length > 0 && (
                       <span>Formerly: {profile.team.formerNames.join(', ')}</span>
                     )}
@@ -318,18 +505,47 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onToggleStarTeam(profile.team.name)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer self-start sm:self-auto ${
-                  isStarred
-                    ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]'
-                    : 'bg-black/35 border-white/25 text-white hover:bg-black/55'
-                }`}
-              >
-                <Star className={`w-3.5 h-3.5 ${isStarred ? 'fill-current' : ''}`} />
-                <span>{isStarred ? 'Starred Team' : 'Star Team'}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                {seasonOptions.length > 0 && (
+                  <div className="relative inline-flex items-center">
+                    <Calendar className="w-3.5 h-3.5 text-[#34D399] absolute left-3 pointer-events-none" />
+                    <select
+                      aria-label="Filter team stats by season"
+                      value={selectedSeason}
+                      onChange={(e) => setSelectedSeason(e.target.value)}
+                      className="pl-8 pr-3.5 py-2 rounded-xl bg-[#0A1526]/80 border border-white/25 text-xs font-extrabold text-white focus:outline-none focus:border-[#10B981] hover:bg-[#0A1526] transition-colors cursor-pointer"
+                    >
+                      <option value="all" className="bg-[#0A1526] text-white">
+                        All-Time ({profile.seasonsPlayed}{' '}
+                        {profile.seasonsPlayed === 1 ? 'Season' : 'Seasons'})
+                      </option>
+                      {seasonOptions.map((sh) => (
+                        <option
+                          key={sh.season.id}
+                          value={sh.season.id}
+                          className="bg-[#0A1526] text-white"
+                        >
+                          {sh.season.name}
+                          {sh.season.id === currentSeason?.id ? ' (Current)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => onToggleStarTeam(profile.team.name)}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                    isStarred
+                      ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]'
+                      : 'bg-black/35 border-white/25 text-white hover:bg-black/55'
+                  }`}
+                >
+                  <Star className={`w-3.5 h-3.5 ${isStarred ? 'fill-current' : ''}`} />
+                  <span>{isStarred ? 'Starred Team' : 'Star Team'}</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -338,7 +554,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               <p className="text-sm text-[#CBD5E1]">{profile.team.notes}</p>
             )}
 
-            {/* Career KPIs */}
+            {/* Scoped KPIs */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {statItems.map((s, idx) => (
                 <div
@@ -366,13 +582,16 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       </div>
 
       {/* Honors & Trophies */}
-      {profile.honors.length > 0 && (
+      {scopedHonors.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
-            Honors &amp; Awards
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+              Honors &amp; Awards
+            </h2>
+            <span className="text-xs font-bold text-[#64748B]">{scopeLabel}</span>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {profile.honors.map((h) => (
+            {scopedHonors.map((h) => (
               <div
                 key={h.id}
                 className={`bg-[#0F1E36] text-white border border-[#263E66] border-t-4 rounded-xl p-4 flex items-start gap-3 shadow-sm ${
@@ -424,9 +643,12 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       {/* Club Performance Profile */}
       {clubInsights && clubInsights.gp > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
-            Club Performance Profile
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+              Club Performance Profile
+            </h2>
+            <span className="text-xs font-bold text-[#64748B]">{scopeLabel}</span>
+          </div>
 
           {/* 4-Column Compact Career Stat Strip */}
           <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
@@ -503,9 +725,28 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
 
       {/* Season-by-Season History (Balanced Column Widths, No Header/Cell Wrapping) */}
       <section className="space-y-3">
-        <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
-          Season-by-Season History
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+            Season-by-Season History
+          </h2>
+          {seasonOptions.length > 1 && (
+            <div className="flex items-center gap-2">
+              {!isAllTime ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedSeason('all')}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-[#D5DFEC] hover:border-[#059669] text-xs font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
+                >
+                  View All-Time
+                </button>
+              ) : (
+                <span className="text-xs font-semibold text-[#64748B]">
+                  Click any season to filter
+                </span>
+              )}
+            </div>
+          )}
+        </div>
         <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
           <div className="overflow-x-auto clean-scroll">
             <table className="w-full text-left border-collapse">
@@ -536,13 +777,28 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                     eloData.bySeasonDivTeam.get(
                       `${item.season.id}::${item.division.id}::${normalizeName(profile.team.name)}`
                     );
+                  const isRowSelected = !isAllTime && selectedSeason === item.season.id;
                   return (
                     <tr
                       key={`${item.season.id}-${item.division.id}`}
-                      className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}
+                      onClick={() => setSelectedSeason(item.season.id)}
+                      className={`cursor-pointer transition-colors ${
+                        isRowSelected
+                          ? 'bg-[#ECFDF5] border-l-4 border-l-[#059669]'
+                          : idx % 2 === 1
+                            ? 'bg-[#F8FAFC] hover:bg-[#F1F5F9]'
+                            : 'bg-white hover:bg-[#F8FAFC]'
+                      }`}
                     >
                       <td className="py-3 pl-5 pr-3 font-extrabold text-[#0A1526] whitespace-nowrap">
-                        <span>{item.season.name}</span>
+                        <div className="flex items-center gap-2">
+                          <span>{item.season.name}</span>
+                          {isRowSelected && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#059669] text-white text-[9px] font-black uppercase tracking-wider">
+                              Viewing
+                            </span>
+                          )}
+                        </div>
                         {item.teamNameUsed.toLowerCase() !==
                           profile.team.name.toLowerCase() && (
                           <span className="block text-[11px] font-medium text-[#64748B]">
@@ -623,9 +879,9 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         </div>
       </section>
 
-      {/* All-Time Elo Trajectory Chart (Below Season-by-Season History) */}
-      {teamElo && teamElo.history.length > 0 && (() => {
-        const pts = teamElo.history;
+      {/* Scoped Elo Trajectory Chart */}
+      {teamElo && scopedEloHistory.length > 0 && (() => {
+        const pts = scopedEloHistory;
         const W = 740;
         const H = 210;
         const pL = 48;
@@ -656,10 +912,14 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
-                All-Time Elo Trajectory
+                {isAllTime ? 'All-Time Elo Trajectory' : `${scopeLabel} Elo Trajectory`}
               </h2>
               <span className="text-xs font-semibold text-[#64748B]">
-                Peak {teamElo.peakElo} ({teamElo.peakSeasonName || 'All-Time'}) · {pts.length} regular-season matches
+                {isAllTime
+                  ? `Peak ${teamElo.peakElo} (${teamElo.peakSeasonName || 'All-Time'}) · ${pts.length} regular-season matches`
+                  : selectedSeasonEloSnap
+                    ? `Start ${selectedSeasonEloSnap.startElo} to End ${selectedSeasonEloSnap.endElo} (${selectedSeasonEloSnap.delta >= 0 ? `+${selectedSeasonEloSnap.delta}` : selectedSeasonEloSnap.delta}) · ${pts.length} regular-season ${pts.length === 1 ? 'match' : 'matches'}`
+                    : `${pts.length} regular-season ${pts.length === 1 ? 'match' : 'matches'}`}
               </span>
             </div>
 
@@ -761,17 +1021,17 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         );
       })()}
 
-      {/* Top Head-to-Head Rivalries */}
+      {/* Top Head-to-Head Rivalries / Season Opponents */}
       {clubInsights && clubInsights.topRivals.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
-            Top Head-to-Head Rivalries
+            {isAllTime ? 'Top Head-to-Head Rivalries' : `${scopeLabel} Opponents`}
           </h2>
           <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
             <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
                 <Swords className="w-3.5 h-3.5 text-[#34D399]" />
-                <span>Most Frequent Opponents</span>
+                <span>{isAllTime ? 'Most Frequent Opponents' : 'Head-to-Head This Season'}</span>
               </span>
               <span className="text-[10px] font-bold text-[#94A3B8]">Click any club to view profile</span>
             </div>
@@ -814,23 +1074,25 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
 
       {/* Redesigned Broadcast Match Ledger */}
       <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
             Match Log
           </h2>
-          <select
-            aria-label="Filter matches by season"
-            value={matchSeasonFilter}
-            onChange={(e) => setMatchSeasonFilter(e.target.value)}
-            className="px-3.5 py-2 rounded-xl bg-white border border-[#D5DFEC] text-xs font-extrabold text-[#0A1526] focus:outline-none focus:border-[#059669] cursor-pointer self-start sm:self-auto"
-          >
-            <option value="all">Recent Matches (up to 40)</option>
-            {profile.seasonHistory.map((sh) => (
-              <option key={sh.season.id} value={sh.season.id}>
-                {sh.season.name}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-[#64748B] tabular-nums">
+              {scopeLabel} · {scopedMatches.length}{' '}
+              {scopedMatches.length === 1 ? 'match' : 'matches'}
+            </span>
+            {!isAllTime && seasonOptions.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setSelectedSeason('all')}
+                className="px-2.5 py-1 rounded-lg bg-white border border-[#D5DFEC] hover:border-[#059669] text-xs font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
+              >
+                All-Time Log
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="space-y-4">
@@ -970,6 +1232,22 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               </div>
             </div>
           ))}
+          {groupedMatches.length === 0 && (
+            <div className="bg-white border border-[#D5DFEC] rounded-2xl p-8 text-center text-sm font-semibold text-[#64748B]">
+              No matches recorded for {scopeLabel}.
+            </div>
+          )}
+          {isAllTime && !showAllMatches && scopedMatches.length > 40 && (
+            <div className="text-center pt-1">
+              <button
+                type="button"
+                onClick={() => setShowAllMatches(true)}
+                className="px-4 py-2 rounded-xl bg-white border border-[#D5DFEC] hover:border-[#059669] text-xs font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer shadow-xs"
+              >
+                Show all {scopedMatches.length} matches
+              </button>
+            </div>
+          )}
         </div>
       </section>
     </div>
