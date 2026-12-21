@@ -200,6 +200,7 @@ export async function fetchLiveLeagueDatabase(): Promise<{ data: LeagueDatabase;
       name: r.name || r.division_id,
       tier: toIntOrDefault(r.tier, 1),
       playoffSpots: toIntOrDefault(r.playoff_spots, 8),
+      totalGameWeeks: toIntOrNull(r.total_game_weeks),
     }));
 
   const teams: Team[] = teamsRaw
@@ -275,6 +276,7 @@ export async function fetchLiveLeagueDatabase(): Promise<{ data: LeagueDatabase;
       recipient: r.recipient || '',
       teamName: r.team_name || '',
       statDetail: stripEmDashes(r.stat_detail || ''),
+      photoUrl: (r.photo_url || r.image_url || '').trim() || undefined,
     }));
 
   const news: NewsItem[] = newsRaw

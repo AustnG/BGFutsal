@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, Shield, Table2, TrendingUp, Trophy } from 'lucide-react';
+import { Table2, TrendingUp } from 'lucide-react';
 import { LeagueDatabase, Season } from '../types/league';
+import { areAwardsFinalized, buildBracketModel } from '../utils/playoffs';
 import {
   computeDivisionStandings,
   computeRankTrajectory,
   getSeasonsNewestFirst,
   TeamLookupIndex,
 } from '../utils/standings';
+import { ChampionsAwardsSection } from './ChampionsAwardsSection';
 import { PlayoffBracket } from './PlayoffBracket';
 import { RankProgressionChart } from './RankProgressionChart';
 import { StandingsTable } from './StandingsTable';
@@ -87,12 +89,33 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
     return db.honors.filter((h) => h.divisionId === selectedDivision.id);
   }, [db.honors, selectedDivision]);
 
-  const formatAwardLabel = (awardType: string) => {
-    if (awardType === 'division_winner') return 'Champion';
-    if (awardType === 'golden_boot') return 'Golden Boot';
-    if (awardType === 'golden_glove') return 'Golden Glove';
-    return awardType.replace(/_/g, ' ');
-  };
+  const bracket = useMemo(() => {
+    if (!selectedDivision) return null;
+    return buildBracketModel(selectedDivision, divisionMatches, standings);
+  }, [selectedDivision, divisionMatches, standings]);
+
+  const isPostseasonUnderway = Boolean(bracket?.isPostseasonUnderway);
+  const awardsFinalized = useMemo(
+    () => areAwardsFinalized(divisionHonors),
+    [divisionHonors]
+  );
+
+  const standingsOrTrendBlock = selectedDivision ? (
+    tableViewMode === 'table' ? (
+      <StandingsTable
+        division={selectedDivision}
+        rows={standings}
+        starredTeam={starredTeam}
+        onToggleStarTeam={onToggleStarTeam}
+      />
+    ) : (
+      <RankProgressionChart
+        gameweeks={trajectory.gameweeks}
+        series={trajectory.series}
+        playoffSpots={selectedDivision.playoffSpots}
+      />
+    )
+  ) : null;
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -180,76 +203,51 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
         )}
       </section>
 
-      {/* SECTION 1: STANDINGS OR TREND + HONORS + BRACKET */}
-      {selectedDivision && (
-        <section className="space-y-5">
-          {divisionHonors.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {divisionHonors.map((h) => (
-                <div
-                  key={h.id}
-                  className={`bg-[#0F1E36] text-white border border-[#263E66] border-t-4 rounded-xl p-3.5 flex items-center gap-3 shadow-sm ${
-                    h.awardType === 'division_winner'
-                      ? 'border-t-[#F59E0B]'
-                      : h.awardType === 'golden_boot'
-                        ? 'border-t-[#10B981]'
-                        : 'border-t-[#3B82F6]'
-                  }`}
-                >
-                  <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                      h.awardType === 'division_winner'
-                        ? 'bg-[#F59E0B] text-[#0A1526]'
-                        : h.awardType === 'golden_boot'
-                          ? 'bg-[#059669] text-white'
-                          : 'bg-[#1E40AF] text-white'
-                    }`}
-                  >
-                    {h.awardType === 'division_winner' ? (
-                      <Trophy className="w-4 h-4" />
-                    ) : h.awardType === 'golden_boot' ? (
-                      <Award className="w-4 h-4" />
-                    ) : (
-                      <Shield className="w-4 h-4" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block text-[10px] font-black uppercase tracking-wider text-[#94A3B8]">
-                      {formatAwardLabel(h.awardType)}
-                    </span>
-                    <span className="block text-sm font-black text-white truncate">
-                      {h.recipient}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {tableViewMode === 'table' ? (
-            <StandingsTable
+      {selectedDivision && isPostseasonUnderway ? (
+        /* POSTSEASON LAYOUT: 1. Champions & Awards (when finalized) -> 2. Postseason Bracket -> 3. Regular Season Table */
+        <div className="space-y-6 sm:space-y-8">
+          {awardsFinalized && (
+            <ChampionsAwardsSection
               division={selectedDivision}
-              rows={standings}
-              starredTeam={starredTeam}
-              onToggleStarTeam={onToggleStarTeam}
-            />
-          ) : (
-            <RankProgressionChart
-              gameweeks={trajectory.gameweeks}
-              series={trajectory.series}
-              playoffSpots={selectedDivision.playoffSpots}
+              honors={divisionHonors}
+              teamLookup={teamLookup}
             />
           )}
 
-          <PlayoffBracket matches={divisionMatches} teamLookup={teamLookup} />
-        </section>
+          {bracket && (
+            <PlayoffBracket
+              bracket={bracket}
+              division={selectedDivision}
+              teamLookup={teamLookup}
+            />
+          )}
+
+          <section className="space-y-3" aria-label="Regular Season Table">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base sm:text-lg font-black tracking-tight text-[#0A1526]">
+                Regular Season Table
+              </h2>
+              <span className="text-xs font-bold text-[#64748B]">Final Standings</span>
+            </div>
+            {standingsOrTrendBlock}
+          </section>
+        </div>
+      ) : (
+        /* PRE-POSTSEASON LAYOUT: Keep current regular-season layout */
+        selectedDivision && (
+          <section className="space-y-5">
+            {standingsOrTrendBlock}
+          </section>
+        )
       )}
 
-      {/* SECTION 2: FIXTURES & RESULTS */}
+      {/* REGULAR SEASON / FIXTURES & RESULTS */}
       {selectedSeason && (
         <section className="space-y-4 pt-2 border-t border-[#D5DFEC]">
           <h2 className="text-lg sm:text-2xl font-black tracking-tight text-[#0A1526]">
-            {selectedSeason.name} Fixtures &amp; Results
+            {isPostseasonUnderway
+              ? `${selectedSeason.name} Regular Season Results`
+              : `${selectedSeason.name} Fixtures & Results`}
           </h2>
 
           <UnifiedSchedule

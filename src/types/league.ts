@@ -16,6 +16,7 @@ export interface Division {
   name: string;
   tier: number;
   playoffSpots: number;
+  totalGameWeeks?: number | null;
 }
 
 export interface Team {
@@ -75,6 +76,7 @@ export interface Honor {
   recipient: string;
   teamName: string;
   statDetail: string;
+  photoUrl?: string;
 }
 
 export interface NewsItem {
