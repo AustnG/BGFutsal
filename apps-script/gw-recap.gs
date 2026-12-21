@@ -8,11 +8,11 @@
  *   `News_Drafts`, then click Publish Selected Draft to News when ready.
  * - Computes a full cross-tab Matchday Dossier (standings movement, rolling Elo upsets,
  *   active streaks, clean sheets, 1-goal thrillers, all-time rivalries, and next-week preview).
- * - Calls Gemini (gemini-2.5-flash) to write a punchy broadcast-style recap with short
+ * - Calls Gemini (gemini-3.5-flash-lite) to write a punchy broadcast-style recap with short
  *   paragraphs and bullet-point highlights (plain text, zero em dashes).
  */
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const BASE_ELO = 1500;
 const ELO_K = 32;
 const SEASON_MEAN_REGRESSION = 0.35;
