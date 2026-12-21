@@ -27,8 +27,8 @@ export const SHEET_GIDS = {
   news: '298781161',
 } as const;
 
-const CACHE_KEY = 'bgfutsal_db_v2';
-const CACHE_TIME_KEY = 'bgfutsal_db_v2_ts';
+const CACHE_KEY = 'bgfutsal_db_v3';
+const CACHE_TIME_KEY = 'bgfutsal_db_v3_ts';
 
 export function getFallbackDatabase(): LeagueDatabase {
   return fallbackData as unknown as LeagueDatabase;

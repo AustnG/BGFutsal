@@ -6,6 +6,9 @@ import { defineConfig } from 'vite';
 export default defineConfig(() => {
   return {
     base: '/',
+    server: {
+      allowedHosts: true as const,
+    },
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

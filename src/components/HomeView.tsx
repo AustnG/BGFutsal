@@ -8,8 +8,10 @@ import {
   formatMatchDayHeader,
   formatShortDate,
 } from '../utils/dateTime';
+import { areAwardsFinalized, buildBracketModel } from '../utils/playoffs';
 import { navigateTo, PAGE_TO_HASH, teamHash } from '../utils/router';
 import { computeDivisionStandings, TeamLookupIndex } from '../utils/standings';
+import { ActivePostseasonDivision, HomePlayoffCard } from './HomePlayoffCard';
 import { ResultsRunner } from './ResultsRunner';
 
 interface HomeViewProps {
@@ -66,6 +68,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
       rows: computeDivisionStandings(db, teamLookup, div),
     }));
   }, [db, teamLookup, currentDivisions]);
+
+  const postseasonDivisions = useMemo<ActivePostseasonDivision[]>(() => {
+    const entries: ActivePostseasonDivision[] = [];
+    for (const { division, rows } of divisionTables) {
+      const divMatches = db.matches.filter((m) => m.divisionId === division.id);
+      const bracket = buildBracketModel(division, divMatches, rows);
+      if (!bracket.isPostseasonUnderway) continue;
+      const divHonors = db.honors.filter((h) => h.divisionId === division.id);
+      const championHonor = areAwardsFinalized(divHonors)
+        ? divHonors.find((h) => h.awardType === 'division_winner') || null
+        : null;
+      entries.push({
+        division,
+        bracket,
+        championName: championHonor?.recipient || null,
+      });
+    }
+    return entries;
+  }, [db.matches, db.honors, divisionTables]);
 
   const upcomingWidget = useMemo(() => {
     if (!currentSeason) {
@@ -241,7 +262,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* 2) RIGHT SIDEBAR (Mobile: 2nd, right below Hero) */}
           <aside className="order-2 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-3 space-y-6">
-            {/* Upcoming Matches Card */}
+            {/* Swap Upcoming Matches / Latest Game Week with Playoffs Card during postseason */}
+            {postseasonDivisions.length > 0 ? (
+              <HomePlayoffCard
+                currentSeason={currentSeason}
+                postseasonDivisions={postseasonDivisions}
+                teamLookup={teamLookup}
+              />
+            ) : (
             <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
               <div className="px-4 py-3.5 div-b-gradient text-white flex items-center justify-between gap-2">
                 <div>
@@ -348,6 +376,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </a>
               </div>
             </section>
+            )}
 
             {/* Season Standings Card */}
             <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
