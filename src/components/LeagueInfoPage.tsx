@@ -200,11 +200,11 @@ export const LeagueInfoPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-5 relative h-48 sm:h-56 lg:h-auto lg:min-h-[210px] bg-[#060D1A] overflow-hidden">
+          <div className="lg:col-span-5 relative h-48 sm:h-56 lg:h-[235px] bg-[#060D1A] overflow-hidden">
             <img
               src={courtPhoto.src}
               alt="F.O. Moxley Community Center hardwood court"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-[center_35%]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0A1526]/90 via-[#0A1526]/25 to-transparent" />
             <div className="absolute bottom-3 left-3 right-3">
