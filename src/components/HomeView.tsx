@@ -379,15 +379,35 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
                   />
                 ) : (
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#0A1526] via-[#102542] to-[#063326] flex items-center justify-end pr-6 sm:pr-12">
-                    <img
-                      src={LEAGUE_LOGOS.whiteSquare}
-                      alt="BG Futsal"
-                      className="w-28 h-28 sm:w-44 sm:h-44 object-contain opacity-20 sm:opacity-30 drop-shadow-xl group-hover:scale-105 transition-transform duration-500"
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#064E3B] via-[#0F1E36] to-[#1E3A8A]">
+                    {/* Dot-matrix texture layer */}
+                    <div
+                      className="absolute inset-0 opacity-25 pointer-events-none"
+                      style={{
+                        backgroundImage:
+                          'radial-gradient(rgba(255, 255, 255, 0.85) 1px, transparent 1px)',
+                        backgroundSize: '16px 16px',
+                      }}
                     />
+                    {/* Subtle emerald glow behind crest */}
+                    <div className="absolute -right-10 -top-10 w-64 h-64 rounded-full bg-[#10B981]/20 blur-2xl pointer-events-none" />
+                    {/* BG Futsal crest watermark */}
+                    <div className="absolute inset-0 flex items-center justify-end pr-6 sm:pr-12 pointer-events-none">
+                      <img
+                        src={LEAGUE_LOGOS.whiteSquare}
+                        alt="BG Futsal"
+                        className="w-28 h-28 sm:w-44 sm:h-44 object-contain opacity-25 sm:opacity-35 drop-shadow-xl group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#06281E]/95 via-[#0B1F3A]/65 to-[#0A1526]/15" />
+                <div
+                  className={`absolute inset-0 pointer-events-none ${
+                    leadStory.imageUrl
+                      ? 'bg-gradient-to-t from-[#06281E]/95 via-[#0B1F3A]/65 to-[#0A1526]/15'
+                      : 'bg-gradient-to-t from-[#0A1526]/92 via-[#0A1526]/45 to-transparent'
+                  }`}
+                />
                 <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-7 text-white space-y-2 min-h-[230px] sm:min-h-[280px]">
                   <div className="flex items-center gap-2 text-xs font-bold">
                     <span className="px-2.5 py-0.5 rounded-md bg-[#10B981] text-[#04121D] uppercase tracking-wider text-[11px] font-black">

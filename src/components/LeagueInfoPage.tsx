@@ -1,293 +1,479 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Activity,
   ArrowRight,
+  Check,
   ChevronDown,
   ChevronUp,
-  Clock,
   ExternalLink,
   MapPin,
   Navigation,
-  Shield,
-  Trophy,
+  Search,
+  X,
 } from 'lucide-react';
 import { LEAGUE_PHOTOS } from '../data/mediaAssets';
 import { navigateTo, PAGE_TO_HASH } from '../utils/router';
 
+const CONTACT_FORM_URL =
+  'https://docs.google.com/forms/d/1d5TcLxKBuc6s8JnN8Np59LOETaA0Laz9SXBZav8R4uk/viewform';
+const VENUE_MAPS_URL =
+  'https://maps.google.com/?q=F.O.+Moxley+Community+Center+225+E+3rd+Ave+Bowling+Green+KY+42101';
+
+interface RulePillar {
+  id: string;
+  title: string;
+  badge: string;
+  accentClass: string;
+  badgeClass: string;
+  bullets: string[];
+}
+
+const RULE_PILLARS: RulePillar[] = [
+  {
+    id: 'play',
+    title: 'Match Play & Restarts',
+    badge: '6v6 · 2 x 20 Min',
+    accentClass: 'text-[#059669]',
+    badgeClass: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
+    bullets: [
+      '6v6 (5 outfield + 1 GK), 2 x 20-min halves with a 5-min halftime',
+      'Dead-ball substitutions only (no on-the-fly subs)',
+      'Sideline restarts are kick-ins; ceiling or hanging-object hits result in a sideline kick-in',
+      '5-second restart clock once ball is set; 3-yard defender distance on restarts',
+      'No slide tackling (outfield); GK cannot pick up intentional pass-backs',
+    ],
+  },
+  {
+    id: 'fouls',
+    title: 'Fouls & Discipline',
+    badge: '5-Foul PK Rule',
+    accentClass: 'text-[#E11D48]',
+    badgeClass: 'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3]',
+    bullets: [
+      'Penalty Accumulation: PK awarded at 5 total team fouls in the match',
+      'Every 3 additional fouls after 5 results in another PK for the opponent',
+      'Accumulated fouls track across the entire game (no halftime reset)',
+      'Red-card suspension length is variable based on the severity of the offense',
+      'No gum or spitting on the court (automatic yellow card)',
+    ],
+  },
+  {
+    id: 'rosters',
+    title: 'Rosters & Gear',
+    badge: '12 Max · Flats',
+    accentClass: 'text-[#2563EB]',
+    badgeClass: 'bg-[#EFF6FF] text-[#1E3A8A] border-[#BFDBFE]',
+    bullets: [
+      '12-player max roster per team; no minimum age requirement',
+      'Rosters stay open all season, but once you leave a team you cannot rejoin it',
+      'Playoff eligibility: must play at least 2 regular-season matches with that team',
+      'Matching shirts required (black means true black; coin flip decides vests on clashes)',
+      'Flat non-marking athletic shoes or futsal flats required; shin guards optional',
+    ],
+  },
+  {
+    id: 'standings',
+    title: 'Standings, Playoffs & Forfeits',
+    badge: 'Top 8 · Best-of-5 PKs',
+    accentClass: 'text-[#B45309]',
+    badgeClass: 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]',
+    bullets: [
+      'Regular season allows draws (3 pts Win, 1 pt Draw, 0 pts Loss)',
+      'Tiebreakers: Points, Goal Difference, Goals For, Alphabetical',
+      'Top 8 per division advance to the single-elimination Postseason Tournament',
+      'Tied playoff matches go straight to best-of-5 PKs (no overtime)',
+      'Single forfeit = 2-0 win (3 pts, +2 GD); Mutual forfeit = 0-0 loss for both',
+    ],
+  },
+];
+
+type FaqCategory = 'Rules' | 'Rosters & Gear' | 'Matchday' | 'Sign Up';
+
 interface FaqItem {
   q: string;
   a: string;
-  category: 'Tournament' | 'Matchday' | 'Rules' | 'Equipment';
+  category: FaqCategory;
 }
 
 const FAQS: FaqItem[] = [
   {
-    q: 'How does postseason tournament qualification work?',
-    a: 'At the end of each regular season, qualifying teams in each division advance to the single-elimination Postseason Tournament. Seeds are determined by Points, Goal Difference, and Goals For.',
-    category: 'Tournament',
+    q: 'Do accumulated fouls reset at halftime?',
+    a: 'No. Team fouls accumulate across the entire 40-minute game. Once a team reaches 5 fouls, the opposing team is awarded a penalty kick, and another penalty kick is awarded for every 3 additional fouls after that.',
+    category: 'Rules',
   },
   {
-    q: 'How are ties handled in the postseason playoffs?',
-    a: 'If a postseason tournament match is tied at the end of regulation time (40 minutes), there is no overtime. Teams go straight to a best-of-5 penalty shootout to decide the winner.',
-    category: 'Tournament',
+    q: 'Can players substitute on the fly during live play?',
+    a: 'No. Substitutions only occur on dead balls (kick-ins, corners, goal clearances, or after goals).',
+    category: 'Rules',
   },
   {
-    q: 'How many players are on the court and how do substitutions work?',
-    a: 'Teams play 6v6 on the court: five outfield players plus one goalkeeper. Unlimited substitutions are allowed throughout the match at the team bench zone.',
+    q: 'What happens if the ball hits the ceiling or hanging objects?',
+    a: 'Play stops and the opposing team takes a sideline kick-in. Defenders must give 3 yards of space on restarts, and teams have 5 seconds to put the ball in play once it is set or possession turns over.',
+    category: 'Rules',
+  },
+  {
+    q: 'Are shin guards mandatory? What footwear is allowed?',
+    a: 'Shin guards are optional (recommended for protection, but not required). Flat, non-marking athletic shoes or futsal flats are required. Cleats, turf shoes, and steel-toe boots are prohibited on the hardwood court.',
+    category: 'Rosters & Gear',
+  },
+  {
+    q: 'How do mid-season roster adds and playoff eligibility work?',
+    a: 'Rosters (12 players max, no minimum age) remain open throughout the season, but once a player leaves or is scratched from a team they cannot rejoin that same team. To play in the postseason, a player must appear in at least 2 regular-season matches with that team.',
+    category: 'Rosters & Gear',
+  },
+  {
+    q: 'How are single forfeits and mutual forfeits scored?',
+    a: 'If one team cannot field the minimum required players at kickoff or forfeits in advance, the opponent receives a 2-0 win (3 points, +2 GD). If both teams forfeit mutually, both teams take a 0-0 loss (0 points, 0 GD).',
     category: 'Matchday',
   },
   {
-    q: 'What is the 5-second restart rule?',
-    a: 'Kick-ins occur whenever the ball goes out of bounds over the sidelines. All restarts (kick-ins, corners, goal clearances, and free kicks) have a 5-second clock once the ball is set. Exceeding 5 seconds turns possession over to the opponent.',
-    category: 'Rules',
-  },
-  {
-    q: 'How does the accumulated foul rule work?',
-    a: 'Once a team commits five accumulated fouls in a half, the opposing team is awarded a penalty kick from the penalty spot. Every three additional fouls committed by that team results in another penalty kick. Foul counts reset at halftime.',
-    category: 'Rules',
-  },
-  {
-    q: 'What footwear and equipment are required?',
-    a: 'Players may wear futsal flats or standard non-marking athletic shoes. Cleats, turf shoes, and any footwear that leaves black marks on the hardwood court are prohibited. Shin guards completely covered by socks are mandatory.',
-    category: 'Equipment',
-  },
-  {
-    q: 'How are game forfeits scored?',
-    a: 'If a team cannot field the minimum required players past kickoff or forfeits before the match, the opposing team receives an official 2-0 win, 3 points, and a +2 goal difference.',
+    q: 'How long is a red-card suspension?',
+    a: 'Red-card suspension length is variable and determined by league leadership based on the severity of the offense.',
     category: 'Matchday',
   },
   {
-    q: 'What are the rules regarding slide tackles?',
-    a: 'Slide tackling an opponent to play the ball is prohibited for outfield players to prevent injuries on hardwood courts. Infractions result in a direct free kick and possible caution. Goalkeepers may slide safely inside their penalty arc.',
-    category: 'Rules',
+    q: 'How do new teams or free agents sign up?',
+    a: 'Submit the Registration & Contact Form to register a squad or join as a free agent, check the News page for upcoming season deposit deadlines, or speak with league directors at the F.O. Moxley scorekeeper desk on matchdays.',
+    category: 'Sign Up',
   },
 ];
 
-function getFaqBadge(cat: FaqItem['category']): string {
+function getFaqBadge(cat: FaqCategory): string {
   if (cat === 'Rules') return 'bg-[#D1FAE5] text-[#065F46]';
-  if (cat === 'Tournament') return 'bg-[#FEF3C7] text-[#92400E]';
-  if (cat === 'Matchday') return 'bg-[#DBEAFE] text-[#1E3A8A]';
+  if (cat === 'Rosters & Gear') return 'bg-[#DBEAFE] text-[#1E3A8A]';
+  if (cat === 'Matchday') return 'bg-[#FEF3C7] text-[#92400E]';
   return 'bg-[#F1F5F9] text-[#334155]';
 }
 
 export const LeagueInfoPage: React.FC = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const [faqCategory, setFaqCategory] = useState<string>('All');
+  const [faqCategory, setFaqCategory] = useState<'All' | FaqCategory>('All');
+  const [faqQuery, setFaqQuery] = useState('');
 
   const courtPhoto =
     LEAGUE_PHOTOS.find((p) => p.id === 'photo-action-02') || LEAGUE_PHOTOS[0];
 
-  const categories = ['All', 'Rules', 'Tournament', 'Matchday', 'Equipment'];
+  const categories: ReadonlyArray<'All' | FaqCategory> = [
+    'All',
+    'Rules',
+    'Rosters & Gear',
+    'Matchday',
+    'Sign Up',
+  ];
 
   const visibleFaqs = useMemo(() => {
-    if (faqCategory === 'All') return FAQS;
-    return FAQS.filter((f) => f.category === faqCategory);
-  }, [faqCategory]);
+    const q = faqQuery.trim().toLowerCase();
+    return FAQS.filter((f) => {
+      if (faqCategory !== 'All' && f.category !== faqCategory) return false;
+      if (!q) return true;
+      return (
+        f.q.toLowerCase().includes(q) ||
+        f.a.toLowerCase().includes(q) ||
+        f.category.toLowerCase().includes(q)
+      );
+    });
+  }, [faqCategory, faqQuery]);
 
   return (
-    <div className="space-y-7">
-      {/* 1. DRAMATIC DARK BROADCAST HEADER + KEY FORMAT SPECS */}
-      <section className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] border-b-4 border-b-[#10B981] p-4 sm:p-6 shadow-md space-y-5">
-        <div className="space-y-1">
-          <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white">
-            League Info &amp; Official Rules
-          </h1>
-          <p className="text-xs sm:text-sm text-[#94A3B8] max-w-2xl">
-            Match regulations, home court details, and registration guidelines for Bowling Green Futsal in partnership with Bowling Green Parks &amp; Rec.
-          </p>
+    <div className="space-y-6">
+      {/* 1. UNIFIED TOP HERO: LEAGUE INFO + BOWLING GREEN PARKS & REC VENUE SHOWCASE */}
+      <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
+        <div className="bg-[#0A1526] text-white px-4 sm:px-6 py-4 sm:py-5 border-b-2 border-[#10B981] flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <span className="block text-[10px] font-black uppercase tracking-wider text-[#34D399]">
+              In Partnership with Bowling Green Parks &amp; Rec
+            </span>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+              League Info &amp; Official Rules
+            </h1>
+          </div>
+
+          <a
+            href={VENUE_MAPS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#10B981] text-white text-xs font-extrabold transition-colors shrink-0"
+          >
+            <Navigation className="w-3.5 h-3.5" />
+            <span>Get Directions</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-white/10">
-          {[
-            {
-              icon: Clock,
-              title: '2 x 20-Min Halves',
-              sub: '5-min halftime (Central Time)',
-              accent: 'border-t-[#10B981] text-[#34D399]',
-            },
-            {
-              icon: Trophy,
-              title: '6v6 Hardwood',
-              sub: '5 outfield + 1 GK, unlimited subs',
-              accent: 'border-t-[#3B82F6] text-[#93C5FD]',
-            },
-            {
-              icon: Activity,
-              title: '5-Foul Penalty',
-              sub: 'Spot kick at 5, then every 3 fouls',
-              accent: 'border-t-[#10B981] text-[#34D399]',
-            },
-            {
-              icon: Shield,
-              title: 'Non-Marking Flats',
-              sub: 'Covered shin guards mandatory',
-              accent: 'border-t-[#3B82F6] text-[#93C5FD]',
-            },
-          ].map((spec) => {
-            const Icon = spec.icon;
-            return (
-              <div
-                key={spec.title}
-                className={`bg-[#12223C] border border-white/10 border-t-2 ${spec.accent.split(' ')[0]} rounded-xl p-3.5 space-y-1`}
-              >
-                <Icon className={`w-4 h-4 ${spec.accent.split(' ')[1]}`} />
-                <div className="text-sm font-black text-white">{spec.title}</div>
-                <div className="text-[11px] font-medium text-[#94A3B8] leading-snug">
-                  {spec.sub}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 2. HOME COURT SPLIT SHOWCASE */}
-      <section className="bg-[#0F1E36] text-white border border-[#263E66] rounded-2xl overflow-hidden shadow-lg grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-5 relative h-56 sm:h-64 lg:h-[260px] bg-[#060D1A] overflow-hidden">
-          <img
-            src={courtPhoto.src}
-            alt="F.O. Moxley Community Center court"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A1526]/90 via-transparent to-transparent" />
-          <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-xs text-[10px] font-black uppercase tracking-wider text-[#34D399] border border-white/10">
-            Official BGPR Hardwood Court
-          </span>
-        </div>
-
-        <div className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#34D399]">
-                <MapPin className="w-3.5 h-3.5" />
-                <span>Home Court</span>
-              </div>
-              <h2 className="text-xl font-black text-white">
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="lg:col-span-5 relative h-48 sm:h-56 lg:h-auto lg:min-h-[210px] bg-[#060D1A] overflow-hidden">
+            <img
+              src={courtPhoto.src}
+              alt="F.O. Moxley Community Center hardwood court"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0A1526]/90 via-[#0A1526]/25 to-transparent" />
+            <div className="absolute bottom-3 left-3 right-3">
+              <span className="inline-block px-2 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[10px] font-black uppercase tracking-wider text-[#34D399] border border-white/10 mb-1">
+                Home Court · Free Spectating
+              </span>
+              <h2 className="text-base sm:text-lg font-black text-white leading-tight">
                 F.O. Moxley Community Center
               </h2>
-              <p className="text-xs sm:text-sm text-[#CBD5E1]">
-                225 E 3rd Ave, Bowling Green, KY 42101. Hosted by Bowling Green{' '}
-                <span className="whitespace-nowrap">Parks &amp; Rec.</span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#059669]">
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Bowling Green Parks &amp; Rec Facility</span>
+              </div>
+              <div className="text-sm sm:text-base font-black text-[#0A1526]">
+                225 E 3rd Ave, Bowling Green, KY 42101
+              </div>
+              <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                Every regular-season match and postseason playoff game is played on the indoor hardwood court at F.O. Moxley. Friends, family, and fans are always welcome with free admission.
               </p>
             </div>
 
-            <a
-              href="https://maps.google.com/?q=F.O.+Moxley+Community+Center+225+E+3rd+Ave+Bowling+Green+KY+42101"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#10B981] text-white text-xs font-extrabold transition-colors shrink-0 self-start"
-            >
-              <Navigation className="w-3.5 h-3.5" />
-              <span>Get Directions</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-4 border-t border-white/10 text-xs">
-            {[
-              { label: 'Surface', val: 'Indoor Hardwood' },
-              { label: 'Goals', val: 'Regulation 3m x 2m' },
-              { label: 'Seating', val: 'Bleachers & Mezzanine' },
-              { label: 'Playoff Ties', val: 'Best-of-5 PKs' },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="p-2.5 rounded-xl bg-[#162947] border border-white/10"
-              >
-                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#94A3B8]">
-                  {item.label}
-                </span>
-                <span className="font-extrabold text-white leading-snug block mt-0.5">{item.val}</span>
-              </div>
-            ))}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-[#E2E8F0] text-xs">
+              {[
+                { label: 'Surface', val: 'Indoor Hardwood' },
+                { label: 'Goals', val: '3m x 2m Futsal' },
+                { label: 'Seating', val: 'Indoor Bleachers' },
+                { label: 'Admission', val: 'Free to Watch' },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"
+                >
+                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                    {item.label}
+                  </span>
+                  <span className="block font-extrabold text-[#0A1526] mt-0.5 leading-snug">
+                    {item.val}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3. OFFICIAL RULES & FAQ ACCORDION */}
-      <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
-        <div className="px-4 sm:px-5 py-3.5 kinetic-gradient text-white flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <h2 className="text-sm sm:text-base font-black uppercase tracking-wider shrink-0">
-            Rules &amp; Frequently Asked Questions
-          </h2>
+      {/* 2. MAIN 2/3 + 1/3 BROADCAST GRID */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT 2/3: OFFICIAL RULES HANDBOOK + QUICK Q&A LOOKUP */}
+        <div className="lg:col-span-8 space-y-6">
+          <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-4 py-3 bg-[#0F1E36] text-white flex items-center justify-between gap-2">
+              <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider">
+                Official Rules Handbook
+              </h2>
+              <span className="text-[11px] font-bold text-[#94A3B8]">4 Key Pillars</span>
+            </div>
 
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setFaqCategory(cat);
-                  setOpenIndex(0);
-                }}
-                className={`px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
-                  faqCategory === cat
-                    ? 'bg-white text-[#064E3B]'
-                    : 'bg-black/20 text-white/90 hover:bg-black/35'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
+              {RULE_PILLARS.map((pillar, idx) => (
+                <div
+                  key={pillar.id}
+                  className={`p-4 sm:p-5 space-y-3 ${
+                    idx >= 2 ? 'sm:border-t sm:border-[#E2E8F0]' : ''
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3
+                      className={`text-xs font-black uppercase tracking-wider ${pillar.accentClass}`}
+                    >
+                      {pillar.title}
+                    </h3>
+                    <span
+                      className={`px-2 py-0.5 rounded-md border text-[10px] font-black tabular-nums shrink-0 ${pillar.badgeClass}`}
+                    >
+                      {pillar.badge}
+                    </span>
+                  </div>
+
+                  <ul className="space-y-1.5 text-xs text-[#334155] leading-snug">
+                    {pillar.bullets.map((bullet) => (
+                      <li key={bullet} className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#CBD5E1] mt-1.5 shrink-0" />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* SEARCHABLE & CATEGORIZED QUICK Q&A LOOKUP */}
+          <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-4 py-3.5 bg-[#F4F7FB] border-b border-[#E2E8F0] space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#0A1526]">
+                  Quick Q&amp;A Lookup
+                </h2>
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={faqQuery}
+                    onChange={(e) => {
+                      setFaqQuery(e.target.value);
+                      setOpenIndex(0);
+                    }}
+                    placeholder="Search (e.g. shoes, PK, forfeit)..."
+                    className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg text-[#0A1526] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#059669]"
+                  />
+                  {faqQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setFaqQuery('')}
+                      aria-label="Clear search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0A1526] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setFaqCategory(cat);
+                      setOpenIndex(0);
+                    }}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                      faqCategory === cat
+                        ? 'bg-[#0A1526] text-white'
+                        : 'bg-white border border-[#D5DFEC] text-[#475569] hover:text-[#0A1526]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {visibleFaqs.length === 0 ? (
+              <div className="px-5 py-8 text-center text-xs font-semibold text-[#64748B]">
+                No matching questions found for "{faqQuery}".
+              </div>
+            ) : (
+              <div className="divide-y divide-[#EEF2F6]">
+                {visibleFaqs.map((faq, idx) => {
+                  const isOpen = openIndex === idx;
+                  return (
+                    <div key={faq.q} className={isOpen ? 'bg-[#F4F7FB]/70' : 'bg-white'}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenIndex(isOpen ? null : idx)}
+                        className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`hidden sm:inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider shrink-0 ${getFaqBadge(
+                              faq.category
+                            )}`}
+                          >
+                            {faq.category}
+                          </span>
+                          <span className="text-xs sm:text-sm font-extrabold text-[#0A1526]">
+                            {faq.q}
+                          </span>
+                        </div>
+                        {isOpen ? (
+                          <ChevronUp className="w-4 h-4 text-[#059669] shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-[#94A3B8] shrink-0" />
+                        )}
+                      </button>
+                      {isOpen && (
+                        <div className="px-4 sm:px-5 pb-4 text-xs sm:text-sm text-[#475569] leading-relaxed">
+                          {faq.a}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
 
-        <div className="divide-y divide-[#EEF2F6]">
-          {visibleFaqs.map((faq, idx) => {
-            const isOpen = openIndex === idx;
-            return (
-              <div key={faq.q} className={isOpen ? 'bg-[#F4F7FB]/70' : 'bg-white'}>
+        {/* RIGHT 1/3 STICKY SIDEBAR: SEASONS & REGISTRATION + MATCHDAY CHECKLIST */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-5">
+          <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-4 py-3 kinetic-gradient text-white flex items-center justify-between gap-2">
+              <h2 className="text-xs font-black uppercase tracking-wider">
+                Seasons &amp; Registration
+              </h2>
+              <span className="text-[11px] font-bold text-white/90">Winter &amp; Spring</span>
+            </div>
+
+            <div className="p-4 space-y-3.5">
+              <p className="text-xs text-[#475569] leading-relaxed">
+                Matches run on <strong className="text-[#0A1526]">weekend evenings (Central Time)</strong> across two skill tiers. Register a full squad (up to 12 players) or reach out as a free agent.
+              </p>
+
+              <div className="space-y-2 text-xs">
+                <div className="p-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-between gap-2">
+                  <span className="font-black text-[#059669]">Division A</span>
+                  <span className="font-bold text-[#064E3B]">Competitive / Upper</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-between gap-2">
+                  <span className="font-black text-[#2563EB]">Division B</span>
+                  <span className="font-bold text-[#1E3A8A]">Open / Recreational</span>
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-3 border-t border-[#E2E8F0]">
+                <a
+                  href={CONTACT_FORM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold transition-colors"
+                >
+                  <span>Registration / Contact Form</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+
                 <button
                   type="button"
-                  onClick={() => setOpenIndex(isOpen ? null : idx)}
-                  className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                  onClick={() => navigateTo(PAGE_TO_HASH.news)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#F8FAFC] border border-[#D5DFEC] hover:border-[#059669] text-[#0A1526] text-xs font-extrabold transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`hidden sm:inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider shrink-0 ${getFaqBadge(
-                        faq.category
-                      )}`}
-                    >
-                      {faq.category}
-                    </span>
-                    <span className="text-sm font-extrabold text-[#0A1526]">{faq.q}</span>
-                  </div>
-                  {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-[#059669] shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-[#94A3B8] shrink-0" />
-                  )}
+                  <span>Check Season News &amp; Deadlines</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
-                {isOpen && (
-                  <div className="px-5 pb-4 text-sm text-[#475569] leading-relaxed">
-                    {faq.a}
-                  </div>
-                )}
               </div>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* 4. SEASON REGISTRATION & MATCHDAY DESK CALLOUT */}
-      <section className="kinetic-gradient text-white rounded-2xl p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1 max-w-2xl">
-          <h2 className="text-base sm:text-lg font-black tracking-tight">
-            Season Registration &amp; Matchday Desk
-          </h2>
-          <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
-            Team registration opens ahead of each Winter and Spring season across Division A and Division B. Check News for registration windows and deposit deadlines, or speak with league directors at the F.O. Moxley scorekeeper desk on matchdays.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigateTo(PAGE_TO_HASH.news)}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-[#064E3B] hover:bg-[#D1FAE5] text-xs font-black transition-colors shrink-0 cursor-pointer self-start sm:self-auto"
-        >
-          <span>Registration Updates</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </section>
+              <p className="text-[11px] text-[#64748B] leading-snug">
+                Or speak with league directors at the F.O. Moxley scorekeeper desk on matchdays.
+              </p>
+            </div>
+          </section>
+
+          <section className="bg-[#FFFBEB] border border-[#FCD34D] rounded-2xl p-4 space-y-2.5 shadow-xs">
+            <h3 className="text-[11px] font-black uppercase tracking-wider text-[#B45309]">
+              Matchday Checklist
+            </h3>
+            <ul className="space-y-2 text-xs font-semibold text-[#451A03]">
+              {[
+                'Flat non-marking shoes (no cleats or boots)',
+                'Matching shirt color (true black only)',
+                'Shin guards optional',
+                'No gum or spitting on court (yellow card)',
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#D97706] mt-0.5 shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 };
