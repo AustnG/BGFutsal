@@ -197,6 +197,15 @@ export function computeDivisionStandings(
 
     home.gp += 1;
     away.gp += 1;
+
+    if (m.forfeit === 'both') {
+      home.losses += 1;
+      away.losses += 1;
+      home.form.push('L');
+      away.form.push('L');
+      continue;
+    }
+
     home.gf += hs;
     home.ga += as;
     away.gf += as;
@@ -311,6 +320,7 @@ export interface TeamAllTimeProfile {
   wins: number;
   draws: number;
   losses: number;
+  forfeits: number;
   gf: number;
   ga: number;
   gd: number;
@@ -358,6 +368,7 @@ export function computeTeamProfile(
   let losses = 0;
   let gf = 0;
   let ga = 0;
+  let forfeits = 0;
 
   for (const m of teamMatches) {
     if (m.status !== 'final' || m.homeScore === null || m.awayScore === null) continue;
@@ -365,6 +376,17 @@ export function computeTeamProfile(
     const scored = isHome ? m.homeScore : m.awayScore;
     const conceded = isHome ? m.awayScore : m.homeScore;
     gp += 1;
+    if (
+      m.forfeit === 'both' ||
+      (isHome && m.forfeit === 'home') ||
+      (!isHome && m.forfeit === 'away')
+    ) {
+      forfeits += 1;
+    }
+    if (m.forfeit === 'both') {
+      losses += 1;
+      continue;
+    }
     gf += scored;
     ga += conceded;
     if (scored > conceded) wins += 1;
@@ -426,6 +448,7 @@ export function computeTeamProfile(
     wins,
     draws,
     losses,
+    forfeits,
     gf,
     ga,
     gd: gf - ga,

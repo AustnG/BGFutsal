@@ -241,9 +241,13 @@ export async function fetchLiveLeagueDatabase(): Promise<{ data: LeagueDatabase;
         rawStatus === 'final' || rawStatus === 'cancelled' || rawStatus === 'unrecorded'
           ? rawStatus
           : 'scheduled';
-      const rawForfeit = (r.forfeit || 'none').toLowerCase();
+      const rawForfeit = (r.forfeit || '').trim().toLowerCase();
       const forfeit: MatchForfeit =
-        rawForfeit === 'home' || rawForfeit === 'away' ? rawForfeit : 'none';
+        rawForfeit === 'home' || rawForfeit === 'away'
+          ? rawForfeit
+          : rawForfeit === 'both' || rawForfeit === 'mutual'
+            ? 'both'
+            : 'none';
 
       return {
         id: r.match_id,

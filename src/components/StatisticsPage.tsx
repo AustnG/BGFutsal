@@ -75,6 +75,7 @@ interface ClubStatRow {
   wins: number;
   draws: number;
   losses: number;
+  forfeits: number;
   gf: number;
   ga: number;
   gd: number;
@@ -264,11 +265,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
     let twoGoalGames = 0;
     let threeFourGames = 0;
     let blowoutGames = 0;
+    let lowScoringGames = 0;
+    let midScoringGames = 0;
     let tenPlusGoalGames = 0;
-    let homeWins = 0;
-    let awayWins = 0;
-    let homeGoalsTotal = 0;
-    let awayGoalsTotal = 0;
+    let scoredMatchCount = 0;
     let divAMatches = 0;
     let divAGoals = 0;
     let divBMatches = 0;
@@ -319,6 +319,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           wins: 0,
           draws: 0,
           losses: 0,
+          forfeits: 0,
           gf: 0,
           ga: 0,
           gd: 0,
@@ -346,17 +347,42 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
     };
 
     for (const m of finalMatches) {
+      const home = getOrCreate(m.homeTeam, m.seasonId, m.divisionId);
+      const away = getOrCreate(m.awayTeam, m.seasonId, m.divisionId);
+
+      if (m.forfeit === 'home') home.forfeits += 1;
+      else if (m.forfeit === 'away') away.forfeits += 1;
+      else if (m.forfeit === 'both') {
+        home.forfeits += 1;
+        away.forfeits += 1;
+      }
+
+      if (m.forfeit === 'both') {
+        home.gp += 1;
+        away.gp += 1;
+        home.losses += 1;
+        away.losses += 1;
+        home.curWinStreak = 0;
+        away.curWinStreak = 0;
+        home.curUnbeatenStreak = 0;
+        away.curUnbeatenStreak = 0;
+        home.curUnbeatenWins = 0;
+        away.curUnbeatenWins = 0;
+        home.curUnbeatenDraws = 0;
+        away.curUnbeatenDraws = 0;
+        continue;
+      }
+
       const hs = m.homeScore!;
       const as = m.awayScore!;
       const margin = Math.abs(hs - as);
       const combined = hs + as;
+      scoredMatchCount += 1;
       totalGoals += combined;
-      if (combined >= 10) tenPlusGoalGames += 1;
+      if (combined <= 4) lowScoringGames += 1;
+      else if (combined <= 9) midScoringGames += 1;
+      else tenPlusGoalGames += 1;
       if (m.homePk !== null && m.awayPk !== null) pkShootouts += 1;
-      homeGoalsTotal += hs;
-      awayGoalsTotal += as;
-      if (hs > as) homeWins += 1;
-      else if (as > hs) awayWins += 1;
 
       if (hs === 0) totalCleanSheets += 1;
       if (as === 0) totalCleanSheets += 1;
@@ -411,9 +437,6 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         divBMatches += 1;
         divBGoals += combined;
       }
-
-      const home = getOrCreate(m.homeTeam, m.seasonId, m.divisionId);
-      const away = getOrCreate(m.awayTeam, m.seasonId, m.divisionId);
 
       home.gp += 1;
       away.gp += 1;
@@ -787,6 +810,12 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       [...qualPool].sort((a, b) => a.gapg - b.gapg || b.cleanSheets - a.cleanSheets)[0] || null;
     const shutoutLeader =
       [...clubs].sort((a, b) => b.cleanSheets - a.cleanSheets || a.gapg - b.gapg)[0] || null;
+    const topAttack =
+      [...qualPool].sort((a, b) => b.gpg - a.gpg || b.gf - a.gf)[0] || null;
+    const bestGoalDiff =
+      [...clubs].sort((a, b) => b.gd - a.gd || b.gf - a.gf)[0] || null;
+    const highestWinPct =
+      [...qualPool].sort((a, b) => b.winPct - a.winPct || b.wins - a.wins)[0] || null;
 
     const allScopedUpsets = eloData.allUpsets.filter((u) => {
       if (!isAllTime && selectedSeason && u.seasonId !== selectedSeason.id) return false;
@@ -815,12 +844,14 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       Array.from(upsetCounts.values()).sort(
         (a, b) => b.count - a.count || b.maxGap - a.maxGap
       )[0] || null;
+    const biggestUpset = allScopedUpsets[0] || null;
 
     const biggestClimber = !isAllTime
       ? [...clubs].filter((c) => c.gp > 0).sort((a, b) => b.eloDelta - a.eloDelta)[0] || null
       : [...clubs].sort((a, b) => b.peakElo - a.peakElo)[0] || null;
 
     const highScoring = [...finalMatches]
+      .filter((m) => m.forfeit !== 'both')
       .sort((a, b) => b.homeScore! + b.awayScore! - (a.homeScore! + a.awayScore!))
       .slice(0, 8);
 
@@ -886,19 +917,18 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
     return {
       matchCount,
+      scoredMatchCount,
       totalGoals,
-      goalsPerMatch: matchCount > 0 ? totalGoals / matchCount : 0,
+      goalsPerMatch: scoredMatchCount > 0 ? totalGoals / scoredMatchCount : 0,
       totalCleanSheets,
       pkShootouts,
       oneGoalGames,
       twoGoalGames,
       blowoutGames,
+      lowScoringGames,
+      midScoringGames,
       tenPlusGoalGames,
-      homeWins,
-      awayWins,
       drawsCount,
-      homeGpg: matchCount > 0 ? homeGoalsTotal / matchCount : 0,
-      awayGpg: matchCount > 0 ? awayGoalsTotal / matchCount : 0,
       divAGpg: divAMatches > 0 ? divAGoals / divAMatches : 0,
       divBGpg: divBMatches > 0 ? divBGoals / divBMatches : 0,
       clubs,
@@ -914,6 +944,9 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       activeHotStreak,
       playoffPedigree,
       biggestRivalry,
+      topAttack,
+      bestGoalDiff,
+      highestWinPct,
       seasonTrends,
       toughestSchedule,
       overperformer,
@@ -922,6 +955,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       brickWall,
       shutoutLeader,
       giantKiller,
+      biggestUpset,
       biggestClimber,
       highScoring,
       scopedUpsets: allScopedUpsets.slice(0, 8),
@@ -1075,26 +1109,30 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
   };
 
   const closePct =
-    analytics.matchCount > 0
-      ? Math.round(((analytics.oneGoalGames + analytics.twoGoalGames) / analytics.matchCount) * 100)
+    analytics.scoredMatchCount > 0
+      ? Math.round(((analytics.oneGoalGames + analytics.twoGoalGames) / analytics.scoredMatchCount) * 100)
       : 0;
   const oneGoalPct =
-    analytics.matchCount > 0
-      ? Math.round((analytics.oneGoalGames / analytics.matchCount) * 100)
+    analytics.scoredMatchCount > 0
+      ? Math.round((analytics.oneGoalGames / analytics.scoredMatchCount) * 100)
       : 0;
   const blowoutPct =
-    analytics.matchCount > 0
-      ? Math.round((analytics.blowoutGames / analytics.matchCount) * 100)
+    analytics.scoredMatchCount > 0
+      ? Math.round((analytics.blowoutGames / analytics.scoredMatchCount) * 100)
       : 0;
   const tenPlusPct =
-    analytics.matchCount > 0
-      ? Math.round((analytics.tenPlusGoalGames / analytics.matchCount) * 100)
+    analytics.scoredMatchCount > 0
+      ? Math.round((analytics.tenPlusGoalGames / analytics.scoredMatchCount) * 100)
       : 0;
-  const homeWinPct =
-    analytics.matchCount > 0 ? Math.round((analytics.homeWins / analytics.matchCount) * 100) : 0;
-  const awayWinPct =
-    analytics.matchCount > 0 ? Math.round((analytics.awayWins / analytics.matchCount) * 100) : 0;
-  const drawPct = Math.max(0, 100 - homeWinPct - awayWinPct);
+  const lowScoringPct =
+    analytics.scoredMatchCount > 0
+      ? Math.round((analytics.lowScoringGames / analytics.scoredMatchCount) * 100)
+      : 0;
+  const highScoringPct = tenPlusPct;
+  const midScoringPct =
+    analytics.scoredMatchCount > 0
+      ? Math.max(0, 100 - lowScoringPct - highScoringPct)
+      : 0;
 
   const pulseMetrics = [
     {
@@ -1524,128 +1562,176 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           </div>
         </div>
 
-        {/* Row 3: Mode-Aware Storylines, Streaks, Playoffs & Rivalries */}
-        {(() => {
-          const showHotStreak = isCurrentSeason;
-          const showPlayoff = isAllTime || Boolean(analytics.playoffPedigree);
-          const showRivalry = isAllTime || Boolean(analytics.biggestRivalry);
-          const cardCount = 1 + (showHotStreak ? 1 : 0) + (showPlayoff ? 1 : 0) + (showRivalry ? 1 : 0);
-          const gridColsClass =
-            cardCount === 1
-              ? 'grid-cols-1'
-              : cardCount === 2
-                ? 'grid-cols-1 sm:grid-cols-2'
-                : cardCount === 3
-                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-                  : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
-
-          return (
-            <div
-              className={`grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-t border-[#E2E8F0]`}
-            >
-              <div className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#E11D48]">
-                  <HeartCrack className="w-3.5 h-3.5" />
-                  <span>Heartbreak Award</span>
+        {/* Row 3: Fixed 4-Column Storylines, Streaks, Playoffs & Rivalries (Heartbreak aligned under Clutch Kings) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-t border-[#E2E8F0]">
+          {/* Col 1: Heartbreak Award (directly under Clutch Kings) */}
+          <div className="p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#E11D48]">
+              <HeartCrack className="w-3.5 h-3.5" />
+              <span>Heartbreak Award</span>
+            </div>
+            {analytics.heartbreakLeader ? (
+              <>
+                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  {analytics.heartbreakLeader.oneGoalLosses}{' '}
+                  {analytics.heartbreakLeader.oneGoalLosses === 1
+                    ? 'One-Goal Loss'
+                    : 'One-Goal Losses'}
                 </div>
-                {analytics.heartbreakLeader ? (
-                  <>
-                    <div className="text-lg font-black text-[#0A1526] tabular-nums">
-                      {analytics.heartbreakLeader.oneGoalLosses}{' '}
-                      {analytics.heartbreakLeader.oneGoalLosses === 1
-                        ? 'One-Goal Loss'
-                        : 'One-Goal Losses'}
-                    </div>
-                    <div className="text-xs font-bold text-[#475569] truncate">
-                      {analytics.heartbreakLeader.teamName} ({analytics.heartbreakLeader.oneGoalWins}-
-                      {analytics.heartbreakLeader.oneGoalLosses} in 1-goal gms)
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-xs text-[#64748B]">No 1-goal losses recorded</div>
-                )}
+                <div className="text-xs font-bold text-[#475569] truncate">
+                  {analytics.heartbreakLeader.teamName} ({analytics.heartbreakLeader.oneGoalWins}-
+                  {analytics.heartbreakLeader.oneGoalLosses} in 1-goal gms)
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64748B]">No 1-goal losses recorded</div>
+            )}
+          </div>
+
+          {/* Col 2: Active Hot Streak (Current Season) or Top Attack (Past / All-Time) */}
+          {isCurrentSeason ? (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                <Activity className="w-3.5 h-3.5" />
+                <span>Active Hot Streak</span>
               </div>
-
-              {showHotStreak && (
-                <div className="p-4 space-y-1">
-                  <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
-                    <Activity className="w-3.5 h-3.5" />
-                    <span>Active Hot Streak</span>
+              {analytics.activeHotStreak ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    {analytics.activeHotStreak.curWinStreak ===
+                    analytics.activeHotStreak.curUnbeatenStreak
+                      ? `${analytics.activeHotStreak.curWinStreak} Straight Wins`
+                      : `${analytics.activeHotStreak.curUnbeatenStreak} Unbeaten (${analytics.activeHotStreak.curUnbeatenWins}W-${analytics.activeHotStreak.curUnbeatenDraws}D)`}
                   </div>
-                  {analytics.activeHotStreak ? (
-                    <>
-                      <div className="text-lg font-black text-[#0A1526] tabular-nums">
-                        {analytics.activeHotStreak.curWinStreak ===
-                        analytics.activeHotStreak.curUnbeatenStreak
-                          ? `${analytics.activeHotStreak.curWinStreak} Straight Wins`
-                          : `${analytics.activeHotStreak.curUnbeatenStreak} Unbeaten (${analytics.activeHotStreak.curUnbeatenWins}W-${analytics.activeHotStreak.curUnbeatenDraws}D)`}
-                      </div>
-                      <div className="text-xs font-bold text-[#475569] truncate">
-                        {analytics.activeHotStreak.teamName}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="text-xs text-[#64748B]">No active 2+ match streak</div>
-                  )}
-                </div>
-              )}
-
-              {showPlayoff && (
-                <div className="p-4 space-y-1">
-                  <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
-                    <Trophy className="w-3.5 h-3.5" />
-                    <span>Playoff Pedigree</span>
+                  <div className="text-xs font-bold text-[#475569] truncate">
+                    {analytics.activeHotStreak.teamName}
                   </div>
-                  {analytics.playoffPedigree ? (
-                    <>
-                      <div className="text-lg font-black text-[#0A1526] tabular-nums">
-                        {analytics.playoffPedigree.wins}-{analytics.playoffPedigree.losses} (
-                        {Math.round(
-                          (analytics.playoffPedigree.wins /
-                            Math.max(1, analytics.playoffPedigree.gp)) *
-                            100
-                        )}
-                        %)
-                      </div>
-                      <div className="text-xs font-bold text-[#475569] truncate">
-                        {analytics.playoffPedigree.teamName}
-                        {analytics.playoffPedigree.titles > 0
-                          ? ` · ${analytics.playoffPedigree.titles} ${analytics.playoffPedigree.titles === 1 ? 'Title' : 'Titles'}`
-                          : ''}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="text-xs text-[#64748B]">No playoff matches recorded</div>
-                  )}
-                </div>
-              )}
-
-              {showRivalry && (
-                <div className="p-4 space-y-1">
-                  <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
-                    <Swords className="w-3.5 h-3.5" />
-                    <span>Biggest Rivalry</span>
-                  </div>
-                  {analytics.biggestRivalry ? (
-                    <>
-                      <div className="text-lg font-black text-[#0A1526] tabular-nums">
-                        {analytics.biggestRivalry.meetings} Meetings (
-                        {analytics.biggestRivalry.totalGoals}G)
-                      </div>
-                      <div className="text-xs font-bold text-[#475569] truncate">
-                        {analytics.biggestRivalry.teamAName} {analytics.biggestRivalry.aWins}-
-                        {analytics.biggestRivalry.draws}-{analytics.biggestRivalry.bWins}{' '}
-                        {analytics.biggestRivalry.teamBName}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="text-xs text-[#64748B]">No repeat matchups yet</div>
-                  )}
-                </div>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">No active 2+ match streak</div>
               )}
             </div>
-          );
-        })()}
+          ) : (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                <Zap className="w-3.5 h-3.5" />
+                <span>Top Attack (GF/G)</span>
+              </div>
+              {analytics.topAttack ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    {analytics.topAttack.gpg.toFixed(2)} GF / Gm
+                  </div>
+                  <div className="text-xs font-bold text-[#475569] truncate">
+                    {analytics.topAttack.teamName} ({analytics.topAttack.gf} goals in{' '}
+                    {analytics.topAttack.gp} GP)
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">-</div>
+              )}
+            </div>
+          )}
+
+          {/* Col 3: Playoff Pedigree (All-Time or when playoffs exist) or Best Goal Diff */}
+          {isAllTime || analytics.playoffPedigree ? (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                <Trophy className="w-3.5 h-3.5" />
+                <span>Playoff Pedigree</span>
+              </div>
+              {analytics.playoffPedigree ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    {analytics.playoffPedigree.wins}-{analytics.playoffPedigree.losses} (
+                    {Math.round(
+                      (analytics.playoffPedigree.wins /
+                        Math.max(1, analytics.playoffPedigree.gp)) *
+                        100
+                    )}
+                    %)
+                  </div>
+                  <div className="text-xs font-bold text-[#475569] truncate">
+                    {analytics.playoffPedigree.teamName}
+                    {analytics.playoffPedigree.titles > 0
+                      ? ` · ${analytics.playoffPedigree.titles} ${analytics.playoffPedigree.titles === 1 ? 'Title' : 'Titles'}`
+                      : ''}
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">No playoff matches recorded</div>
+              )}
+            </div>
+          ) : (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                <TrendingUp className="w-3.5 h-3.5" />
+                <span>Best Goal Diff</span>
+              </div>
+              {analytics.bestGoalDiff ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    {analytics.bestGoalDiff.gd > 0
+                      ? `+${analytics.bestGoalDiff.gd}`
+                      : analytics.bestGoalDiff.gd}{' '}
+                    GD
+                  </div>
+                  <div className="text-xs font-bold text-[#475569] truncate">
+                    {analytics.bestGoalDiff.teamName} ({analytics.bestGoalDiff.gf} GF /{' '}
+                    {analytics.bestGoalDiff.ga} GA)
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">-</div>
+              )}
+            </div>
+          )}
+
+          {/* Col 4: Biggest Rivalry (All-Time or repeat matchups) or Highest Win % */}
+          {isAllTime || analytics.biggestRivalry ? (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+                <Swords className="w-3.5 h-3.5" />
+                <span>Biggest Rivalry</span>
+              </div>
+              {analytics.biggestRivalry ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    {analytics.biggestRivalry.meetings} Meetings (
+                    {analytics.biggestRivalry.totalGoals}G)
+                  </div>
+                  <div className="text-xs font-bold text-[#475569] truncate">
+                    {analytics.biggestRivalry.teamAName} {analytics.biggestRivalry.aWins}-
+                    {analytics.biggestRivalry.draws}-{analytics.biggestRivalry.bWins}{' '}
+                    {analytics.biggestRivalry.teamBName}
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">No repeat matchups yet</div>
+              )}
+            </div>
+          ) : (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+                <Award className="w-3.5 h-3.5" />
+                <span>Highest Win %</span>
+              </div>
+              {analytics.highestWinPct ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    {analytics.highestWinPct.winPct.toFixed(0)}% Win Rate
+                  </div>
+                  <div className="text-xs font-bold text-[#475569] truncate">
+                    {analytics.highestWinPct.teamName} ({analytics.highestWinPct.wins}-
+                    {analytics.highestWinPct.draws}-{analytics.highestWinPct.losses})
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">-</div>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* CHAPTER 3: MASTER SORTABLE CLUB LEADERBOARD (All clubs for current season; 10/page paginated for All-Time) */}
@@ -2152,22 +2238,40 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
             <div className="pt-4 border-t border-[#E2E8F0] space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-extrabold text-[#0A1526]">Home vs. Away Split</span>
+                <span className="font-extrabold text-[#0A1526]">Match Scoring Tiers</span>
                 <span className="text-[11px] font-bold text-[#64748B] tabular-nums">
-                  Avg {analytics.homeGpg.toFixed(2)} vs {analytics.awayGpg.toFixed(2)} goals
+                  Avg {analytics.goalsPerMatch.toFixed(2)} goals / match
                 </span>
               </div>
 
               <div className="h-3 w-full rounded-full overflow-hidden flex bg-[#F1F5F9]">
-                <div style={{ width: `${homeWinPct}%` }} className="bg-[#059669]" />
-                <div style={{ width: `${drawPct}%` }} className="bg-[#94A3B8]" />
-                <div style={{ width: `${awayWinPct}%` }} className="bg-[#1E40AF]" />
+                <div
+                  style={{ width: `${lowScoringPct}%` }}
+                  className="bg-[#64748B]"
+                  title={`0-4 goals: ${analytics.lowScoringGames} matches (${lowScoringPct}%)`}
+                />
+                <div
+                  style={{ width: `${midScoringPct}%` }}
+                  className="bg-[#2563EB]"
+                  title={`5-9 goals: ${analytics.midScoringGames} matches (${midScoringPct}%)`}
+                />
+                <div
+                  style={{ width: `${highScoringPct}%` }}
+                  className="bg-[#059669]"
+                  title={`10+ goals: ${analytics.tenPlusGoalGames} matches (${highScoringPct}%)`}
+                />
               </div>
 
-              <div className="flex items-center justify-between text-[11px] font-extrabold tabular-nums">
-                <span className="text-[#059669]">Home Win {homeWinPct}%</span>
-                <span className="text-[#64748B]">Draw {drawPct}%</span>
-                <span className="text-[#1E40AF]">Away Win {awayWinPct}%</span>
+              <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold tabular-nums">
+                <span className="text-[#475569]">
+                  0-4G {lowScoringPct}% <span className="font-semibold text-[#64748B]">({analytics.lowScoringGames})</span>
+                </span>
+                <span className="text-[#2563EB]">
+                  5-9G {midScoringPct}% <span className="font-semibold text-[#64748B]">({analytics.midScoringGames})</span>
+                </span>
+                <span className="text-[#059669]">
+                  10+G {highScoringPct}% <span className="font-semibold text-[#64748B]">({analytics.tenPlusGoalGames})</span>
+                </span>
               </div>
             </div>
           </div>
@@ -2357,77 +2461,65 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
-            <div className="p-4 flex items-center justify-between gap-3">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
-                  <Swords className="w-3.5 h-3.5" />
-                  <span>Giant Killer (Most Elo Upsets)</span>
-                </div>
-                {analytics.giantKiller ? (
-                  <div className="text-sm font-black text-[#0A1526] truncate">
-                    {analytics.giantKiller.name}{' '}
-                    <span className="font-semibold text-[#64748B]">
-                      (up to -{analytics.giantKiller.maxGap} Elo underdog)
-                    </span>
-                  </div>
-                ) : (
-                  <div className="text-xs text-[#64748B]">No Elo upsets yet</div>
-                )}
+          {/* Row 1: Fixed 4-Column Elo Core Insights */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                <Swords className="w-3.5 h-3.5" />
+                <span>Giant Killer (Most Upsets)</span>
               </div>
-              {analytics.giantKiller && (
-                <span className="px-2.5 py-1 rounded-lg bg-[#FEF3C7] text-[#B45309] font-black text-xs tabular-nums shrink-0">
-                  {analytics.giantKiller.count}{' '}
-                  {analytics.giantKiller.count === 1 ? 'Upset' : 'Upsets'}
-                </span>
+              {analytics.giantKiller ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    {analytics.giantKiller.count}{' '}
+                    {analytics.giantKiller.count === 1 ? 'Upset' : 'Upsets'}
+                  </div>
+                  <div className="text-xs font-bold text-[#475569] truncate">
+                    {analytics.giantKiller.name} (up to -{analytics.giantKiller.maxGap} Elo)
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">No Elo upsets yet</div>
               )}
             </div>
 
-            <div className="p-4 flex items-center justify-between gap-3">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>
-                    {!isAllTime ? 'Biggest Elo Climber' : 'Highest All-Time Peak Elo'}
-                  </span>
-                </div>
-                {analytics.biggestClimber ? (
-                  <div className="text-sm font-black text-[#0A1526] truncate">
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                <TrendingUp className="w-3.5 h-3.5" />
+                <span>
+                  {!isAllTime ? 'Biggest Elo Climber' : 'Highest All-Time Peak Elo'}
+                </span>
+              </div>
+              {analytics.biggestClimber ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    {!isAllTime
+                      ? `${analytics.biggestClimber.eloDelta >= 0 ? '+' : ''}${analytics.biggestClimber.eloDelta} Elo`
+                      : `${analytics.biggestClimber.peakElo} Peak`}
+                  </div>
+                  <div className="text-xs font-bold text-[#475569] truncate">
                     {analytics.biggestClimber.teamName}{' '}
-                    <span className="font-semibold text-[#64748B]">
-                      {isAllTime && analytics.biggestClimber.peakSeason
-                        ? `(${analytics.biggestClimber.peakSeason})`
-                        : `(${isCurrentSeason ? 'Now' : 'End'} ${analytics.biggestClimber.elo} Elo)`}
-                    </span>
+                    {isAllTime && analytics.biggestClimber.peakSeason
+                      ? `(${analytics.biggestClimber.peakSeason})`
+                      : `(${isCurrentSeason ? 'Now' : 'End'} ${analytics.biggestClimber.elo})`}
                   </div>
-                ) : (
-                  <div className="text-xs text-[#64748B]">-</div>
-                )}
-              </div>
-              {analytics.biggestClimber && (
-                <span className="px-2.5 py-1 rounded-lg bg-[#D1FAE5] text-[#065F46] font-black text-xs tabular-nums shrink-0">
-                  {!isAllTime
-                    ? `${analytics.biggestClimber.eloDelta >= 0 ? '+' : ''}${analytics.biggestClimber.eloDelta} Elo`
-                    : `${analytics.biggestClimber.peakElo} Peak`}
-                </span>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">-</div>
               )}
             </div>
-          </div>
 
-          {/* Schedule Strength & Table Rank vs. Elo Rank Spotlight */}
-          <div
-            className={`grid grid-cols-1 ${
-              !isAllTime ? 'md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]' : ''
-            } border-t border-[#E2E8F0] bg-[#F8FAFC]/60`}
-          >
-            <div className="p-4 flex items-center justify-between gap-3">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
-                  <Gauge className="w-3.5 h-3.5" />
-                  <span>{isAllTime ? 'Career Toughest Schedule' : 'Toughest Schedule'}</span>
-                </div>
-                {analytics.toughestSchedule ? (
-                  <div className="text-sm font-black text-[#0A1526] truncate">
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+                <Gauge className="w-3.5 h-3.5" />
+                <span>{isAllTime ? 'Career Toughest Schedule' : 'Toughest Schedule'}</span>
+              </div>
+              {analytics.toughestSchedule ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    {analytics.toughestSchedule.avgOppElo} Opp Elo
+                  </div>
+                  <div className="text-xs font-bold text-[#475569] truncate">
                     <button
                       type="button"
                       disabled={!analytics.toughestSchedule.teamId}
@@ -2439,22 +2531,38 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                     >
                       {analytics.toughestSchedule.teamName}
                     </button>{' '}
-                    <span className="font-semibold text-[#64748B]">
-                      ({analytics.toughestSchedule.record})
-                    </span>
+                    ({analytics.toughestSchedule.record})
                   </div>
-                ) : (
-                  <div className="text-xs text-[#64748B]">Not enough matches yet</div>
-                )}
-              </div>
-              {analytics.toughestSchedule && (
-                <span className="px-2.5 py-1 rounded-lg bg-[#DBEAFE] text-[#1E40AF] font-black text-xs tabular-nums shrink-0">
-                  {analytics.toughestSchedule.avgOppElo} Opp Elo
-                </span>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">Not enough matches yet</div>
               )}
             </div>
 
-            {!isAllTime && (
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#E11D48]">
+                <Zap className="w-3.5 h-3.5" />
+                <span>Biggest Single Upset</span>
+              </div>
+              {analytics.biggestUpset ? (
+                <>
+                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                    -{analytics.biggestUpset.eloGap} Elo Gap
+                  </div>
+                  <div className="text-xs font-bold text-[#475569] truncate">
+                    {analytics.biggestUpset.winnerName} {analytics.biggestUpset.score} vs{' '}
+                    {analytics.biggestUpset.loserName}
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs text-[#64748B]">No Elo upsets yet</div>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2 (Single-Season Only): 2-Column Aligned Table vs. Elo Spotlight */}
+          {!isAllTime && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-t border-[#E2E8F0] bg-[#F8FAFC]/60">
               <div className="p-4 flex items-center justify-between gap-3">
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
@@ -2489,9 +2597,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   </span>
                 )}
               </div>
-            )}
 
-            {!isAllTime && (
               <div className="p-4 flex items-center justify-between gap-3">
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
@@ -2526,8 +2632,8 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   </span>
                 )}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">

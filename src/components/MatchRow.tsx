@@ -199,9 +199,11 @@ export const MatchRow: React.FC<MatchRowProps> = ({
           </span>
           <span className="text-[11px] font-medium text-[#64748B]">
             {isFinal
-              ? match.forfeit !== 'none'
-                ? 'Final (FF)'
-                : 'Final'
+              ? match.forfeit === 'both'
+                ? 'Double FF'
+                : match.forfeit !== 'none'
+                  ? 'Final (FF)'
+                  : 'Final'
               : isCancelled
                 ? 'Cancelled'
                 : roundTag || 'CT'}
@@ -283,11 +285,13 @@ export const MatchRow: React.FC<MatchRowProps> = ({
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-semibold text-[#64748B]">
               {isFinal
-                ? match.forfeit !== 'none'
-                  ? 'Final (FF)'
-                  : hasPk
-                    ? `Final (PK ${match.homePk}-${match.awayPk})`
-                    : 'Final'
+                ? match.forfeit === 'both'
+                  ? 'Double FF'
+                  : match.forfeit !== 'none'
+                    ? 'Final (FF)'
+                    : hasPk
+                      ? `Final (PK ${match.homePk}-${match.awayPk})`
+                      : 'Final'
                 : isCancelled
                   ? 'Cancelled'
                   : 'Scheduled'}

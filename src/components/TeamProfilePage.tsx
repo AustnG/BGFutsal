@@ -178,18 +178,23 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       const oppName = oppId ? teamLookup.byId.get(oppId)?.name || oppRaw : oppRaw;
       const oppKey = oppId || normalizeName(oppRaw);
 
-      gf += myGoals;
-      ga += oppGoals;
-      if (oppGoals === 0) cleanSheets += 1;
+      const isMutualForfeit = m.forfeit === 'both';
+
+      if (!isMutualForfeit) {
+        gf += myGoals;
+        ga += oppGoals;
+        if (oppGoals === 0) cleanSheets += 1;
+      }
 
       const margin = myGoals - oppGoals;
-      if (margin > 0) wins += 1;
+      if (isMutualForfeit) losses += 1;
+      else if (margin > 0) wins += 1;
       else if (margin < 0) losses += 1;
       else draws += 1;
 
-      let won = margin > 0;
-      let lost = margin < 0;
-      if (margin === 0 && m.homePk !== null && m.awayPk !== null) {
+      let won = !isMutualForfeit && margin > 0;
+      let lost = isMutualForfeit || margin < 0;
+      if (!isMutualForfeit && margin === 0 && m.homePk !== null && m.awayPk !== null) {
         const myPk = isHome ? m.homePk : m.awayPk;
         const oppPk = isHome ? m.awayPk : m.homePk;
         if (myPk > oppPk) won = true;
@@ -201,7 +206,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         else if (lost) playoffLosses += 1;
       }
 
-      if (margin > 0) {
+      if (!isMutualForfeit && margin > 0) {
         curStreak += 1;
         if (curStreak > bestStreak) bestStreak = curStreak;
         if (margin === 1) oneGoalWins += 1;
@@ -215,7 +220,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         }
       } else {
         curStreak = 0;
-        if (margin === -1) oneGoalLosses += 1;
+        if (!isMutualForfeit && margin === -1) oneGoalLosses += 1;
       }
 
       const r = rivalsMap.get(oppKey) || {
@@ -230,9 +235,12 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         ga: 0,
       };
       r.gp += 1;
-      r.gf += myGoals;
-      r.ga += oppGoals;
-      if (margin > 0) r.w += 1;
+      if (!isMutualForfeit) {
+        r.gf += myGoals;
+        r.ga += oppGoals;
+      }
+      if (isMutualForfeit) r.l += 1;
+      else if (margin > 0) r.w += 1;
       else if (margin < 0) r.l += 1;
       else r.d += 1;
       rivalsMap.set(oppKey, r);
@@ -1179,7 +1187,8 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
 
                   let outcome: 'W' | 'D' | 'L' | 'S' = 'S';
                   if (isFinal && teamScore !== null && oppScore !== null) {
-                    if (teamScore > oppScore) outcome = 'W';
+                    if (m.forfeit === 'both') outcome = 'L';
+                    else if (teamScore > oppScore) outcome = 'W';
                     else if (teamScore < oppScore) outcome = 'L';
                     else if (hasPk && teamPk !== null && oppPk !== null) {
                       outcome = teamPk > oppPk ? 'W' : 'L';

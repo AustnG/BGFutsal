@@ -44,7 +44,7 @@ export interface SeasonTeam {
 
 export type MatchStage = 'regular' | 'playoff';
 export type MatchStatus = 'scheduled' | 'final' | 'cancelled' | 'unrecorded';
-export type MatchForfeit = 'none' | 'home' | 'away';
+export type MatchForfeit = 'none' | 'home' | 'away' | 'both';
 
 export interface Match {
   id: string;

@@ -73,6 +73,20 @@ function parseHexColor(hex: string): ParsedColor {
   };
 }
 
+function buildSmoothBumpPath(coords: { x: number; y: number }[]): string {
+  if (coords.length === 0) return '';
+  if (coords.length === 1) return `M ${coords[0].x} ${coords[0].y}`;
+
+  let d = `M ${coords[0].x} ${coords[0].y}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[i];
+    const p1 = coords[i + 1];
+    const midX = (p0.x + p1.x) / 2;
+    d += ` C ${midX} ${p0.y}, ${midX} ${p1.y}, ${p1.x} ${p1.y}`;
+  }
+  return d;
+}
+
 export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
   division,
   gameweeks,
@@ -84,8 +98,8 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
   const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
   const [pinnedTeam, setPinnedTeam] = useState<string | null>(null);
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
-  const chartContainerRef = useRef<HTMLDivElement | null>(null);
-  const [containerWidth, setContainerWidth] = useState<number>(640);
+  const chartScrollerRef = useRef<HTMLDivElement | null>(null);
+  const [plotContainerWidth, setPlotContainerWidth] = useState<number>(520);
 
   // Reset local filter/pin when switching divisions or seasons
   useEffect(() => {
@@ -95,11 +109,11 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
   }, [division?.id, series.length]);
 
   useEffect(() => {
-    const el = chartContainerRef.current;
+    const el = chartScrollerRef.current;
     if (!el) return;
     const update = () => {
-      const next = Math.max(320, Math.floor(el.clientWidth));
-      setContainerWidth(next);
+      const next = Math.max(160, Math.floor(el.clientWidth));
+      setPlotContainerWidth(next);
     };
     update();
     if (typeof ResizeObserver === 'undefined') return;
@@ -108,10 +122,20 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
     return () => ro.disconnect();
   }, []);
 
+  // Auto-scroll to the latest gameweeks whenever division or GW count changes
+  useEffect(() => {
+    const el = chartScrollerRef.current;
+    if (!el) return;
+    const raf = requestAnimationFrame(() => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [division?.id, gameweeks.length]);
+
   const isDivA = division
     ? division.tier === 1 || division.name.toLowerCase().includes('a')
     : true;
-  const accentColor = isDivA ? '#059669' : '#1E40AF';
+  const accentColor = isDivA ? '#059669' : '#2563EB';
 
   // Enrich series with resolved color metadata and movement stats
   const enrichedSeries = useMemo(() => {
@@ -143,18 +167,16 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
   const teamCount = enrichedSeries.length;
   const rowHeight = teamCount <= 8 ? 38 : teamCount <= 12 ? 34 : 30;
   const topPad = 36;
-  const bottomPad = 14;
+  const bottomPad = 12;
   const svgHeight = topPad + teamCount * rowHeight + bottomPad;
 
-  const minSvgWidth = Math.max(380, gameweeks.length * 64 + 84);
-  const svgWidth = Math.max(containerWidth, minSvgWidth);
-
-  const axisDividerX = 34;
-  const padLeft = 58;
-  const padRight = 40;
+  const isCompactViewport = plotContainerWidth < 360;
+  const minColStep = isCompactViewport ? 52 : 66;
+  const padLeft = 24;
+  const padRight = 24;
+  const minSvgWidth = padLeft + Math.max(1, gameweeks.length - 1) * minColStep + padRight;
+  const svgWidth = Math.max(plotContainerWidth, minSvgWidth);
   const plotW = svgWidth - padLeft - padRight;
-  const colStep = gameweeks.length > 1 ? plotW / (gameweeks.length - 1) : plotW;
-  const shelfHalf = Math.min(11, colStep * 0.14);
 
   const xForGw = (gw: number) => {
     const idx = gameweeks.indexOf(gw);
@@ -191,28 +213,6 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
     if (aActive !== bActive) return aActive - bActive;
     return b.finalRank - a.finalRank;
   });
-
-  // Build crisp geometric broadcast polyline with flat horizontal anchor shelves at each GW
-  const buildBroadcastPath = (coords: { x: number; y: number }[]) => {
-    if (coords.length === 0) return '';
-    if (coords.length === 1) return `M ${coords[0].x} ${coords[0].y}`;
-
-    const segments: string[] = [];
-    for (let i = 0; i < coords.length; i++) {
-      const curr = coords[i];
-      if (i === 0) {
-        segments.push(`M ${curr.x} ${curr.y}`);
-        segments.push(`L ${curr.x + shelfHalf} ${curr.y}`);
-      } else if (i === coords.length - 1) {
-        segments.push(`L ${curr.x - shelfHalf} ${curr.y}`);
-        segments.push(`L ${curr.x} ${curr.y}`);
-      } else {
-        segments.push(`L ${curr.x - shelfHalf} ${curr.y}`);
-        segments.push(`L ${curr.x + shelfHalf} ${curr.y}`);
-      }
-    }
-    return segments.join(' ');
-  };
 
   const togglePin = (teamName: string) => {
     setPinnedTeam((prev) => (prev === teamName ? null : teamName));
@@ -285,7 +285,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                   filterMode === 'playoffs'
                     ? isDivA
                       ? 'bg-[#059669] text-white'
-                      : 'bg-[#1E40AF] text-white'
+                      : 'bg-[#2563EB] text-white'
                     : 'text-[#475569] hover:text-[#0A1526]'
                 }`}
               >
@@ -328,7 +328,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
             <div className="flex items-center gap-1.5">
               <span
-                className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+                className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{
                   backgroundColor: activeTeam.colorInfo.hex,
                   border: activeTeam.colorInfo.isVeryLight
@@ -392,415 +392,385 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
           </div>
         ) : (
           <span className="text-[11px] font-semibold text-[#64748B]">
-            Hover or click any team to inspect its week-by-week path
+            Hover or tap any team to inspect its week-by-week path
           </span>
         )}
       </div>
 
-      {/* Synchronized Split Layout: Crisp SVG Tracker + Right Broadcast Leaderboard Rail */}
-      <div className="overflow-x-auto clean-scroll">
-        <div className="flex min-w-[600px]">
-          {/* Left: Precision SVG Position Chart */}
-          <div ref={chartContainerRef} className="flex-1 min-w-[360px] bg-white">
-            <svg
-              width={svgWidth}
-              height={svgHeight}
-              viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-              className="block select-none"
-              role="img"
-              aria-label="Week by week rank progression chart"
-            >
-              {/* Header band background */}
-              <rect
-                x={0}
-                y={0}
-                width={svgWidth}
-                height={topPad}
-                fill="#F8FAFC"
-              />
+      {/* 3-Pane Split Layout: Sticky Left # Axis | Independently Scrollable Smooth Bump Chart | Synchronized Right Rail */}
+      <div className="flex items-stretch">
+        {/* Left: Sticky Rank Number Column */}
+        <div className="w-8 sm:w-9 shrink-0 border-r border-[#E2E8F0] bg-[#F8FAFC] select-none">
+          <div
+            style={{ height: topPad }}
+            className="flex items-center justify-center text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0]"
+          >
+            #
+          </div>
+          {Array.from({ length: teamCount }, (_, i) => i + 1).map((rank) => {
+            const isLeader = rank === 1;
+            const isPlayoff = rank <= playoffSpots;
+            const isCut = rank === playoffSpots && rank < teamCount;
+            return (
+              <div
+                key={rank}
+                style={{ height: rowHeight }}
+                className={`flex items-center justify-center text-[11px] font-black tabular-nums ${
+                  isLeader
+                    ? isDivA
+                      ? 'text-[#059669] bg-[#ECFDF5]/65'
+                      : 'text-[#2563EB] bg-[#EFF6FF]/65'
+                    : isPlayoff
+                      ? 'text-[#0A1526]'
+                      : 'text-[#94A3B8]'
+                } ${
+                  isCut
+                    ? isDivA
+                      ? 'border-b-2 border-b-[#059669]'
+                      : 'border-b-2 border-b-[#2563EB]'
+                    : 'border-b border-b-[#EEF2F7]'
+                }`}
+              >
+                {rank}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Middle: Independently Scrollable Broadcast Bump Chart */}
+        <div
+          ref={chartScrollerRef}
+          className="flex-1 min-w-0 overflow-x-auto clean-scroll bg-white"
+        >
+          <svg
+            width={svgWidth}
+            height={svgHeight}
+            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+            className="block select-none"
+            role="img"
+            aria-label="Week by week rank progression bump chart"
+          >
+            {/* Header band background */}
+            <rect x={0} y={0} width={svgWidth} height={topPad} fill="#F8FAFC" />
+            <line
+              x1={0}
+              x2={svgWidth}
+              y1={topPad}
+              y2={topPad}
+              stroke="#E2E8F0"
+              strokeWidth="1"
+            />
+
+            {/* Alternating horizontal rank bands */}
+            {Array.from({ length: teamCount }, (_, i) => i + 1).map((rank) => {
+              const rowTop = topPad + (rank - 1) * rowHeight;
+              const isLeader = rank === 1;
+              const rowFill = isLeader
+                ? isDivA
+                  ? '#ECFDF5'
+                  : '#EFF6FF'
+                : rank % 2 === 0
+                  ? '#F8FAFC'
+                  : '#FFFFFF';
+
+              return (
+                <g key={rank}>
+                  <rect
+                    x={0}
+                    y={rowTop}
+                    width={svgWidth}
+                    height={rowHeight}
+                    fill={rowFill}
+                    fillOpacity={isLeader ? 0.65 : 1}
+                  />
+                  <line
+                    x1={0}
+                    x2={svgWidth}
+                    y1={rowTop + rowHeight}
+                    y2={rowTop + rowHeight}
+                    stroke="#EEF2F7"
+                    strokeWidth="1"
+                  />
+                </g>
+              );
+            })}
+
+            {/* Vertical Game Week guide lines + column headers */}
+            {gameweeks.map((gw, idx) => {
+              const x = xForGw(gw);
+              const isLatest = idx === gameweeks.length - 1;
+              return (
+                <g key={gw}>
+                  <line
+                    x1={x}
+                    x2={x}
+                    y1={topPad}
+                    y2={topPad + teamCount * rowHeight}
+                    stroke={isLatest ? '#CBD5E1' : '#E2E8F0'}
+                    strokeWidth={isLatest ? 1.25 : 1}
+                    strokeDasharray={isLatest ? undefined : '2 3'}
+                  />
+                  <text
+                    x={x}
+                    y={topPad / 2 + 4}
+                    textAnchor="middle"
+                    className="text-[10px] font-extrabold uppercase tracking-wider tabular-nums"
+                    fill={isLatest ? '#0A1526' : '#64748B'}
+                  >
+                    GW {gw}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Playoff cutoff dashed line */}
+            {cutoffY !== null && (
               <line
                 x1={0}
                 x2={svgWidth}
-                y1={topPad}
-                y2={topPad}
-                stroke="#E2E8F0"
-                strokeWidth="1"
+                y1={cutoffY}
+                y2={cutoffY}
+                stroke={accentColor}
+                strokeWidth="1.75"
+                strokeDasharray="6 4"
               />
+            )}
 
-              {/* Left rank column header */}
-              <text
-                x={axisDividerX - 10}
-                y={topPad / 2 + 4}
-                textAnchor="end"
-                className="fill-[#64748B] text-[10px] font-extrabold uppercase tracking-wider"
-              >
-                #
-              </text>
+            {/* Smooth cubic S-curve team trajectories */}
+            {orderedForPaint.map((team) => {
+              const isActive = activeTeamName === team.teamName;
+              const inFilter = isTeamInFilter(team.finalRank);
+              const isDimmed =
+                (activeTeamName !== null && !isActive) ||
+                (activeTeamName === null && !inFilter);
 
-              {/* Row bands and left-axis rank numbers */}
-              {Array.from({ length: teamCount }, (_, i) => i + 1).map((rank) => {
-                const rowTop = topPad + (rank - 1) * rowHeight;
-                const y = yForRank(rank);
-                const isLeader = rank === 1;
-                const isPlayoff = rank <= playoffSpots;
-                const rowFill = isLeader
-                  ? isDivA
-                    ? '#ECFDF5'
-                    : '#EFF6FF'
-                  : rank % 2 === 0
-                    ? '#F8FAFC'
-                    : '#FFFFFF';
+              const coords = team.ranks.map((pt) => ({
+                x: xForGw(pt.gameweek),
+                y: yForRank(pt.rank),
+                pt,
+              }));
+              const pathD = buildSmoothBumpPath(coords);
+              const strokeWidth = isActive ? 3.75 : 2.5;
+              const needsCasing = team.colorInfo.isVeryLight;
 
-                return (
-                  <g key={rank}>
-                    <rect
-                      x={0}
-                      y={rowTop}
-                      width={svgWidth}
-                      height={rowHeight}
-                      fill={rowFill}
-                      fillOpacity={isLeader ? 0.65 : 1}
-                    />
-                    <line
-                      x1={0}
-                      x2={svgWidth}
-                      y1={rowTop + rowHeight}
-                      y2={rowTop + rowHeight}
-                      stroke="#EEF2F7"
-                      strokeWidth="1"
-                    />
-                    <text
-                      x={axisDividerX - 10}
-                      y={y + 4}
-                      textAnchor="end"
-                      className="text-[11px] font-black tabular-nums"
-                      fill={
-                        isLeader
-                          ? accentColor
-                          : isPlayoff
-                            ? '#0A1526'
-                            : '#94A3B8'
-                      }
-                    >
-                      {rank}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Crisp vertical divider separating left rank column from GW plot */}
-              <line
-                x1={axisDividerX}
-                x2={axisDividerX}
-                y1={0}
-                y2={topPad + teamCount * rowHeight}
-                stroke="#E2E8F0"
-                strokeWidth="1"
-              />
-
-              {/* Vertical Game Week guide lines + column headers */}
-              {gameweeks.map((gw, idx) => {
-                const x = xForGw(gw);
-                const isLatest = idx === gameweeks.length - 1;
-                return (
-                  <g key={gw}>
-                    <line
-                      x1={x}
-                      x2={x}
-                      y1={topPad}
-                      y2={topPad + teamCount * rowHeight}
-                      stroke={isLatest ? '#CBD5E1' : '#E2E8F0'}
-                      strokeWidth={isLatest ? 1.25 : 1}
-                      strokeDasharray={isLatest ? undefined : '2 3'}
-                    />
-                    <text
-                      x={x}
-                      y={topPad / 2 + 4}
-                      textAnchor="middle"
-                      className="text-[10px] font-extrabold uppercase tracking-wider tabular-nums"
-                      fill={isLatest ? '#0A1526' : '#64748B'}
-                    >
-                      GW {gw}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Playoff cutoff dashed line (spans across plot) */}
-              {cutoffY !== null && (
-                <line
-                  x1={axisDividerX}
-                  x2={svgWidth}
-                  y1={cutoffY}
-                  y2={cutoffY}
-                  stroke={accentColor}
-                  strokeWidth="1.75"
-                  strokeDasharray="6 4"
-                />
-              )}
-
-              {/* Team trajectory vectors */}
-              {orderedForPaint.map((team) => {
-                const isActive = activeTeamName === team.teamName;
-                const inFilter = isTeamInFilter(team.finalRank);
-                const isDimmed =
-                  (activeTeamName !== null && !isActive) ||
-                  (activeTeamName === null && !inFilter);
-
-                const coords = team.ranks.map((pt) => ({
-                  x: xForGw(pt.gameweek),
-                  y: yForRank(pt.rank),
-                  pt,
-                }));
-                const pathD = buildBroadcastPath(coords);
-                const strokeWidth = isActive ? 3.5 : 2.25;
-                const needsCasing = team.colorInfo.isVeryLight;
-
-                return (
-                  <g
-                    key={team.teamName}
-                    onMouseEnter={() => setHoveredTeam(team.teamName)}
-                    onMouseLeave={() => setHoveredTeam(null)}
-                    onClick={() => togglePin(team.teamName)}
-                    className="cursor-pointer transition-opacity duration-150"
-                    opacity={isDimmed ? 0.13 : activeTeamName ? 1 : 0.88}
-                  >
-                    {/* Generous invisible hit area for effortless hovering */}
-                    <path
-                      fill="none"
-                      stroke="transparent"
-                      strokeWidth={14}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d={pathD}
-                    />
-
-                    {/* Subtle white bridge halo at crossings for non-dimmed lines */}
-                    {!isDimmed && (
-                      <path
-                        fill="none"
-                        stroke="#FFFFFF"
-                        strokeWidth={strokeWidth + (needsCasing ? 4.4 : 2.6)}
-                        strokeLinecap="butt"
-                        strokeLinejoin="miter"
-                        strokeMiterlimit={4}
-                        d={pathD}
-                        opacity={0.92}
-                      />
-                    )}
-
-                    {/* Casing stroke for white/silver/yellow/cream kits */}
-                    {needsCasing && (
-                      <path
-                        fill="none"
-                        stroke={isActive ? '#0A1526' : team.colorInfo.casingStroke}
-                        strokeWidth={strokeWidth + 2}
-                        strokeLinecap="butt"
-                        strokeLinejoin="miter"
-                        strokeMiterlimit={4}
-                        d={pathD}
-                      />
-                    )}
-
-                    {/* Primary true-color broadcast vector */}
-                    <path
-                      fill="none"
-                      stroke={team.colorInfo.hex}
-                      strokeWidth={strokeWidth}
-                      strokeLinecap="butt"
-                      strokeLinejoin="miter"
-                      strokeMiterlimit={4}
-                      d={pathD}
-                    />
-
-                    {/* Crisp square node ticks (at rest) or rank badges (when active) */}
-                    {coords.map(({ x, y, pt }) =>
-                      isActive ? (
-                        <g key={pt.gameweek}>
-                          <rect
-                            x={x - 11}
-                            y={y - 9}
-                            width={22}
-                            height={18}
-                            rx={4}
-                            fill={team.colorInfo.hex}
-                            stroke={needsCasing ? '#0A1526' : '#FFFFFF'}
-                            strokeWidth={1.5}
-                          />
-                          <text
-                            x={x}
-                            y={y + 3.5}
-                            textAnchor="middle"
-                            className="text-[10px] font-black tabular-nums"
-                            fill={team.colorInfo.badgeText}
-                          >
-                            {pt.rank}
-                          </text>
-                        </g>
-                      ) : (
-                        <rect
-                          key={pt.gameweek}
-                          x={x - 2.5}
-                          y={y - 2.5}
-                          width={5}
-                          height={5}
-                          rx={1}
-                          fill={team.colorInfo.hex}
-                          stroke={needsCasing ? team.colorInfo.casingStroke : '#FFFFFF'}
-                          strokeWidth={1}
-                        />
-                      )
-                    )}
-                  </g>
-                );
-              })}
-
-              {/* Playoff cutoff pill rendered cleanly above crossing lines */}
-              {cutoffY !== null && (
-                <g className="pointer-events-none">
-                  <rect
-                    x={axisDividerX + 8}
-                    y={cutoffY - 8.5}
-                    width={82}
-                    height={17}
-                    rx={4}
-                    fill="#FFFFFF"
-                    stroke={accentColor}
-                    strokeWidth="1.25"
+              return (
+                <g
+                  key={team.teamName}
+                  onMouseEnter={() => setHoveredTeam(team.teamName)}
+                  onMouseLeave={() => setHoveredTeam(null)}
+                  onClick={() => togglePin(team.teamName)}
+                  className="cursor-pointer transition-opacity duration-150"
+                  opacity={isDimmed ? 0.14 : activeTeamName ? 1 : 0.9}
+                >
+                  {/* Generous invisible hit area */}
+                  <path
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth={14}
+                    strokeLinecap="round"
+                    d={pathD}
                   />
-                  <text
-                    x={axisDividerX + 49}
-                    y={cutoffY + 3}
-                    textAnchor="middle"
-                    className="text-[8.5px] font-black uppercase tracking-wider"
-                    fill={accentColor}
-                  >
-                    Playoff Cut
-                  </text>
+
+                  {/* White crossing halo for crisp line separation */}
+                  {!isDimmed && (
+                    <path
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth={strokeWidth + (needsCasing ? 4.4 : 2.8)}
+                      strokeLinecap="round"
+                      d={pathD}
+                      opacity={0.92}
+                    />
+                  )}
+
+                  {/* Casing stroke for white/silver/yellow/cream kits */}
+                  {needsCasing && (
+                    <path
+                      fill="none"
+                      stroke={isActive ? '#0A1526' : team.colorInfo.casingStroke}
+                      strokeWidth={strokeWidth + 2}
+                      strokeLinecap="round"
+                      d={pathD}
+                    />
+                  )}
+
+                  {/* Primary smooth S-curve vector */}
+                  <path
+                    fill="none"
+                    stroke={team.colorInfo.hex}
+                    strokeWidth={strokeWidth}
+                    strokeLinecap="round"
+                    d={pathD}
+                  />
+
+                  {/* Circular rank nodes (small dots at rest, numbered badges when active) */}
+                  {coords.map(({ x, y, pt }, ptIdx) => {
+                    const isLast = ptIdx === coords.length - 1;
+                    return isActive ? (
+                      <g key={pt.gameweek}>
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r={9.5}
+                          fill={team.colorInfo.hex}
+                          stroke={needsCasing ? '#0A1526' : '#FFFFFF'}
+                          strokeWidth={1.75}
+                        />
+                        <text
+                          x={x}
+                          y={y + 3.5}
+                          textAnchor="middle"
+                          className="text-[10px] font-black tabular-nums"
+                          fill={team.colorInfo.badgeText}
+                        >
+                          {pt.rank}
+                        </text>
+                      </g>
+                    ) : (
+                      <circle
+                        key={pt.gameweek}
+                        cx={x}
+                        cy={y}
+                        r={isLast ? 4 : 3}
+                        fill={team.colorInfo.hex}
+                        stroke={needsCasing ? team.colorInfo.casingStroke : '#FFFFFF'}
+                        strokeWidth={1.5}
+                      />
+                    );
+                  })}
                 </g>
-              )}
-            </svg>
+              );
+            })}
+
+            {/* Playoff cutoff pill rendered cleanly above crossing lines */}
+            {cutoffY !== null && (
+              <g className="pointer-events-none">
+                <rect
+                  x={8}
+                  y={cutoffY - 8.5}
+                  width={82}
+                  height={17}
+                  rx={4}
+                  fill="#FFFFFF"
+                  stroke={accentColor}
+                  strokeWidth="1.25"
+                />
+                <text
+                  x={49}
+                  y={cutoffY + 3}
+                  textAnchor="middle"
+                  className="text-[8.5px] font-black uppercase tracking-wider"
+                  fill={accentColor}
+                >
+                  Playoff Cut
+                </text>
+              </g>
+            )}
+          </svg>
+        </div>
+
+        {/* Right: Synchronized Broadcast Leaderboard Rail */}
+        <div className="w-[172px] sm:w-[248px] shrink-0 border-l border-[#E2E8F0] bg-white">
+          {/* Rail Header matching SVG topPad */}
+          <div
+            style={{ height: topPad }}
+            className="px-2.5 sm:px-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]"
+          >
+            <span>Team</span>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <span className="w-7 text-right">Move</span>
+              <span className="w-7 text-right">PTS</span>
+            </div>
           </div>
 
-          {/* Right: Synchronized Broadcast Leaderboard Rail */}
-          <div className="w-[218px] sm:w-[258px] shrink-0 border-l border-[#E2E8F0] bg-white">
-            {/* Rail Header matching SVG topPad */}
-            <div
-              style={{ height: topPad }}
-              className="px-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]"
-            >
-              <span>Team</span>
-              <div className="flex items-center gap-3">
-                <span className="w-8 text-right">Move</span>
-                <span className="w-8 text-right">PTS</span>
-              </div>
-            </div>
+          {/* Synchronized team rows */}
+          <div>
+            {enrichedSeries.map((team, idx) => {
+              const isActive = activeTeamName === team.teamName;
+              const isPinned = pinnedTeam === team.teamName;
+              const inFilter = isTeamInFilter(team.finalRank);
+              const isDimmed =
+                (activeTeamName !== null && !isActive) ||
+                (activeTeamName === null && !inFilter);
+              const isCutoffRow = idx + 1 === playoffSpots && idx + 1 < teamCount;
+              const isLeader = team.finalRank === 1;
+              const isStarred =
+                Boolean(starredTeam) &&
+                starredTeam!.toLowerCase() === team.teamName.toLowerCase();
 
-            {/* Synchronized team rows */}
-            <div>
-              {enrichedSeries.map((team, idx) => {
-                const isActive = activeTeamName === team.teamName;
-                const isPinned = pinnedTeam === team.teamName;
-                const inFilter = isTeamInFilter(team.finalRank);
-                const isDimmed =
-                  (activeTeamName !== null && !isActive) ||
-                  (activeTeamName === null && !inFilter);
-                const isCutoffRow = idx + 1 === playoffSpots && idx + 1 < teamCount;
-                const isLeader = team.finalRank === 1;
-                const isStarred =
-                  Boolean(starredTeam) &&
-                  starredTeam!.toLowerCase() === team.teamName.toLowerCase();
+              return (
+                <button
+                  key={team.teamName}
+                  type="button"
+                  style={{ height: rowHeight }}
+                  onMouseEnter={() => setHoveredTeam(team.teamName)}
+                  onMouseLeave={() => setHoveredTeam(null)}
+                  onClick={() => togglePin(team.teamName)}
+                  className={`w-full px-2.5 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2 text-left transition-colors cursor-pointer border-b ${
+                    isCutoffRow
+                      ? isDivA
+                        ? 'border-b-2 border-b-[#059669]'
+                        : 'border-b-2 border-b-[#2563EB]'
+                      : 'border-b-[#EEF2F7]'
+                  } ${
+                    isActive
+                      ? 'bg-[#F0FDF9]'
+                      : isStarred
+                        ? 'bg-[#FEF3C7]/45'
+                        : isLeader
+                          ? isDivA
+                            ? 'bg-[#ECFDF5]/65'
+                            : 'bg-[#EFF6FF]/65'
+                          : idx % 2 === 1
+                            ? 'bg-[#F8FAFC]'
+                            : 'bg-white'
+                  } ${isDimmed ? 'opacity-35' : 'opacity-100'}`}
+                >
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+                    <span
+                      className="w-1.5 h-4 rounded-xs shrink-0"
+                      style={{
+                        backgroundColor: team.colorInfo.hex,
+                        border: team.colorInfo.isVeryLight ? '1px solid #475569' : 'none',
+                      }}
+                    />
+                    <span
+                      className={`text-xs truncate ${
+                        isActive || isPinned
+                          ? 'font-black text-[#0A1526]'
+                          : 'font-bold text-[#1E293B]'
+                      }`}
+                    >
+                      {team.teamName}
+                    </span>
+                  </div>
 
-                return (
-                  <button
-                    key={team.teamName}
-                    type="button"
-                    style={{ height: rowHeight }}
-                    onMouseEnter={() => setHoveredTeam(team.teamName)}
-                    onMouseLeave={() => setHoveredTeam(null)}
-                    onClick={() => togglePin(team.teamName)}
-                    className={`w-full px-3 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer border-b ${
-                      isCutoffRow
-                        ? isDivA
-                          ? 'border-b-2 border-b-[#059669]'
-                          : 'border-b-2 border-b-[#1E40AF]'
-                        : 'border-b-[#EEF2F7]'
-                    } ${
-                      isActive
-                        ? 'bg-[#F0FDF9]'
-                        : isStarred
-                          ? 'bg-[#FEF3C7]/45'
-                          : isLeader
-                            ? isDivA
-                              ? 'bg-[#ECFDF5]/65'
-                              : 'bg-[#EFF6FF]/65'
-                            : idx % 2 === 1
-                              ? 'bg-[#F8FAFC]'
-                              : 'bg-white'
-                    } ${isDimmed ? 'opacity-40' : 'opacity-100'}`}
-                  >
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      {/* Crisp vertical team color bar */}
-                      <span
-                        className="w-1.5 h-4 rounded-xs shrink-0"
-                        style={{
-                          backgroundColor: team.colorInfo.hex,
-                          border: team.colorInfo.isVeryLight
-                            ? '1px solid #475569'
-                            : 'none',
-                        }}
-                      />
-                      <span
-                        className={`text-[11px] font-black tabular-nums w-4 text-right shrink-0 ${
-                          isLeader
-                            ? isDivA
-                              ? 'text-[#059669]'
-                              : 'text-[#1E40AF]'
-                            : team.finalRank <= playoffSpots
-                              ? 'text-[#0A1526]'
-                              : 'text-[#94A3B8]'
-                        }`}
-                      >
-                        {team.finalRank}
-                      </span>
-                      <span
-                        className={`text-xs truncate ${
-                          isActive || isPinned
-                            ? 'font-black text-[#0A1526]'
-                            : 'font-bold text-[#1E293B]'
-                        }`}
-                      >
-                        {team.teamName}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                      <span
-                        className={`w-8 text-right text-[10px] font-extrabold inline-flex items-center justify-end ${
-                          team.delta > 0
-                            ? 'text-[#059669]'
-                            : team.delta < 0
-                              ? 'text-[#E11D48]'
-                              : 'text-[#94A3B8]'
-                        }`}
-                        title={`Moved ${team.delta > 0 ? `up ${team.delta}` : team.delta < 0 ? `down ${Math.abs(team.delta)}` : '0 spots'} since GW ${gameweeks[0]}`}
-                      >
-                        {team.delta > 0 ? (
-                          `+${team.delta}`
-                        ) : team.delta < 0 ? (
-                          `${team.delta}`
-                        ) : (
-                          <Minus className="w-3 h-3" />
-                        )}
-                      </span>
-                      <span className="w-8 text-right text-xs font-black text-[#0A1526]">
-                        {team.finalPoints}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+                  <div className="flex items-center gap-2 sm:gap-3 shrink-0 tabular-nums">
+                    <span
+                      className={`w-7 text-right text-[10px] font-extrabold inline-flex items-center justify-end ${
+                        team.delta > 0
+                          ? 'text-[#059669]'
+                          : team.delta < 0
+                            ? 'text-[#E11D48]'
+                            : 'text-[#94A3B8]'
+                      }`}
+                      title={`Moved ${team.delta > 0 ? `up ${team.delta}` : team.delta < 0 ? `down ${Math.abs(team.delta)}` : '0 spots'} since GW ${gameweeks[0]}`}
+                    >
+                      {team.delta > 0 ? (
+                        `+${team.delta}`
+                      ) : team.delta < 0 ? (
+                        `${team.delta}`
+                      ) : (
+                        <Minus className="w-3 h-3" />
+                      )}
+                    </span>
+                    <span className="w-7 text-right text-xs font-black text-[#0A1526]">
+                      {team.finalPoints}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -819,7 +789,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
           </span>
         </div>
         <span className="text-[11px] text-[#64748B]">
-          Move shows rank change from GW {gameweeks[0]} to GW {gameweeks[gameweeks.length - 1]} · Click any team to pin
+          Scroll chart for all GWs · Move = GW {gameweeks[0]} to GW {gameweeks[gameweeks.length - 1]}
         </span>
       </div>
     </section>
