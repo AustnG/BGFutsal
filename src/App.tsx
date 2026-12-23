@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { LeagueInfoPage } from './components/LeagueInfoPage';
@@ -12,6 +12,11 @@ import { TeamProfilePage } from './components/TeamProfilePage';
 import { TeamsPage } from './components/TeamsPage';
 import { useLeagueData } from './hooks/useLeagueData';
 import { NewsItem, RouteState } from './types/league';
+import {
+  getRouteAnalyticsMeta,
+  trackEvent,
+  trackPageView,
+} from './utils/analytics';
 import { computeLeagueElo } from './utils/elo';
 import { parseHashRoute } from './utils/router';
 import { resolveTeamId } from './utils/standings';
@@ -31,6 +36,7 @@ export default function App() {
   );
   const [activeStory, setActiveStory] = useState<NewsItem | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const lastTrackedPathRef = useRef<string | null>(null);
 
   const eloData = useMemo(
     () => computeLeagueElo(db, teamLookup),
@@ -42,6 +48,39 @@ export default function App() {
     [starredTeam, teamLookup]
   );
 
+  const activeTeamName = useMemo(() => {
+    if (route.page !== 'teamDetail' || !route.teamId) return undefined;
+    return teamLookup.byId.get(route.teamId)?.name;
+  }, [route.page, route.teamId, teamLookup]);
+
+  const handleOpenStory = useCallback((story: NewsItem) => {
+    setActiveStory(story);
+    trackEvent('open_story', {
+      story_id: story.id,
+      story_title: story.title,
+      story_category: story.category,
+    });
+  }, []);
+
+  const handleOpenSearch = useCallback((source: 'navbar' | 'shortcut') => {
+    setSearchOpen(true);
+    trackEvent('open_search', { source });
+  }, []);
+
+  const handleToggleStarTeam = useCallback(
+    (teamName: string) => {
+      const isRemoving =
+        Boolean(starredTeam) &&
+        starredTeam!.toLowerCase() === teamName.toLowerCase();
+      toggleStarredTeam(teamName);
+      trackEvent('star_team', {
+        team_name: teamName,
+        action: isRemoving ? 'unstar' : 'star',
+      });
+    },
+    [starredTeam, toggleStarredTeam]
+  );
+
   useEffect(() => {
     const onHashChange = () => {
       setRoute(parseHashRoute(window.location.hash));
@@ -50,6 +89,16 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  useEffect(() => {
+    const { pagePath, pageTitle } = getRouteAnalyticsMeta(route, activeTeamName);
+    document.title = pageTitle;
+
+    if (lastTrackedPathRef.current !== pagePath) {
+      lastTrackedPathRef.current = pagePath;
+      trackPageView(pagePath, pageTitle);
+    }
+  }, [route, activeTeamName]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -63,15 +112,18 @@ export default function App() {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setSearchOpen((prev) => !prev);
+        setSearchOpen((prev) => {
+          if (!prev) trackEvent('open_search', { source: 'shortcut' });
+          return !prev;
+        });
       } else if (!isTyping && e.key === '/' && !activeStory) {
         e.preventDefault();
-        setSearchOpen(true);
+        handleOpenSearch('shortcut');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeStory]);
+  }, [activeStory, handleOpenSearch]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#ECF1F7] text-[#0A1526]">
@@ -80,7 +132,7 @@ export default function App() {
         currentSeasonName={currentSeason?.name}
         starredTeam={starredTeam}
         starredTeamId={starredTeamId}
-        onOpenSearch={() => setSearchOpen(true)}
+        onOpenSearch={() => handleOpenSearch('navbar')}
       />
 
       {route.page === 'home' ? (
@@ -90,7 +142,7 @@ export default function App() {
             currentSeason={currentSeason}
             teamLookup={teamLookup}
             starredTeam={starredTeam}
-            onOpenStory={setActiveStory}
+            onOpenStory={handleOpenStory}
           />
         </main>
       ) : (
@@ -101,7 +153,7 @@ export default function App() {
               currentSeason={currentSeason}
               teamLookup={teamLookup}
               starredTeam={starredTeam}
-              onToggleStarTeam={toggleStarredTeam}
+              onToggleStarTeam={handleToggleStarTeam}
               eloData={eloData}
             />
           )}
@@ -132,13 +184,13 @@ export default function App() {
               currentSeason={currentSeason}
               teamLookup={teamLookup}
               starredTeam={starredTeam}
-              onToggleStarTeam={toggleStarredTeam}
+              onToggleStarTeam={handleToggleStarTeam}
               eloData={eloData}
             />
           )}
 
           {route.page === 'news' && (
-            <NewsGalleryPage news={db.news} onOpenStory={setActiveStory} />
+            <NewsGalleryPage news={db.news} onOpenStory={handleOpenStory} />
           )}
 
           {route.page === 'info' && <LeagueInfoPage />}
