@@ -21,7 +21,7 @@ interface RankProgressionChartProps {
   onChangeViewMode?: (mode: 'table' | 'trajectory') => void;
 }
 
-type FilterMode = 'all' | 'playoffs' | 'top4';
+type FilterMode = 'all' | 'playoffs';
 
 interface ParsedColor {
   hex: string;
@@ -171,9 +171,9 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
   const svgHeight = topPad + teamCount * rowHeight + bottomPad;
 
   const isCompactViewport = plotContainerWidth < 360;
-  const minColStep = isCompactViewport ? 52 : 66;
-  const padLeft = 24;
-  const padRight = 24;
+  const minColStep = isCompactViewport ? 84 : 96;
+  const padLeft = 32;
+  const padRight = 32;
   const minSvgWidth = padLeft + Math.max(1, gameweeks.length - 1) * minColStep + padRight;
   const svgWidth = Math.max(plotContainerWidth, minSvgWidth);
   const plotW = svgWidth - padLeft - padRight;
@@ -201,7 +201,6 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
     : null;
 
   const isTeamInFilter = (finalRank: number) => {
-    if (filterMode === 'top4') return finalRank <= 4;
     if (filterMode === 'playoffs') return finalRank <= playoffSpots;
     return true;
   };
@@ -290,19 +289,6 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                 }`}
               >
                 Playoff Cut (Top {playoffSpots})
-              </button>
-            )}
-            {teamCount > 6 && (
-              <button
-                type="button"
-                onClick={() => setFilterMode('top4')}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors cursor-pointer ${
-                  filterMode === 'top4'
-                    ? 'bg-[#0A1526] text-white'
-                    : 'text-[#475569] hover:text-[#0A1526]'
-                }`}
-              >
-                Top 4
               </button>
             )}
           </div>
@@ -646,7 +632,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
             {cutoffY !== null && (
               <g className="pointer-events-none">
                 <rect
-                  x={8}
+                  x={Math.max(8, svgWidth - 94)}
                   y={cutoffY - 8.5}
                   width={82}
                   height={17}
@@ -656,7 +642,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                   strokeWidth="1.25"
                 />
                 <text
-                  x={49}
+                  x={Math.max(8, svgWidth - 94) + 41}
                   y={cutoffY + 3}
                   textAnchor="middle"
                   className="text-[8.5px] font-black uppercase tracking-wider"
@@ -670,16 +656,16 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
         </div>
 
         {/* Right: Synchronized Broadcast Leaderboard Rail */}
-        <div className="w-[172px] sm:w-[248px] shrink-0 border-l border-[#E2E8F0] bg-white">
+        <div className="w-[136px] sm:w-[248px] shrink-0 border-l border-[#E2E8F0] bg-white">
           {/* Rail Header matching SVG topPad */}
           <div
             style={{ height: topPad }}
-            className="px-2.5 sm:px-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]"
+            className="px-2 sm:px-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]"
           >
             <span>Team</span>
             <div className="flex items-center gap-2 sm:gap-3">
-              <span className="w-7 text-right">Move</span>
-              <span className="w-7 text-right">PTS</span>
+              <span className="hidden sm:inline-block w-7 text-right">Move</span>
+              <span className="w-6 sm:w-7 text-right">PTS</span>
             </div>
           </div>
 
@@ -706,7 +692,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                   onMouseEnter={() => setHoveredTeam(team.teamName)}
                   onMouseLeave={() => setHoveredTeam(null)}
                   onClick={() => togglePin(team.teamName)}
-                  className={`w-full px-2.5 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2 text-left transition-colors cursor-pointer border-b ${
+                  className={`w-full px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2 text-left transition-colors cursor-pointer border-b ${
                     isCutoffRow
                       ? isDivA
                         ? 'border-b-2 border-b-[#059669]'
@@ -747,7 +733,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
 
                   <div className="flex items-center gap-2 sm:gap-3 shrink-0 tabular-nums">
                     <span
-                      className={`w-7 text-right text-[10px] font-extrabold inline-flex items-center justify-end ${
+                      className={`hidden sm:inline-flex w-7 text-right text-[10px] font-extrabold items-center justify-end ${
                         team.delta > 0
                           ? 'text-[#059669]'
                           : team.delta < 0
@@ -764,7 +750,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                         <Minus className="w-3 h-3" />
                       )}
                     </span>
-                    <span className="w-7 text-right text-xs font-black text-[#0A1526]">
+                    <span className="w-6 sm:w-7 text-right text-xs font-black text-[#0A1526]">
                       {team.finalPoints}
                     </span>
                   </div>
