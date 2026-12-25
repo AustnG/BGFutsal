@@ -15,6 +15,15 @@ import { LeagueDatabase, Season } from '../types/league';
 import { buildMatchesIcs, downloadIcsFile } from '../utils/calendar';
 import { formatShortDate } from '../utils/dateTime';
 import { BASE_ELO, LeagueEloData } from '../utils/elo';
+import {
+  computeTiedRanks,
+  formatCleanHonorStat,
+  formatHonorRecipient,
+  formatRankBadge,
+  getAwardDisplayTitle,
+  getHonorRank,
+  isPrimaryHonor,
+} from '../utils/honors';
 import { navigateTo, PAGE_TO_HASH, teamHash } from '../utils/router';
 import {
   computeTeamProfile,
@@ -131,11 +140,40 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
     return profile.matches.filter((m) => m.seasonId === selectedSeason);
   }, [profile, isAllTime, selectedSeason]);
 
+  const tiedRanksByRace = useMemo(() => {
+    const grouped = new Map<string, typeof db.honors>();
+    for (const h of db.honors) {
+      if (!h.divisionId || !h.awardType) continue;
+      const key = `${h.divisionId}::${h.awardType}`;
+      const list = grouped.get(key) ?? [];
+      list.push(h);
+      grouped.set(key, list);
+    }
+    const result = new Map<string, Set<number>>();
+    for (const [key, list] of grouped.entries()) {
+      result.set(key, computeTiedRanks(list));
+    }
+    return result;
+  }, [db.honors]);
+
   const scopedHonors = useMemo(() => {
     if (!profile) return [];
-    if (isAllTime) return profile.honors;
-    return profile.honors.filter((h) => h.seasonId === selectedSeason);
-  }, [profile, isAllTime, selectedSeason]);
+    const base = isAllTime
+      ? profile.honors
+      : profile.honors.filter((h) => h.seasonId === selectedSeason);
+    const seasonOrder = new Map(db.seasons.map((s, idx) => [s.id, idx]));
+    const awardWeight = (awardType: string) =>
+      awardType === 'division_winner' ? 0 : awardType === 'golden_boot' ? 1 : 2;
+    return [...base].sort((a, b) => {
+      const primaryDiff = (isPrimaryHonor(a) ? 0 : 1) - (isPrimaryHonor(b) ? 0 : 1);
+      if (primaryDiff !== 0) return primaryDiff;
+      const seasonDiff = (seasonOrder.get(b.seasonId) ?? 0) - (seasonOrder.get(a.seasonId) ?? 0);
+      if (seasonDiff !== 0) return seasonDiff;
+      const rankDiff = getHonorRank(a) - getHonorRank(b);
+      if (rankDiff !== 0) return rankDiff;
+      return awardWeight(a.awardType) - awardWeight(b.awardType);
+    });
+  }, [profile, isAllTime, selectedSeason, db.seasons]);
 
   const scopedEloHistory = useMemo(() => {
     if (!teamElo) return [];
@@ -373,7 +411,11 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
     }
 
     const st = selectedSeasonRecord.standing;
-    const wonTitle = selectedSeasonRecord.honors.some((h) => h.awardType === 'division_winner');
+    const wonTitle = selectedSeasonRecord.honors.some(
+      (h) => h.awardType === 'division_winner' && isPrimaryHonor(h)
+    );
+    const primaryAwardsCount = selectedSeasonRecord.honors.filter(isPrimaryHonor).length;
+    const runnerUpCount = selectedSeasonRecord.honors.length - primaryAwardsCount;
     const postseason = getPostseasonOutcome(selectedSeasonRecord.division.id, wonTitle);
     const isViewingCurrent = selectedSeasonRecord.season.id === currentSeason?.id;
     const postseasonValue =
@@ -382,6 +424,15 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         : isViewingCurrent
           ? 'In Progress'
           : '-';
+
+    const honorSubLabel =
+      primaryAwardsCount > 0 && runnerUpCount > 0
+        ? `${primaryAwardsCount} ${primaryAwardsCount === 1 ? 'award' : 'awards'} · ${runnerUpCount} runner-up`
+        : primaryAwardsCount > 0
+          ? `${primaryAwardsCount} ${primaryAwardsCount === 1 ? 'award' : 'awards'}`
+          : runnerUpCount > 0
+            ? `${runnerUpCount} ${runnerUpCount === 1 ? 'runner-up' : 'runners-up'}`
+            : '';
 
     return [
       {
@@ -409,10 +460,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       {
         label: 'Postseason',
         value: postseasonValue,
-        sub:
-          selectedSeasonRecord.honors.length > 0
-            ? `${selectedSeasonRecord.honors.length} ${selectedSeasonRecord.honors.length === 1 ? 'award' : 'awards'}`
-            : '',
+        sub: honorSubLabel,
       },
       {
         label: 'Season Elo',
@@ -634,51 +682,80 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
             <span className="text-xs font-bold text-[#64748B]">{scopeLabel}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {scopedHonors.map((h) => (
-              <div
-                key={h.id}
-                className={`bg-[#0F1E36] text-white border border-[#263E66] border-t-4 rounded-xl p-4 flex items-start gap-3 shadow-sm ${
-                  h.awardType === 'division_winner'
-                    ? 'border-t-[#F59E0B]'
-                    : h.awardType === 'golden_boot'
-                      ? 'border-t-[#10B981]'
-                      : 'border-t-[#3B82F6]'
-                }`}
-              >
+            {scopedHonors.map((h) => {
+              const rank = getHonorRank(h);
+              const primary = isPrimaryHonor(h);
+              const raceTiedRanks = tiedRanksByRace.get(`${h.divisionId}::${h.awardType}`);
+              const isTied = Boolean(raceTiedRanks?.has(rank));
+              const awardTitle = getAwardDisplayTitle(h, isTied);
+              const cleanStat = formatCleanHonorStat(h.statDetail);
+              const recipientLabel = formatHonorRecipient(h);
+
+              const borderClass = !primary
+                ? 'border-t-[#64748B]'
+                : h.awardType === 'division_winner'
+                  ? 'border-t-[#F59E0B]'
+                  : h.awardType === 'golden_boot'
+                    ? 'border-t-[#10B981]'
+                    : 'border-t-[#3B82F6]';
+
+              const iconBgClass = !primary
+                ? 'bg-[#1E3252] text-[#CBD5E1] border border-[#334E7B]'
+                : h.awardType === 'division_winner'
+                  ? 'bg-[#F59E0B] text-[#0A1526]'
+                  : h.awardType === 'golden_boot'
+                    ? 'bg-[#059669] text-white'
+                    : 'bg-[#1E40AF] text-white';
+
+              return (
                 <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                    h.awardType === 'division_winner'
-                      ? 'bg-[#F59E0B] text-[#0A1526]'
-                      : h.awardType === 'golden_boot'
-                        ? 'bg-[#059669] text-white'
-                        : 'bg-[#1E40AF] text-white'
-                  }`}
+                  key={h.id}
+                  className={`${
+                    primary
+                      ? 'bg-[#0F1E36] border-[#263E66]'
+                      : 'bg-[#13233E]/95 border-[#2A426A]'
+                  } text-white border border-t-4 rounded-xl p-4 flex items-start gap-3 shadow-sm ${borderClass}`}
                 >
-                  {h.awardType === 'division_winner' ? (
-                    <Trophy className="w-4 h-4" />
-                  ) : (
-                    <Award className="w-4 h-4" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-[11px] font-extrabold text-[#34D399]">
-                    {h.seasonName} ({h.divisionName})
-                  </span>
-                  <span className="block text-sm font-black text-white truncate">
-                    {h.awardType === 'division_winner'
-                      ? 'Division Champion'
-                      : h.awardType === 'golden_boot'
-                        ? `Golden Boot: ${h.recipient}`
-                        : `Golden Glove: ${h.recipient}`}
-                  </span>
-                  {h.statDetail && !h.statDetail.includes('?') && (
-                    <span className="block text-xs text-[#94A3B8] truncate">
-                      {h.statDetail}
+                  <div
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${iconBgClass}`}
+                  >
+                    {h.awardType === 'division_winner' ? (
+                      <Trophy className="w-4 h-4" />
+                    ) : h.awardType === 'golden_glove' ? (
+                      <Shield className="w-4 h-4" />
+                    ) : (
+                      <Award className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`block text-[11px] font-extrabold truncate ${
+                          primary ? 'text-[#34D399]' : 'text-[#94A3B8]'
+                        }`}
+                      >
+                        {h.seasonName} ({h.divisionName})
+                      </span>
+                      {!primary && (
+                        <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-[10px] font-black text-[#E2E8F0] tabular-nums shrink-0">
+                          {formatRankBadge(rank, isTied)}
+                        </span>
+                      )}
+                    </div>
+                    <span className="block text-sm font-black text-white truncate">
+                      {h.awardType === 'division_winner'
+                        ? awardTitle
+                        : `${awardTitle}: ${recipientLabel}`}
                     </span>
-                  )}
+                    {cleanStat && (
+                      <span className="block text-xs text-[#94A3B8] truncate tabular-nums">
+                        {cleanStat}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -817,7 +894,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                 {profile.seasonHistory.map((item, idx) => {
                   const st = item.standing;
                   const wonTitle = item.honors.some(
-                    (h) => h.awardType === 'division_winner'
+                    (h) => h.awardType === 'division_winner' && isPrimaryHonor(h)
                   );
                   const postseason = getPostseasonOutcome(item.division.id, wonTitle);
                   const seasonEloSnap =

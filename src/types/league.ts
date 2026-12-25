@@ -73,6 +73,7 @@ export interface Honor {
   seasonId: string;
   divisionId: string;
   awardType: HonorAwardType;
+  rank: number;
   recipient: string;
   teamName: string;
   statDetail: string;

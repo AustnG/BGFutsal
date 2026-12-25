@@ -142,7 +142,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
 
     const titleCounts = new Map<string, number>();
     for (const h of db.honors) {
-      if (h.awardType !== 'division_winner') continue;
+      if (h.awardType !== 'division_winner' || (h.rank ?? 1) !== 1) continue;
       const tid =
         teamLookup.idByName.get(normalizeName(h.teamName)) ||
         teamLookup.idByName.get(normalizeName(h.recipient));

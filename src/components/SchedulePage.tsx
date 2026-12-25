@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LeagueDatabase, Season } from '../types/league';
 import { LeagueEloData } from '../utils/elo';
-import { areAwardsFinalized, buildBracketModel } from '../utils/playoffs';
+import { hasDisplayableHonors } from '../utils/honors';
+import { buildBracketModel } from '../utils/playoffs';
 import { getHashQueryParams, updateHashQueryParams } from '../utils/router';
 import {
   computeDivisionStandings,
@@ -135,8 +136,8 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
   }, [selectedDivision, divisionMatches, standings]);
 
   const isPostseasonUnderway = Boolean(bracket?.isPostseasonUnderway);
-  const awardsFinalized = useMemo(
-    () => areAwardsFinalized(divisionHonors),
+  const hasDivisionAwards = useMemo(
+    () => hasDisplayableHonors(divisionHonors),
     [divisionHonors]
   );
 
@@ -234,9 +235,9 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
       </section>
 
       {selectedDivision && isPostseasonUnderway ? (
-        /* POSTSEASON LAYOUT: 1. Champions & Awards (when finalized) -> 2. Postseason Bracket -> 3. Regular Season Table */
+        /* POSTSEASON LAYOUT: 1. Champions & Awards (when recorded) -> 2. Postseason Bracket -> 3. Regular Season Table */
         <div className="space-y-6 sm:space-y-8">
-          {awardsFinalized && (
+          {hasDivisionAwards && (
             <ChampionsAwardsSection
               division={selectedDivision}
               honors={divisionHonors}
@@ -267,11 +268,20 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
           </section>
         </div>
       ) : (
-        /* PRE-POSTSEASON LAYOUT: Keep current regular-season layout */
+        /* PRE-POSTSEASON LAYOUT: Show recorded awards if present, followed by regular-season table */
         selectedDivision && (
-          <section className="space-y-5">
-            {standingsOrTrendBlock}
-          </section>
+          <div className="space-y-6 sm:space-y-8">
+            {hasDivisionAwards && (
+              <ChampionsAwardsSection
+                division={selectedDivision}
+                honors={divisionHonors}
+                teamLookup={teamLookup}
+              />
+            )}
+            <section className="space-y-5">
+              {standingsOrTrendBlock}
+            </section>
+          </div>
         )
       )}
 

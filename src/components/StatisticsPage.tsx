@@ -31,6 +31,14 @@ import {
   DivisionEloRankingRow,
   LeagueEloData,
 } from '../utils/elo';
+import {
+  formatHonorRecipient,
+  formatRankBadge,
+  getHonorRank,
+  groupDivisionAwardRaces,
+  isGenericGoalkeeperLabel,
+  isPrimaryHonor,
+} from '../utils/honors';
 import { navigateTo, teamHash } from '../utils/router';
 import {
   getSeasonsNewestFirst,
@@ -104,12 +112,17 @@ interface DivisionHonorsCard {
   tier: number;
   champion: Honor | null;
   goldenBoot: Honor | null;
+  goldenBootRunnersUp: Honor[];
+  goldenBootTiedRanks: Set<number>;
   goldenGlove: Honor | null;
+  goldenGloveRunnersUp: Honor[];
+  goldenGloveTiedRanks: Set<number>;
 }
 
 interface SeasonHonorsGroup {
   seasonId: string;
   seasonName: string;
+  isActive: boolean;
   divisions: DivisionHonorsCard[];
 }
 
@@ -120,6 +133,12 @@ function formatCleanStat(detail: string): string | null {
   const trimmed = detail.trim();
   if (!trimmed || /^\?\s*/.test(trimmed) || trimmed.includes('(?)')) return null;
   return trimmed;
+}
+
+function formatCompactStat(detail: string): string | null {
+  const clean = formatCleanStat(detail);
+  if (!clean) return null;
+  return clean.replace(/\s*Goals Against$/i, ' GA').replace(/\s*Goals Allowed$/i, ' GA');
 }
 
 export const StatisticsPage: React.FC<StatisticsPageProps> = ({
@@ -558,7 +577,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
     const titleCountByKey = new Map<string, number>();
     for (const h of db.honors) {
-      if (h.awardType !== 'division_winner') continue;
+      if (h.awardType !== 'division_winner' || !isPrimaryHonor(h)) continue;
       if (!isAllTime && selectedSeason && h.seasonId !== selectedSeason.id) {
         continue;
       }
@@ -856,38 +875,52 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       .slice(0, 8);
 
     // Honors archive (respects division filter)
-    const seasonGroupsMap = new Map<string, Map<string, DivisionHonorsCard>>();
+    const seasonStatusMap = new Map(db.seasons.map((s) => [s.id, s.status]));
+    const rawDivisionHonors = new Map<string, Map<string, Honor[]>>();
     for (const h of db.honors) {
       if (!h.seasonId || !h.divisionId) continue;
       if (divFilter === 'A' && !isDivAId(h.divisionId)) continue;
       if (divFilter === 'B' && isDivAId(h.divisionId)) continue;
-      if (!seasonGroupsMap.has(h.seasonId)) {
-        seasonGroupsMap.set(h.seasonId, new Map());
+      if (!rawDivisionHonors.has(h.seasonId)) {
+        rawDivisionHonors.set(h.seasonId, new Map());
       }
-      const divCards = seasonGroupsMap.get(h.seasonId)!;
-      if (!divCards.has(h.divisionId)) {
-        const div = divMap.get(h.divisionId);
-        divCards.set(h.divisionId, {
-          divisionId: h.divisionId,
-          divisionName: div?.name || h.divisionId,
-          tier: div?.tier ?? (h.divisionId.toLowerCase().endsWith('-a') ? 1 : 2),
-          champion: null,
-          goldenBoot: null,
-          goldenGlove: null,
-        });
-      }
-      const card = divCards.get(h.divisionId)!;
-      if (h.awardType === 'division_winner') card.champion = h;
-      else if (h.awardType === 'golden_boot') card.goldenBoot = h;
-      else if (h.awardType === 'golden_glove') card.goldenGlove = h;
+      const byDiv = rawDivisionHonors.get(h.seasonId)!;
+      const list = byDiv.get(h.divisionId) ?? [];
+      list.push(h);
+      byDiv.set(h.divisionId, list);
     }
 
-    const honorsBySeason: SeasonHonorsGroup[] = Array.from(seasonGroupsMap.entries())
-      .map(([seasonId, divCards]) => ({
-        seasonId,
-        seasonName: seasonNameMap.get(seasonId) || seasonId,
-        divisions: Array.from(divCards.values()).sort((a, b) => a.tier - b.tier),
-      }))
+    const honorsBySeason: SeasonHonorsGroup[] = Array.from(rawDivisionHonors.entries())
+      .map(([seasonId, byDiv]) => {
+        const divisions: DivisionHonorsCard[] = Array.from(byDiv.entries())
+          .map(([divisionId, divList]) => {
+            const div = divMap.get(divisionId);
+            const races = groupDivisionAwardRaces(divList);
+            const champRace = races.find((r) => r.awardType === 'division_winner');
+            const bootRace = races.find((r) => r.awardType === 'golden_boot');
+            const gloveRace = races.find((r) => r.awardType === 'golden_glove');
+            return {
+              divisionId,
+              divisionName: div?.name || divisionId,
+              tier: div?.tier ?? (divisionId.toLowerCase().endsWith('-a') ? 1 : 2),
+              champion: champRace ? champRace.winner : null,
+              goldenBoot: bootRace ? bootRace.winner : null,
+              goldenBootRunnersUp: bootRace ? bootRace.runnersUp : [],
+              goldenBootTiedRanks: bootRace ? bootRace.tiedRanks : new Set<number>(),
+              goldenGlove: gloveRace ? gloveRace.winner : null,
+              goldenGloveRunnersUp: gloveRace ? gloveRace.runnersUp : [],
+              goldenGloveTiedRanks: gloveRace ? gloveRace.tiedRanks : new Set<number>(),
+            };
+          })
+          .sort((a, b) => a.tier - b.tier);
+
+        return {
+          seasonId,
+          seasonName: seasonNameMap.get(seasonId) || seasonId,
+          isActive: seasonStatusMap.get(seasonId) === 'active',
+          divisions,
+        };
+      })
       .sort(
         (a, b) =>
           (seasonOrderMap.get(b.seasonId) ?? 0) - (seasonOrderMap.get(a.seasonId) ?? 0)
@@ -901,7 +934,9 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
               Boolean(
                 d.champion?.recipient.trim() ||
                   d.goldenBoot?.recipient.trim() ||
-                  d.goldenGlove?.recipient.trim()
+                  d.goldenBoot?.teamName.trim() ||
+                  d.goldenGlove?.recipient.trim() ||
+                  d.goldenGlove?.teamName.trim()
               )
             ) || []
         : [];
@@ -1307,7 +1342,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         </div>
       </section>
 
-      {/* SINGLE-SEASON HONORS (Shown near top for completed seasons with recorded awards) */}
+      {/* SINGLE-SEASON HONORS (Shown near top for seasons with recorded awards) */}
       {!isAllTime && analytics.selectedSeasonHonors.length > 0 && (
         <section className="bg-[#0A1526] text-white border border-[#1E3252] rounded-2xl overflow-hidden shadow-sm">
           <div className="px-4 py-2.5 kinetic-gradient text-white flex items-center justify-between gap-2">
@@ -1334,10 +1369,11 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
               const gloveStat = divCard.goldenGlove
                 ? formatCleanStat(divCard.goldenGlove.statDetail)
                 : null;
+              const isSelectedActive = selectedSeason?.status === 'active';
               return (
                 <div
                   key={divCard.divisionId}
-                  className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+                  className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start"
                 >
                   <div className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-[#F59E0B]/20 to-[#D97706]/10 border border-[#F59E0B]/40">
                     <div className="w-9 h-9 rounded-lg bg-[#F59E0B] text-[#0A1526] flex items-center justify-center shrink-0">
@@ -1348,47 +1384,134 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                         Champion
                       </span>
                       <span className="block text-sm font-black text-white truncate">
-                        {divCard.champion ? divCard.champion.recipient : 'Not recorded'}
+                        {divCard.champion
+                          ? divCard.champion.recipient
+                          : isSelectedActive
+                            ? 'TBD (Playoffs)'
+                            : 'Not recorded'}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-[#12223C] border border-[#10B981]/30">
-                    <div className="w-9 h-9 rounded-lg bg-[#059669]/25 text-[#34D399] flex items-center justify-center shrink-0">
-                      <Award className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="block text-[10px] font-black uppercase tracking-wider text-[#34D399]">
-                        Golden Boot
-                      </span>
-                      <span className="block text-sm font-extrabold text-white truncate">
-                        {divCard.goldenBoot ? divCard.goldenBoot.recipient : '-'}
-                      </span>
-                      {bootStat && (
-                        <span className="block text-[10px] font-bold text-[#34D399] tabular-nums">
-                          {bootStat}
+                  <div className="p-3 rounded-xl bg-[#12223C] border border-[#10B981]/30 space-y-2.5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-[#059669]/25 text-[#34D399] flex items-center justify-center shrink-0">
+                        <Award className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-black uppercase tracking-wider text-[#34D399]">
+                          Golden Boot
                         </span>
-                      )}
+                        <span className="block text-sm font-extrabold text-white truncate">
+                          {divCard.goldenBoot ? formatHonorRecipient(divCard.goldenBoot) : '-'}
+                        </span>
+                        {divCard.goldenBoot?.teamName && (
+                          <span className="block text-[11px] font-semibold text-[#94A3B8] truncate">
+                            {divCard.goldenBoot.teamName}
+                          </span>
+                        )}
+                        {bootStat && (
+                          <span className="block text-[10px] font-bold text-[#34D399] tabular-nums">
+                            {bootStat}
+                          </span>
+                        )}
+                      </div>
                     </div>
+
+                    {divCard.goldenBootRunnersUp.length > 0 && (
+                      <div className="pt-2 border-t border-white/10 space-y-1">
+                        <span className="block text-[9px] font-black uppercase tracking-wider text-[#94A3B8]">
+                          Runners-Up
+                        </span>
+                        {divCard.goldenBootRunnersUp.map((ru) => {
+                          const r = getHonorRank(ru);
+                          const stat = formatCompactStat(ru.statDetail);
+                          return (
+                            <div
+                              key={ru.id}
+                              className="flex items-center justify-between gap-2 text-[11px]"
+                            >
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-[10px] font-black text-[#34D399] tabular-nums shrink-0">
+                                  {formatRankBadge(r, divCard.goldenBootTiedRanks.has(r))}
+                                </span>
+                                <span className="font-bold text-white/90 truncate">
+                                  {formatHonorRecipient(ru)}
+                                  {ru.teamName ? ` (${ru.teamName})` : ''}
+                                </span>
+                              </div>
+                              {stat && (
+                                <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums shrink-0">
+                                  {stat}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-[#12223C] border border-[#3B82F6]/30">
-                    <div className="w-9 h-9 rounded-lg bg-[#2563EB]/25 text-[#93C5FD] flex items-center justify-center shrink-0">
-                      <Shield className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="block text-[10px] font-black uppercase tracking-wider text-[#93C5FD]">
-                        Golden Glove
-                      </span>
-                      <span className="block text-sm font-extrabold text-white truncate">
-                        {divCard.goldenGlove ? divCard.goldenGlove.recipient : '-'}
-                      </span>
-                      {gloveStat && (
-                        <span className="block text-[10px] font-bold text-[#93C5FD] tabular-nums">
-                          {gloveStat}
+                  <div className="p-3 rounded-xl bg-[#12223C] border border-[#3B82F6]/30 space-y-2.5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-[#2563EB]/25 text-[#93C5FD] flex items-center justify-center shrink-0">
+                        <Shield className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-black uppercase tracking-wider text-[#93C5FD]">
+                          Golden Glove
                         </span>
-                      )}
+                        <span className="block text-sm font-extrabold text-white truncate">
+                          {divCard.goldenGlove ? formatHonorRecipient(divCard.goldenGlove) : '-'}
+                        </span>
+                        {divCard.goldenGlove?.teamName && (
+                          <span className="block text-[11px] font-semibold text-[#94A3B8] truncate">
+                            {divCard.goldenGlove.teamName}
+                          </span>
+                        )}
+                        {gloveStat && (
+                          <span className="block text-[10px] font-bold text-[#93C5FD] tabular-nums">
+                            {gloveStat}
+                          </span>
+                        )}
+                      </div>
                     </div>
+
+                    {divCard.goldenGloveRunnersUp.length > 0 && (
+                      <div className="pt-2 border-t border-white/10 space-y-1">
+                        <span className="block text-[9px] font-black uppercase tracking-wider text-[#94A3B8]">
+                          Runners-Up
+                        </span>
+                        {divCard.goldenGloveRunnersUp.map((ru) => {
+                          const r = getHonorRank(ru);
+                          const stat = formatCompactStat(ru.statDetail);
+                          const label =
+                            isGenericGoalkeeperLabel(ru.recipient) && ru.teamName
+                              ? `${ru.teamName} (GK)`
+                              : `${formatHonorRecipient(ru)}${ru.teamName ? ` (${ru.teamName})` : ''}`;
+                          return (
+                            <div
+                              key={ru.id}
+                              className="flex items-center justify-between gap-2 text-[11px]"
+                            >
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-[10px] font-black text-[#93C5FD] tabular-nums shrink-0">
+                                  {formatRankBadge(r, divCard.goldenGloveTiedRanks.has(r))}
+                                </span>
+                                <span className="font-bold text-white/90 truncate">
+                                  {label}
+                                </span>
+                              </div>
+                              {stat && (
+                                <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums shrink-0">
+                                  {stat}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -2844,6 +2967,8 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                     const gloveStat = divCard.goldenGlove
                       ? formatCleanStat(divCard.goldenGlove.statDetail)
                       : null;
+                    const totalRunnersUp =
+                      divCard.goldenBootRunnersUp.length + divCard.goldenGloveRunnersUp.length;
 
                     return (
                       <div
@@ -2869,7 +2994,11 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                               Champion
                             </span>
                             <span className="block text-sm font-black text-white truncate">
-                              {divCard.champion ? divCard.champion.recipient : 'Not recorded'}
+                              {divCard.champion
+                                ? divCard.champion.recipient
+                                : group.isActive
+                                  ? 'TBD (Playoffs)'
+                                  : 'Not recorded'}
                             </span>
                           </div>
                         </div>
@@ -2881,8 +3010,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                               <span>Golden Boot</span>
                             </div>
                             <div className="text-xs font-extrabold text-white truncate mt-0.5">
-                              {divCard.goldenBoot ? divCard.goldenBoot.recipient : '-'}
+                              {divCard.goldenBoot ? formatHonorRecipient(divCard.goldenBoot) : '-'}
                             </div>
+                            {divCard.goldenBoot?.teamName && (
+                              <div className="text-[10px] font-semibold text-[#94A3B8] truncate">
+                                {divCard.goldenBoot.teamName}
+                              </div>
+                            )}
                             {bootStat && (
                               <div className="text-[10px] font-bold text-[#34D399] tabular-nums">
                                 {bootStat}
@@ -2896,8 +3030,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                               <span>Golden Glove</span>
                             </div>
                             <div className="text-xs font-extrabold text-white truncate mt-0.5">
-                              {divCard.goldenGlove ? divCard.goldenGlove.recipient : '-'}
+                              {divCard.goldenGlove ? formatHonorRecipient(divCard.goldenGlove) : '-'}
                             </div>
+                            {divCard.goldenGlove?.teamName && (
+                              <div className="text-[10px] font-semibold text-[#94A3B8] truncate">
+                                {divCard.goldenGlove.teamName}
+                              </div>
+                            )}
                             {gloveStat && (
                               <div className="text-[10px] font-bold text-[#93C5FD] tabular-nums">
                                 {gloveStat}
@@ -2905,6 +3044,88 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                             )}
                           </div>
                         </div>
+
+                        {totalRunnersUp > 0 && (
+                          <details className="rounded-lg bg-[#0A1526]/70 border border-white/10 px-2.5 py-2 text-xs group">
+                            <summary className="cursor-pointer select-none list-none flex items-center justify-between text-[11px] font-extrabold text-[#CBD5E1] hover:text-white">
+                              <span>
+                                Runners-Up &amp; Honorable Mention ({totalRunnersUp})
+                              </span>
+                              <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8] transition-transform group-open:rotate-90" />
+                            </summary>
+
+                            <div className="mt-2 pt-2 border-t border-white/10 space-y-2">
+                              {divCard.goldenBootRunnersUp.length > 0 && (
+                                <div className="space-y-1">
+                                  <span className="block text-[9px] font-black uppercase tracking-wider text-[#34D399]">
+                                    Golden Boot Race
+                                  </span>
+                                  {divCard.goldenBootRunnersUp.map((ru) => {
+                                    const r = getHonorRank(ru);
+                                    const stat = formatCompactStat(ru.statDetail);
+                                    return (
+                                      <div
+                                        key={ru.id}
+                                        className="flex items-center justify-between gap-2 text-[11px]"
+                                      >
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                          <span className="text-[10px] font-black text-[#34D399] tabular-nums shrink-0">
+                                            {formatRankBadge(r, divCard.goldenBootTiedRanks.has(r))}
+                                          </span>
+                                          <span className="font-bold text-white/90 truncate">
+                                            {formatHonorRecipient(ru)}
+                                            {ru.teamName ? ` (${ru.teamName})` : ''}
+                                          </span>
+                                        </div>
+                                        {stat && (
+                                          <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums shrink-0">
+                                            {stat}
+                                          </span>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
+                              {divCard.goldenGloveRunnersUp.length > 0 && (
+                                <div className="space-y-1">
+                                  <span className="block text-[9px] font-black uppercase tracking-wider text-[#93C5FD]">
+                                    Golden Glove Race
+                                  </span>
+                                  {divCard.goldenGloveRunnersUp.map((ru) => {
+                                    const r = getHonorRank(ru);
+                                    const stat = formatCompactStat(ru.statDetail);
+                                    const label =
+                                      isGenericGoalkeeperLabel(ru.recipient) && ru.teamName
+                                        ? `${ru.teamName} (GK)`
+                                        : `${formatHonorRecipient(ru)}${ru.teamName ? ` (${ru.teamName})` : ''}`;
+                                    return (
+                                      <div
+                                        key={ru.id}
+                                        className="flex items-center justify-between gap-2 text-[11px]"
+                                      >
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                          <span className="text-[10px] font-black text-[#93C5FD] tabular-nums shrink-0">
+                                            {formatRankBadge(r, divCard.goldenGloveTiedRanks.has(r))}
+                                          </span>
+                                          <span className="font-bold text-white/90 truncate">
+                                            {label}
+                                          </span>
+                                        </div>
+                                        {stat && (
+                                          <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums shrink-0">
+                                            {stat}
+                                          </span>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          </details>
+                        )}
                       </div>
                     );
                   })}

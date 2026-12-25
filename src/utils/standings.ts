@@ -402,11 +402,14 @@ export function computeTeamProfile(
     )
     .map((h) => ({
       ...h,
+      rank: h.rank && h.rank >= 1 ? h.rank : 1,
       seasonName: seasonById.get(h.seasonId)?.name || h.seasonId,
       divisionName: divById.get(h.divisionId)?.name || h.divisionId,
     }));
 
-  const championships = teamHonors.filter((h) => h.awardType === 'division_winner').length;
+  const championships = teamHonors.filter(
+    (h) => h.awardType === 'division_winner' && h.rank === 1
+  ).length;
 
   const seenDivs = new Set<string>();
   const seasonHistory: TeamSeasonRecord[] = [];

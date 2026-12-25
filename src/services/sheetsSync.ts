@@ -27,8 +27,8 @@ export const SHEET_GIDS = {
   news: '298781161',
 } as const;
 
-const CACHE_KEY = 'bgfutsal_db_v3';
-const CACHE_TIME_KEY = 'bgfutsal_db_v3_ts';
+const CACHE_KEY = 'bgfutsal_db_v4';
+const CACHE_TIME_KEY = 'bgfutsal_db_v4_ts';
 
 export function getFallbackDatabase(): LeagueDatabase {
   return fallbackData as unknown as LeagueDatabase;
@@ -271,17 +271,21 @@ export async function fetchLiveLeagueDatabase(): Promise<{ data: LeagueDatabase;
     });
 
   const honors: Honor[] = honorsRaw
-    .filter((r) => r.honor_id || r.recipient)
-    .map((r, idx) => ({
-      id: r.honor_id || `honor-${idx}`,
-      seasonId: r.season_id || '',
-      divisionId: r.division_id || '',
-      awardType: r.award_type || '',
-      recipient: r.recipient || '',
-      teamName: r.team_name || '',
-      statDetail: stripEmDashes(r.stat_detail || ''),
-      photoUrl: (r.photo_url || r.image_url || '').trim() || undefined,
-    }));
+    .filter((r) => r.honor_id || r.recipient || r.team_name)
+    .map((r, idx) => {
+      const parsedRank = toIntOrDefault(r.rank, 1);
+      return {
+        id: r.honor_id || `honor-${idx}`,
+        seasonId: r.season_id || '',
+        divisionId: r.division_id || '',
+        awardType: r.award_type || '',
+        rank: parsedRank >= 1 ? parsedRank : 1,
+        recipient: r.recipient || '',
+        teamName: r.team_name || '',
+        statDetail: stripEmDashes(r.stat_detail || ''),
+        photoUrl: (r.photo_url || r.image_url || '').trim() || undefined,
+      };
+    });
 
   const news: NewsItem[] = newsRaw
     .filter((r) => r.title)

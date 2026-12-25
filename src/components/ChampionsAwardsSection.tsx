@@ -1,7 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { Award, Shield, Trophy } from 'lucide-react';
 import { Division, Honor } from '../types/league';
-import { areAwardsFinalized } from '../utils/playoffs';
+import {
+  AwardRaceGroup,
+  formatCleanHonorStat,
+  formatHonorRecipient,
+  formatRankBadge,
+  getHonorRank,
+  groupDivisionAwardRaces,
+  isGenericGoalkeeperLabel,
+} from '../utils/honors';
 import { navigateTo, teamHash } from '../utils/router';
 import { resolveTeamColor, resolveTeamId, TeamLookupIndex } from '../utils/standings';
 
@@ -9,13 +17,6 @@ interface ChampionsAwardsSectionProps {
   division: Division;
   honors: Honor[];
   teamLookup: TeamLookupIndex;
-}
-
-function getAwardOrder(awardType: string): number {
-  if (awardType === 'division_winner') return 0;
-  if (awardType === 'golden_boot') return 1;
-  if (awardType === 'golden_glove') return 2;
-  return 3;
 }
 
 function getAwardMeta(awardType: string) {
@@ -27,6 +28,7 @@ function getAwardMeta(awardType: string) {
       accentText: 'text-[#0A1526]',
       borderTop: 'border-t-[#F59E0B]',
       badgeClasses: 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]',
+      rankPillClasses: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
       gradientFrom: '#1C1917',
       gradientTo: '#78350F',
       icon: Trophy,
@@ -40,6 +42,7 @@ function getAwardMeta(awardType: string) {
       accentText: 'text-white',
       borderTop: 'border-t-[#059669]',
       badgeClasses: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
+      rankPillClasses: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
       gradientFrom: '#06241C',
       gradientTo: '#065F46',
       icon: Award,
@@ -53,6 +56,7 @@ function getAwardMeta(awardType: string) {
       accentText: 'text-white',
       borderTop: 'border-t-[#2563EB]',
       badgeClasses: 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]',
+      rankPillClasses: 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]',
       gradientFrom: '#0A1526',
       gradientTo: '#1E3A8A',
       icon: Shield,
@@ -65,18 +69,21 @@ function getAwardMeta(awardType: string) {
     accentText: 'text-white',
     borderTop: 'border-t-[#0A1526]',
     badgeClasses: 'bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]',
+    rankPillClasses: 'bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]',
     gradientFrom: '#0A1526',
     gradientTo: '#1E3252',
     icon: Award,
   };
 }
 
-function getInitials(name: string): string {
+function getInitials(name: string, fallbackTeamName?: string): string {
   const cleaned = name
     .replace(/^#\d+\s*/, '')
     .replace(/[()]/g, ' ')
     .trim();
-  const words = cleaned.split(/\s+/).filter(Boolean);
+  const isGeneric = isGenericGoalkeeperLabel(cleaned);
+  const source = cleaned && !isGeneric ? cleaned : (fallbackTeamName || '').trim();
+  const words = source.split(/\s+/).filter(Boolean);
   if (words.length === 0) return 'BG';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[words.length - 1][0]).toUpperCase();
@@ -87,13 +94,20 @@ function extractJerseyNumber(recipient: string): string | null {
   return match ? `#${match[1]}` : null;
 }
 
+function formatCompactRunnerUpStat(raw: string): string | null {
+  const clean = formatCleanHonorStat(raw);
+  if (!clean) return null;
+  return clean.replace(/\s*Goals Against$/i, ' GA').replace(/\s*Goals Allowed$/i, ' GA');
+}
+
 interface AwardCardProps {
-  honor: Honor;
+  race: AwardRaceGroup;
   division: Division;
   teamLookup: TeamLookupIndex;
 }
 
-const AwardCard: React.FC<AwardCardProps> = ({ honor, division, teamLookup }) => {
+const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => {
+  const { winner: honor, runnersUp, tiedRanks } = race;
   const [imgFailed, setImgFailed] = useState(false);
   const meta = getAwardMeta(honor.awardType);
   const Icon = meta.icon;
@@ -102,9 +116,12 @@ const AwardCard: React.FC<AwardCardProps> = ({ honor, division, teamLookup }) =>
   const teamColor = resolveTeamColor(teamLookup, teamNameForColor, division.seasonId);
   const teamId = resolveTeamId(teamLookup, teamNameForColor);
   const hasPhoto = Boolean(honor.photoUrl && honor.photoUrl.trim() && !imgFailed);
-  const initials = getInitials(honor.recipient);
-  const jerseyNum = extractJerseyNumber(honor.recipient);
+  const displayRecipient = formatHonorRecipient(honor);
+  const initials = getInitials(displayRecipient, honor.teamName);
+  const jerseyNum = extractJerseyNumber(displayRecipient);
   const isChampion = honor.awardType === 'division_winner';
+  const cleanWinnerStat = formatCleanHonorStat(honor.statDetail);
+  const isWinnerTied = tiedRanks.has(getHonorRank(honor));
 
   return (
     <article
@@ -116,7 +133,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ honor, division, teamLookup }) =>
           <>
             <img
               src={honor.photoUrl}
-              alt={`${meta.label}: ${honor.recipient}`}
+              alt={`${meta.label}: ${displayRecipient}`}
               loading="lazy"
               onError={() => setImgFailed(true)}
               className="w-full h-full object-cover object-center"
@@ -159,24 +176,29 @@ const AwardCard: React.FC<AwardCardProps> = ({ honor, division, teamLookup }) =>
         )}
 
         {/* Top-left Award Pill */}
-        <div className="absolute top-3 left-3 z-10">
+        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shadow-sm ${meta.accentBg} ${meta.accentText}`}
           >
             <Icon className="w-3.5 h-3.5" />
             <span>{meta.label}</span>
           </span>
+          {isWinnerTied && (
+            <span className="px-2 py-0.5 rounded-full bg-[#0A1526]/80 text-white text-[10px] font-black uppercase tracking-wider border border-white/20 tabular-nums">
+              T-1st
+            </span>
+          )}
         </div>
       </div>
 
       {/* Card Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
+      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
             {meta.subtitle}
           </p>
           <h3 className="text-base sm:text-lg font-black text-[#0A1526] leading-tight truncate">
-            {honor.recipient}
+            {displayRecipient}
           </h3>
 
           {honor.teamName && !isChampion && (
@@ -216,15 +238,117 @@ const AwardCard: React.FC<AwardCardProps> = ({ honor, division, teamLookup }) =>
           )}
         </div>
 
-        {honor.statDetail && (
-          <div className="pt-2 border-t border-[#E2E8F0]">
-            <span
-              className={`inline-block px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold tabular-nums ${meta.badgeClasses}`}
-            >
-              {honor.statDetail}
-            </span>
-          </div>
-        )}
+        <div className="space-y-2.5">
+          {cleanWinnerStat && (
+            <div className="pt-2 border-t border-[#E2E8F0]">
+              <span
+                className={`inline-block px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold tabular-nums ${meta.badgeClasses}`}
+              >
+                {cleanWinnerStat}
+              </span>
+            </div>
+          )}
+
+          {runnersUp.length > 0 && (
+            <div className="pt-2.5 border-t border-[#E2E8F0] space-y-1.5">
+              <p className="text-[10px] font-black uppercase tracking-wider text-[#64748B]">
+                Runners-Up &amp; Honorable Mention
+              </p>
+              <ul className="space-y-1.5">
+                {runnersUp.map((entry) => {
+                  const rank = getHonorRank(entry);
+                  const badge = formatRankBadge(rank, tiedRanks.has(rank));
+                  const entryTeamId = entry.teamName
+                    ? resolveTeamId(teamLookup, entry.teamName)
+                    : null;
+                  const entryColor = entry.teamName
+                    ? resolveTeamColor(teamLookup, entry.teamName, division.seasonId)
+                    : '#64748B';
+                  const isTeamOnlyGk =
+                    entry.awardType === 'golden_glove' &&
+                    isGenericGoalkeeperLabel(entry.recipient) &&
+                    Boolean(entry.teamName);
+                  const compactStat = formatCompactRunnerUpStat(entry.statDetail);
+
+                  return (
+                    <li
+                      key={entry.id}
+                      className="flex items-center justify-between gap-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2 py-1.5"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`px-1.5 py-0.5 rounded border text-[10px] font-black tabular-nums shrink-0 ${meta.rankPillClasses}`}
+                        >
+                          {badge}
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                          {isTeamOnlyGk ? (
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0 border border-black/15"
+                                style={{ backgroundColor: entryColor }}
+                              />
+                              {entryTeamId ? (
+                                <button
+                                  type="button"
+                                  onClick={() => navigateTo(teamHash(entryTeamId))}
+                                  className="font-extrabold text-[#0A1526] hover:text-[#059669] truncate cursor-pointer"
+                                >
+                                  {entry.teamName}
+                                </button>
+                              ) : (
+                                <span className="font-extrabold text-[#0A1526] truncate">
+                                  {entry.teamName}
+                                </span>
+                              )}
+                              <span className="text-[10px] font-bold text-[#64748B] shrink-0">
+                                GK
+                              </span>
+                            </div>
+                          ) : (
+                            <>
+                              <span className="block font-extrabold text-[#0A1526] truncate">
+                                {formatHonorRecipient(entry)}
+                              </span>
+                              {entry.teamName && (
+                                <span className="flex items-center gap-1 text-[11px] font-semibold text-[#475569] truncate">
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                                    style={{ backgroundColor: entryColor }}
+                                  />
+                                  {entryTeamId ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => navigateTo(teamHash(entryTeamId))}
+                                      className="hover:text-[#059669] truncate cursor-pointer"
+                                    >
+                                      {entry.teamName}
+                                    </button>
+                                  ) : (
+                                    <span className="truncate">{entry.teamName}</span>
+                                  )}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {compactStat && (
+                        <span
+                          title={entry.statDetail}
+                          className="text-[11px] font-extrabold text-[#334155] tabular-nums shrink-0 whitespace-nowrap"
+                        >
+                          {compactStat}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -235,40 +359,44 @@ export const ChampionsAwardsSection: React.FC<ChampionsAwardsSectionProps> = ({
   honors,
   teamLookup,
 }) => {
-  const orderedHonors = useMemo(() => {
-    if (!areAwardsFinalized(honors)) return [];
-    return [...honors].sort(
-      (a, b) => getAwardOrder(a.awardType) - getAwardOrder(b.awardType)
-    );
-  }, [honors]);
+  const awardRaces = useMemo(() => groupDivisionAwardRaces(honors), [honors]);
 
-  if (orderedHonors.length === 0) return null;
+  if (awardRaces.length === 0) return null;
+
+  const hasChampion = awardRaces.some((r) => r.awardType === 'division_winner');
 
   return (
-    <section className="space-y-3" aria-label="Champions and Awards">
+    <section
+      className="space-y-3"
+      aria-label={hasChampion ? 'Champions and Awards' : 'Regular Season Awards'}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-[#D97706]" />
+          {hasChampion ? (
+            <Trophy className="w-4 h-4 text-[#D97706]" />
+          ) : (
+            <Award className="w-4 h-4 text-[#059669]" />
+          )}
           <h2 className="text-base sm:text-lg font-black tracking-tight text-[#0A1526]">
-            Champions &amp; Awards
+            {hasChampion ? 'Champions & Awards' : 'Regular Season Awards'}
           </h2>
         </div>
         <span className="text-xs font-bold text-[#64748B]">{division.name}</span>
       </div>
 
       <div
-        className={`grid grid-cols-1 gap-4 ${
-          orderedHonors.length === 1
+        className={`grid grid-cols-1 gap-4 items-start ${
+          awardRaces.length === 1
             ? 'sm:grid-cols-1 max-w-md'
-            : orderedHonors.length === 2
+            : awardRaces.length === 2
               ? 'sm:grid-cols-2'
               : 'sm:grid-cols-3'
         }`}
       >
-        {orderedHonors.map((honor) => (
+        {awardRaces.map((race) => (
           <AwardCard
-            key={honor.id}
-            honor={honor}
+            key={race.winner.id}
+            race={race}
             division={division}
             teamLookup={teamLookup}
           />

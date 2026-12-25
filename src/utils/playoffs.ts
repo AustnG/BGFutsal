@@ -105,7 +105,10 @@ export function isRegularSeasonComplete(
  */
 export function areAwardsFinalized(divisionHonors: Honor[]): boolean {
   return divisionHonors.some(
-    (h) => h.awardType === 'division_winner' && h.recipient.trim().length > 0
+    (h) =>
+      h.awardType === 'division_winner' &&
+      (h.rank ?? 1) === 1 &&
+      h.recipient.trim().length > 0
   );
 }
 
