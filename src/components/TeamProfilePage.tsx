@@ -514,7 +514,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         </button>
 
         {/* Full-Width Club Kit Hero Banner */}
-        <div className="bg-[#0A1526] text-white border border-[#1E3252] rounded-md overflow-hidden shadow-lg">
+        <div className="bg-[#0A1526] text-white border border-[#1E3252] rounded-md overflow-hidden">
           <div
             className="relative px-5 sm:px-7 py-6 overflow-hidden border-b border-white/10"
             style={{ backgroundColor: isLightKit ? '#0F1E36' : profile.color }}
@@ -929,7 +929,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                         <div className="flex items-center gap-2">
                           <span>{item.season.name}</span>
                           {isRowSelected && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#059669] text-white text-[9px] font-bold uppercase tracking-wider">
+                            <span className="px-1.5 py-0.5 rounded bg-[#059669] text-white text-xs font-bold uppercase tracking-wider">
                               Viewing
                             </span>
                           )}

@@ -124,7 +124,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
         {leadStory && (
           <article
             onClick={() => onOpenStory(leadStory)}
-            className={`group relative bg-[#0A1526] text-white rounded-md border border-[#1E3252] overflow-hidden shadow-lg cursor-pointer hover:border-[#10B981] transition-all flex flex-col justify-end ${
+            className={`group relative bg-[#0A1526] text-white rounded-md border border-[#1E3252] overflow-hidden cursor-pointer hover:border-[#10B981] transition-all flex flex-col justify-end ${
               leadStory.imageUrl
                 ? 'min-h-[260px] sm:min-h-[340px]'
                 : 'min-h-[220px] sm:min-h-[270px]'
@@ -205,7 +205,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                           <span className="text-lg font-bold leading-tight">
                             {dateParts.day}
                           </span>
-                          <span className="text-[9px] font-bold text-[#94A3B8] leading-none">
+                          <span className="text-xs font-bold text-[#94A3B8] leading-none">
                             {dateParts.year}
                           </span>
                         </div>
@@ -400,7 +400,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
           </div>
         </div>
 
-        <div className="bg-[#0A1526] text-white rounded-md border border-[#1E3252] overflow-hidden shadow-lg grid grid-cols-1 lg:grid-cols-12">
+        <div className="bg-[#0A1526] text-white rounded-md border border-[#1E3252] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
           {/* Active Large Frame */}
           <div
             onClick={() => setLightboxIndex(activePhotoIndex % LEAGUE_PHOTOS.length)}

@@ -154,7 +154,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
             {/* Crest / Monogram Medallion */}
             <div className="relative z-10 flex flex-col items-center gap-2">
               <div
-                className="w-16 h-16 rounded-md border-2 border-white/30 shadow-lg flex items-center justify-center relative"
+                className="w-16 h-16 rounded-md border-2 border-white/30 flex items-center justify-center relative"
                 style={{ backgroundColor: teamColor }}
               >
                 <span className="text-xl font-bold tracking-tight text-white drop-shadow-xs">

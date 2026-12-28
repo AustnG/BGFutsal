@@ -1420,7 +1420,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
                     {divCard.goldenBootRunnersUp.length > 0 && (
                       <div className="pt-2 border-t border-white/10 space-y-1">
-                        <span className="block text-[9px] font-bold uppercase tracking-wider text-[#94A3B8]">
+                        <span className="block text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
                           Runners-Up
                         </span>
                         {divCard.goldenBootRunnersUp.map((ru) => {
@@ -1479,7 +1479,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
                     {divCard.goldenGloveRunnersUp.length > 0 && (
                       <div className="pt-2 border-t border-white/10 space-y-1">
-                        <span className="block text-[9px] font-bold uppercase tracking-wider text-[#94A3B8]">
+                        <span className="block text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
                           Runners-Up
                         </span>
                         {divCard.goldenGloveRunnersUp.map((ru) => {
@@ -1524,7 +1524,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
         <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
           <h2 className="text-xs font-bold uppercase tracking-wider">
-            League Superlatives &amp; Storylines
+            League Superlatives
           </h2>
           <span className="text-xs font-bold text-[#94A3B8]">
             {scopeLabel}
@@ -2040,7 +2040,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                       </button>
                       {divFilter === 'all' && (
                         <span
-                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                          className={`text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${
                             c.divisionTag === 'A'
                               ? 'bg-[#ECFDF5] text-[#065F46]'
                               : c.divisionTag === 'B'
@@ -2945,7 +2945,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             {analytics.honorsBySeason.map((group) => (
               <div
                 key={group.seasonId}
-                className="snap-start shrink-0 w-[330px] sm:w-[400px] bg-[#0A1526] text-white border border-[#1E3252] rounded-md overflow-hidden shadow-lg flex flex-col"
+                className="snap-start shrink-0 w-[330px] sm:w-[400px] bg-[#0A1526] text-white border border-[#1E3252] rounded-md overflow-hidden flex flex-col"
               >
                 <div className="px-4 py-3 bg-[#0A1526] text-white flex items-center justify-between">
                   <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider">
@@ -3057,7 +3057,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                             <div className="mt-2 pt-2 border-t border-white/10 space-y-2">
                               {divCard.goldenBootRunnersUp.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="block text-[9px] font-bold uppercase tracking-wider text-[#34D399]">
+                                  <span className="block text-xs font-bold uppercase tracking-wider text-[#34D399]">
                                     Golden Boot Race
                                   </span>
                                   {divCard.goldenBootRunnersUp.map((ru) => {
@@ -3090,7 +3090,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
                               {divCard.goldenGloveRunnersUp.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="block text-[9px] font-bold uppercase tracking-wider text-[#93C5FD]">
+                                  <span className="block text-xs font-bold uppercase tracking-wider text-[#93C5FD]">
                                     Golden Glove Race
                                   </span>
                                   {divCard.goldenGloveRunnersUp.map((ru) => {

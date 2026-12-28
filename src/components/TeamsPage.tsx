@@ -278,7 +278,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
         key={item.team.id}
         type="button"
         onClick={() => navigateTo(teamHash(item.team.id))}
-        className="group text-left bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-[#0A1526] transition-all flex flex-col justify-between cursor-pointer"
+        className="group text-left bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm hover:hover:-translate-y-0.5 hover:border-[#0A1526] transition-all flex flex-col justify-between cursor-pointer"
       >
         {/* Kit Banner Header */}
         <div
@@ -372,7 +372,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
               {/* 3-Cell Surface Metrics Strip */}
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     G / Game
                   </span>
                   <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
@@ -380,7 +380,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     GA / Game
                   </span>
                   <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
@@ -388,7 +388,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     Win %
                   </span>
                   <span className="block text-xs font-bold text-[#059669] tabular-nums">
@@ -416,7 +416,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
             <div className="space-y-2.5">
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     Record
                   </span>
                   <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
@@ -426,7 +426,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     Win %
                   </span>
                   <span className="block text-xs font-bold text-[#059669] tabular-nums">
@@ -434,7 +434,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     Goal Diff
                   </span>
                   <span
@@ -453,7 +453,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
 
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     GF / Gm
                   </span>
                   <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
@@ -461,7 +461,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     GA / Gm
                   </span>
                   <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
@@ -469,7 +469,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     Peak Elo
                   </span>
                   <span className="block text-xs font-bold text-[#1E40AF] tabular-nums">

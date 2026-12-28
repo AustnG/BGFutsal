@@ -183,7 +183,7 @@ export const LeagueInfoPage: React.FC = () => {
               In Partnership with Bowling Green Parks &amp; Rec
             </span>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-              League Info &amp; Official Rules
+              Rules &amp; Info
             </h1>
           </div>
 

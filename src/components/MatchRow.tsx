@@ -225,7 +225,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
         {/* Score / Kickoff Box */}
         <div className="flex flex-col items-center justify-center">
           {isFinal ? (
-            <div className="inline-flex items-center justify-center gap-2 min-w-[88px] px-3 py-1.5 rounded-xl bg-[#0A1526] text-white font-bold text-base sm:text-lg leading-none tabular-nums shadow-xs">
+            <div className="inline-flex items-center justify-center gap-2 min-w-[88px] px-3 py-1.5 rounded-md bg-[#0A1526] text-white font-bold text-base sm:text-lg leading-none tabular-nums shadow-xs">
               <span className={homeWon ? 'text-[#34D399]' : 'text-white/80'}>
                 {match.homeScore}
               </span>
@@ -235,7 +235,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
               </span>
             </div>
           ) : (
-            <span className="inline-flex items-center justify-center min-w-[68px] px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#334155]">
+            <span className="inline-flex items-center justify-center min-w-[68px] px-3 py-1.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#334155]">
               {isCancelled ? 'CNCL' : 'vs'}
             </span>
           )}

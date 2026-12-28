@@ -326,7 +326,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-7 space-y-6">
         {/* Optional Starred Team Next-Match Bar */}
         {starredTeamWidget && (
-          <div className="bg-[#FFFBEB] border border-[#FCD34D] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-[#FFFBEB] border border-[#FCD34D] rounded-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm min-w-0">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D97706] text-white text-xs font-semibold shrink-0">
                 <Star className="w-3 h-3 fill-current" />
@@ -860,7 +860,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           aria-label={lightboxPhoto.title}
         >
           <div
-            className="bg-white rounded-xl max-w-3xl w-full overflow-hidden shadow-2xl"
+            className="bg-white rounded-md max-w-3xl w-full overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E2E8F0] gap-3">
