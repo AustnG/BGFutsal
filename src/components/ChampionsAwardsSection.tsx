@@ -125,7 +125,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
 
   return (
     <article
-      className={`bg-white border border-[#D5DFEC] border-t-4 ${meta.borderTop} rounded-2xl overflow-hidden shadow-xs flex flex-col`}
+      className={`bg-white border border-[#E2E8F0] border-t-4 ${meta.borderTop} rounded-xl overflow-hidden shadow-xs flex flex-col`}
     >
       {/* Visual Header: Real Photo or Styled Broadcast Fallback */}
       <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-[#0A1526]">
@@ -154,20 +154,20 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
             {/* Crest / Monogram Medallion */}
             <div className="relative z-10 flex flex-col items-center gap-2">
               <div
-                className="w-16 h-16 rounded-2xl border-2 border-white/30 shadow-lg flex items-center justify-center relative"
+                className="w-16 h-16 rounded-xl border-2 border-white/30 shadow-lg flex items-center justify-center relative"
                 style={{ backgroundColor: teamColor }}
               >
-                <span className="text-xl font-black tracking-tight text-white drop-shadow-xs">
+                <span className="text-xl font-bold tracking-tight text-white drop-shadow-xs">
                   {initials}
                 </span>
                 <span
-                  className={`absolute -bottom-2 -right-2 w-7 h-7 rounded-lg ${meta.accentBg} ${meta.accentText} flex items-center justify-center shadow-md border border-white/20`}
+                  className={`absolute -bottom-2 -right-2 w-7 h-7 rounded-lg ${meta.accentBg} ${meta.accentText} flex items-center justify-center border border-white/20`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                 </span>
               </div>
               {jerseyNum && !isChampion && (
-                <span className="px-2 py-0.5 rounded-full bg-black/35 border border-white/15 text-[11px] font-black text-white tabular-nums">
+                <span className="px-2 py-0.5 rounded-full bg-black/35 border border-white/15 text-xs font-bold text-white tabular-nums">
                   {jerseyNum}
                 </span>
               )}
@@ -178,13 +178,13 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
         {/* Top-left Award Pill */}
         <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shadow-sm ${meta.accentBg} ${meta.accentText}`}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm ${meta.accentBg} ${meta.accentText}`}
           >
             <Icon className="w-3.5 h-3.5" />
             <span>{meta.label}</span>
           </span>
           {isWinnerTied && (
-            <span className="px-2 py-0.5 rounded-full bg-[#0A1526]/80 text-white text-[10px] font-black uppercase tracking-wider border border-white/20 tabular-nums">
+            <span className="px-2 py-0.5 rounded-full bg-[#0A1526]/80 text-white text-xs font-bold uppercase tracking-wider border border-white/20 tabular-nums">
               T-1st
             </span>
           )}
@@ -194,10 +194,10 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
       {/* Card Body */}
       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
         <div className="space-y-1 min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
             {meta.subtitle}
           </p>
-          <h3 className="text-base sm:text-lg font-black text-[#0A1526] leading-tight truncate">
+          <h3 className="text-base sm:text-lg font-bold text-[#0A1526] leading-tight truncate">
             {displayRecipient}
           </h3>
 
@@ -211,7 +211,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
                 <button
                   type="button"
                   onClick={() => navigateTo(teamHash(teamId))}
-                  className="text-xs font-extrabold text-[#334155] hover:text-[#059669] truncate cursor-pointer"
+                  className="text-xs font-semibold text-[#334155] hover:text-[#059669] truncate cursor-pointer"
                 >
                   {honor.teamName}
                 </button>
@@ -227,7 +227,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
             <button
               type="button"
               onClick={() => navigateTo(teamHash(teamId))}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#059669] hover:text-[#047857] pt-0.5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669] hover:text-[#047857] pt-0.5 cursor-pointer"
             >
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15"
@@ -242,7 +242,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
           {cleanWinnerStat && (
             <div className="pt-2 border-t border-[#E2E8F0]">
               <span
-                className={`inline-block px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold tabular-nums ${meta.badgeClasses}`}
+                className={`inline-block px-2.5 py-0.5 rounded-md border text-xs font-semibold tabular-nums ${meta.badgeClasses}`}
               >
                 {cleanWinnerStat}
               </span>
@@ -251,7 +251,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
 
           {runnersUp.length > 0 && (
             <div className="pt-2.5 border-t border-[#E2E8F0] space-y-1.5">
-              <p className="text-[10px] font-black uppercase tracking-wider text-[#64748B]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
                 Runners-Up &amp; Honorable Mention
               </p>
               <ul className="space-y-1.5">
@@ -277,7 +277,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className={`px-1.5 py-0.5 rounded border text-[10px] font-black tabular-nums shrink-0 ${meta.rankPillClasses}`}
+                          className={`px-1.5 py-0.5 rounded border text-xs font-bold tabular-nums shrink-0 ${meta.rankPillClasses}`}
                         >
                           {badge}
                         </span>
@@ -292,26 +292,26 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
                                 <button
                                   type="button"
                                   onClick={() => navigateTo(teamHash(entryTeamId))}
-                                  className="font-extrabold text-[#0A1526] hover:text-[#059669] truncate cursor-pointer"
+                                  className="font-semibold text-[#0A1526] hover:text-[#059669] truncate cursor-pointer"
                                 >
                                   {entry.teamName}
                                 </button>
                               ) : (
-                                <span className="font-extrabold text-[#0A1526] truncate">
+                                <span className="font-semibold text-[#0A1526] truncate">
                                   {entry.teamName}
                                 </span>
                               )}
-                              <span className="text-[10px] font-bold text-[#64748B] shrink-0">
+                              <span className="text-xs font-bold text-[#64748B] shrink-0">
                                 GK
                               </span>
                             </div>
                           ) : (
                             <>
-                              <span className="block font-extrabold text-[#0A1526] truncate">
+                              <span className="block font-semibold text-[#0A1526] truncate">
                                 {formatHonorRecipient(entry)}
                               </span>
                               {entry.teamName && (
-                                <span className="flex items-center gap-1 text-[11px] font-semibold text-[#475569] truncate">
+                                <span className="flex items-center gap-1 text-xs font-semibold text-[#475569] truncate">
                                   <span
                                     className="w-1.5 h-1.5 rounded-full shrink-0"
                                     style={{ backgroundColor: entryColor }}
@@ -337,7 +337,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
                       {compactStat && (
                         <span
                           title={entry.statDetail}
-                          className="text-[11px] font-extrabold text-[#334155] tabular-nums shrink-0 whitespace-nowrap"
+                          className="text-xs font-semibold text-[#334155] tabular-nums shrink-0 whitespace-nowrap"
                         >
                           {compactStat}
                         </span>
@@ -377,7 +377,7 @@ export const ChampionsAwardsSection: React.FC<ChampionsAwardsSectionProps> = ({
           ) : (
             <Award className="w-4 h-4 text-[#059669]" />
           )}
-          <h2 className="text-base sm:text-lg font-black tracking-tight text-[#0A1526]">
+          <h2 className="text-base sm:text-lg font-bold tracking-tight text-[#0A1526]">
             {hasChampion ? 'Champions & Awards' : 'Regular Season Awards'}
           </h2>
         </div>

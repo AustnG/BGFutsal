@@ -1239,10 +1239,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
   return (
     <div className="space-y-7">
       {/* CHAPTER 1: HIGH-LEVEL LEAGUE PULSE */}
-      <section className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] border-b-4 border-b-[#10B981] p-4 sm:p-5 shadow-md space-y-4">
+      <section className="bg-[#0A1526] text-white rounded-xl border border-[#1E3252] border-b-[3px] border-b-[#10B981] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
               League Stats
             </h1>
             <p className="text-xs text-[#94A3B8]">
@@ -1258,7 +1258,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
               aria-label="Select Season or All-Time"
               value={selectedScope}
               onChange={(e) => handleScopeChange(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-[#162947] border border-[#2B4570] text-xs sm:text-sm font-extrabold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#162947] border border-[#2B4570] text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
             >
               {dropdownSeasons.cur && (
                 <option
@@ -1284,7 +1284,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   key={val}
                   type="button"
                   onClick={() => setDivFilter(val)}
-                  className={`px-2.5 py-1.5 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                     divFilter === val
                       ? val === 'A'
                         ? 'bg-[#059669] text-white'
@@ -1311,7 +1311,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                 className="relative bg-[#12223C] border border-white/10 rounded-xl px-3 py-2.5"
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
                     {m.label}
                   </span>
                   <button
@@ -1324,15 +1324,15 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                     <HelpCircle className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <span className="block text-base sm:text-lg font-black tabular-nums text-white mt-0.5">
+                <span className="block text-base sm:text-lg font-bold tabular-nums text-white mt-0.5">
                   {m.value}
                 </span>
-                <span className="block text-[10px] font-semibold text-[#34D399] tabular-nums">
+                <span className="block text-xs font-semibold text-[#34D399] tabular-nums">
                   {m.sub}
                 </span>
 
                 {isOpen && (
-                  <div className="mt-2 pt-2 border-t border-white/10 text-[11px] leading-snug text-[#E2E8F0]">
+                  <div className="mt-2 pt-2 border-t border-white/10 text-xs leading-snug text-[#E2E8F0]">
                     {m.help}
                   </div>
                 )}
@@ -1344,18 +1344,18 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
       {/* SINGLE-SEASON HONORS (Shown near top for seasons with recorded awards) */}
       {!isAllTime && analytics.selectedSeasonHonors.length > 0 && (
-        <section className="bg-[#0A1526] text-white border border-[#1E3252] rounded-2xl overflow-hidden shadow-sm">
-          <div className="px-4 py-2.5 kinetic-gradient text-white flex items-center justify-between gap-2">
+        <section className="bg-[#0A1526] text-white border border-[#1E3252] rounded-xl overflow-hidden shadow-sm">
+          <div className="px-4 py-2.5 bg-[#0A1526] text-white flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#FCD34D]" />
-              <h2 className="text-xs font-black uppercase tracking-wider">
+              <h2 className="text-xs font-bold uppercase tracking-wider">
                 {scopeLabel} Season Honors (Division {divFilter})
               </h2>
             </div>
             <button
               type="button"
               onClick={handleJumpToHallOfFame}
-              className="text-[11px] font-extrabold text-white/90 hover:text-white underline underline-offset-2 cursor-pointer"
+              className="text-xs font-semibold text-white/90 hover:text-white underline underline-offset-2 cursor-pointer"
             >
               All-Time Hall of Fame
             </button>
@@ -1380,10 +1380,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                       <Trophy className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <span className="block text-[10px] font-black uppercase tracking-wider text-[#FCD34D]">
+                      <span className="block text-xs font-bold uppercase tracking-wider text-[#FCD34D]">
                         Champion
                       </span>
-                      <span className="block text-sm font-black text-white truncate">
+                      <span className="block text-sm font-bold text-white truncate">
                         {divCard.champion
                           ? divCard.champion.recipient
                           : isSelectedActive
@@ -1399,19 +1399,19 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                         <Award className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <span className="block text-[10px] font-black uppercase tracking-wider text-[#34D399]">
+                        <span className="block text-xs font-bold uppercase tracking-wider text-[#34D399]">
                           Golden Boot
                         </span>
-                        <span className="block text-sm font-extrabold text-white truncate">
+                        <span className="block text-sm font-semibold text-white truncate">
                           {divCard.goldenBoot ? formatHonorRecipient(divCard.goldenBoot) : '-'}
                         </span>
                         {divCard.goldenBoot?.teamName && (
-                          <span className="block text-[11px] font-semibold text-[#94A3B8] truncate">
+                          <span className="block text-xs font-semibold text-[#94A3B8] truncate">
                             {divCard.goldenBoot.teamName}
                           </span>
                         )}
                         {bootStat && (
-                          <span className="block text-[10px] font-bold text-[#34D399] tabular-nums">
+                          <span className="block text-xs font-bold text-[#34D399] tabular-nums">
                             {bootStat}
                           </span>
                         )}
@@ -1420,7 +1420,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
                     {divCard.goldenBootRunnersUp.length > 0 && (
                       <div className="pt-2 border-t border-white/10 space-y-1">
-                        <span className="block text-[9px] font-black uppercase tracking-wider text-[#94A3B8]">
+                        <span className="block text-[9px] font-bold uppercase tracking-wider text-[#94A3B8]">
                           Runners-Up
                         </span>
                         {divCard.goldenBootRunnersUp.map((ru) => {
@@ -1429,10 +1429,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                           return (
                             <div
                               key={ru.id}
-                              className="flex items-center justify-between gap-2 text-[11px]"
+                              className="flex items-center justify-between gap-2 text-xs"
                             >
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-[10px] font-black text-[#34D399] tabular-nums shrink-0">
+                                <span className="text-xs font-bold text-[#34D399] tabular-nums shrink-0">
                                   {formatRankBadge(r, divCard.goldenBootTiedRanks.has(r))}
                                 </span>
                                 <span className="font-bold text-white/90 truncate">
@@ -1441,7 +1441,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                                 </span>
                               </div>
                               {stat && (
-                                <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums shrink-0">
+                                <span className="text-xs font-bold text-[#94A3B8] tabular-nums shrink-0">
                                   {stat}
                                 </span>
                               )}
@@ -1458,19 +1458,19 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                         <Shield className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <span className="block text-[10px] font-black uppercase tracking-wider text-[#93C5FD]">
+                        <span className="block text-xs font-bold uppercase tracking-wider text-[#93C5FD]">
                           Golden Glove
                         </span>
-                        <span className="block text-sm font-extrabold text-white truncate">
+                        <span className="block text-sm font-semibold text-white truncate">
                           {divCard.goldenGlove ? formatHonorRecipient(divCard.goldenGlove) : '-'}
                         </span>
                         {divCard.goldenGlove?.teamName && (
-                          <span className="block text-[11px] font-semibold text-[#94A3B8] truncate">
+                          <span className="block text-xs font-semibold text-[#94A3B8] truncate">
                             {divCard.goldenGlove.teamName}
                           </span>
                         )}
                         {gloveStat && (
-                          <span className="block text-[10px] font-bold text-[#93C5FD] tabular-nums">
+                          <span className="block text-xs font-bold text-[#93C5FD] tabular-nums">
                             {gloveStat}
                           </span>
                         )}
@@ -1479,7 +1479,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
                     {divCard.goldenGloveRunnersUp.length > 0 && (
                       <div className="pt-2 border-t border-white/10 space-y-1">
-                        <span className="block text-[9px] font-black uppercase tracking-wider text-[#94A3B8]">
+                        <span className="block text-[9px] font-bold uppercase tracking-wider text-[#94A3B8]">
                           Runners-Up
                         </span>
                         {divCard.goldenGloveRunnersUp.map((ru) => {
@@ -1492,10 +1492,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                           return (
                             <div
                               key={ru.id}
-                              className="flex items-center justify-between gap-2 text-[11px]"
+                              className="flex items-center justify-between gap-2 text-xs"
                             >
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-[10px] font-black text-[#93C5FD] tabular-nums shrink-0">
+                                <span className="text-xs font-bold text-[#93C5FD] tabular-nums shrink-0">
                                   {formatRankBadge(r, divCard.goldenGloveTiedRanks.has(r))}
                                 </span>
                                 <span className="font-bold text-white/90 truncate">
@@ -1503,7 +1503,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                                 </span>
                               </div>
                               {stat && (
-                                <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums shrink-0">
+                                <span className="text-xs font-bold text-[#94A3B8] tabular-nums shrink-0">
                                   {stat}
                                 </span>
                               )}
@@ -1521,12 +1521,12 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       )}
 
       {/* CHAPTER 2: LEAGUE HEADLINES & SUPERLATIVES (High-level stories first) */}
-      <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+      <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
         <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
-          <h2 className="text-xs font-black uppercase tracking-wider">
+          <h2 className="text-xs font-bold uppercase tracking-wider">
             League Superlatives &amp; Storylines
           </h2>
-          <span className="text-[11px] font-bold text-[#94A3B8]">
+          <span className="text-xs font-bold text-[#94A3B8]">
             {scopeLabel}
             {!isAllTime ? ` · Div ${divFilter}` : divFilter !== 'all' ? ` · Div ${divFilter}` : ''}
           </span>
@@ -1536,11 +1536,11 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-b border-[#E2E8F0]">
           {analytics.longestWinStreak && (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
                 <Flame className="w-3.5 h-3.5" />
                 <span>Longest Win Streak</span>
               </div>
-              <div className="text-lg font-black text-[#0A1526] tabular-nums">
+              <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                 {analytics.longestWinStreak.bestWinStreak} Straight Wins
               </div>
               <div className="text-xs font-bold text-[#475569] truncate">
@@ -1551,11 +1551,11 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
           {analytics.singleTeamHigh && (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
                 <Zap className="w-3.5 h-3.5" />
                 <span>Single-Match Goal High</span>
               </div>
-              <div className="text-lg font-black text-[#0A1526] tabular-nums">
+              <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                 {analytics.singleTeamHigh.goals} Goals
               </div>
               <div className="text-xs font-bold text-[#475569] truncate">
@@ -1567,11 +1567,11 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
           {analytics.biggestMarginMatch && (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#E11D48]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#E11D48]">
                 <Target className="w-3.5 h-3.5" />
                 <span>Biggest Margin</span>
               </div>
-              <div className="text-lg font-black text-[#0A1526] tabular-nums">
+              <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                 +{analytics.biggestMargin} Goals
               </div>
               <div className="text-xs font-bold text-[#475569] truncate">
@@ -1583,11 +1583,11 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
           {analytics.highestScoringGw && (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
                 <Calendar className="w-3.5 h-3.5" />
                 <span>Highest-Scoring Weekend</span>
               </div>
-              <div className="text-lg font-black text-[#0A1526] tabular-nums">
+              <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                 {analytics.highestScoringGw.goals} Goals
               </div>
               <div className="text-xs font-bold text-[#475569] truncate">
@@ -1601,13 +1601,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         {/* Row 2: Fun On-Court Stories */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] bg-[#F8FAFC]/60">
           <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
               <Crosshair className="w-3.5 h-3.5" />
               <span>Clutch Kings (1-Goal Gms)</span>
             </div>
             {analytics.clutchKing ? (
               <>
-                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                   {analytics.clutchKing.oneGoalWins}-{analytics.clutchKing.oneGoalLosses} (
                   {Math.round(
                     (analytics.clutchKing.oneGoalWins /
@@ -1626,13 +1626,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           </div>
 
           <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
               <Flame className="w-3.5 h-3.5" />
               <span>Most Entertaining</span>
             </div>
             {analytics.mostEntertaining ? (
               <>
-                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                   {analytics.mostEntertaining.totPg.toFixed(1)} Goals / Gm
                 </div>
                 <div className="text-xs font-bold text-[#475569] truncate">
@@ -1645,13 +1645,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           </div>
 
           <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
               <Shield className="w-3.5 h-3.5" />
               <span>Brick Wall Defense</span>
             </div>
             {analytics.brickWall ? (
               <>
-                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                   {analytics.brickWall.gapg.toFixed(2)} GA / Gm
                 </div>
                 <div className="text-xs font-bold text-[#475569] truncate">
@@ -1665,13 +1665,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           </div>
 
           <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
               <Award className="w-3.5 h-3.5" />
               <span>Shutout Leader</span>
             </div>
             {analytics.shutoutLeader && analytics.shutoutLeader.cleanSheets > 0 ? (
               <>
-                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                   {analytics.shutoutLeader.cleanSheets}{' '}
                   {analytics.shutoutLeader.cleanSheets === 1 ? 'Clean Sheet' : 'Clean Sheets'}
                 </div>
@@ -1689,13 +1689,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-t border-[#E2E8F0]">
           {/* Col 1: Heartbreak Award (directly under Clutch Kings) */}
           <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#E11D48]">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#E11D48]">
               <HeartCrack className="w-3.5 h-3.5" />
               <span>Heartbreak Award</span>
             </div>
             {analytics.heartbreakLeader ? (
               <>
-                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                   {analytics.heartbreakLeader.oneGoalLosses}{' '}
                   {analytics.heartbreakLeader.oneGoalLosses === 1
                     ? 'One-Goal Loss'
@@ -1714,13 +1714,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           {/* Col 2: Active Hot Streak (Current Season) or Top Attack (Past / All-Time) */}
           {isCurrentSeason ? (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
                 <Activity className="w-3.5 h-3.5" />
                 <span>Active Hot Streak</span>
               </div>
               {analytics.activeHotStreak ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     {analytics.activeHotStreak.curWinStreak ===
                     analytics.activeHotStreak.curUnbeatenStreak
                       ? `${analytics.activeHotStreak.curWinStreak} Straight Wins`
@@ -1736,13 +1736,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             </div>
           ) : (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
                 <Zap className="w-3.5 h-3.5" />
                 <span>Top Attack (GF/G)</span>
               </div>
               {analytics.topAttack ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     {analytics.topAttack.gpg.toFixed(2)} GF / Gm
                   </div>
                   <div className="text-xs font-bold text-[#475569] truncate">
@@ -1759,13 +1759,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           {/* Col 3: Playoff Pedigree (All-Time or when playoffs exist) or Best Goal Diff */}
           {isAllTime || analytics.playoffPedigree ? (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
                 <Trophy className="w-3.5 h-3.5" />
                 <span>Playoff Pedigree</span>
               </div>
               {analytics.playoffPedigree ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     {analytics.playoffPedigree.wins}-{analytics.playoffPedigree.losses} (
                     {Math.round(
                       (analytics.playoffPedigree.wins /
@@ -1787,13 +1787,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             </div>
           ) : (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
                 <TrendingUp className="w-3.5 h-3.5" />
                 <span>Best Goal Diff</span>
               </div>
               {analytics.bestGoalDiff ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     {analytics.bestGoalDiff.gd > 0
                       ? `+${analytics.bestGoalDiff.gd}`
                       : analytics.bestGoalDiff.gd}{' '}
@@ -1813,13 +1813,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           {/* Col 4: Biggest Rivalry (All-Time or repeat matchups) or Highest Win % */}
           {isAllTime || analytics.biggestRivalry ? (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
                 <Swords className="w-3.5 h-3.5" />
                 <span>Biggest Rivalry</span>
               </div>
               {analytics.biggestRivalry ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     {analytics.biggestRivalry.meetings} Meetings (
                     {analytics.biggestRivalry.totalGoals}G)
                   </div>
@@ -1835,13 +1835,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             </div>
           ) : (
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
                 <Award className="w-3.5 h-3.5" />
                 <span>Highest Win %</span>
               </div>
               {analytics.highestWinPct ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     {analytics.highestWinPct.winPct.toFixed(0)}% Win Rate
                   </div>
                   <div className="text-xs font-bold text-[#475569] truncate">
@@ -1858,13 +1858,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       </section>
 
       {/* CHAPTER 3: MASTER SORTABLE CLUB LEADERBOARD (All clubs for current season; 10/page paginated for All-Time) */}
-      <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
-        <div className="px-4 py-3 bg-[#F4F7FB] border-b border-[#D5DFEC] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
+        <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <h2 className="text-sm sm:text-base font-black tracking-tight text-[#0A1526]">
+            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[#0A1526]">
               Club Statistical Leaderboard
             </h2>
-            <p className="text-[11px] text-[#64748B]">
+            <p className="text-xs text-[#64748B]">
               Click any column header to sort ({sortedClubs.length} clubs
               {isPaginated ? `, showing ${rankOffset + 1}-${rankOffset + visibleClubs.length}` : ''}).
               Click any club to open its full profile.
@@ -1896,7 +1896,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         <div className="overflow-x-auto clean-scroll">
           <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
             <thead>
-              <tr className="bg-[#0F1E36] text-[#CBD5E1] text-[10px] font-extrabold uppercase tracking-wider select-none whitespace-nowrap">
+              <tr className="bg-[#0F1E36] text-[#CBD5E1] text-xs font-semibold uppercase tracking-wider select-none whitespace-nowrap">
                 <th className="py-2.5 pl-4 pr-2 w-10 text-center">#</th>
                 <th
                   onClick={() => handleSort('teamName')}
@@ -2032,7 +2032,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                         type="button"
                         disabled={!c.teamId}
                         onClick={() => c.teamId && navigateTo(teamHash(c.teamId))}
-                        className={`font-extrabold text-[#0A1526] truncate text-left ${
+                        className={`font-semibold text-[#0A1526] truncate text-left ${
                           c.teamId ? 'hover:text-[#059669] cursor-pointer' : ''
                         }`}
                       >
@@ -2040,7 +2040,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                       </button>
                       {divFilter === 'all' && (
                         <span
-                          className={`text-[9px] font-black px-1.5 py-0.5 rounded shrink-0 ${
+                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
                             c.divisionTag === 'A'
                               ? 'bg-[#ECFDF5] text-[#065F46]'
                               : c.divisionTag === 'B'
@@ -2059,7 +2059,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   <td className="py-2 px-2 text-center font-semibold text-[#475569] tabular-nums hidden sm:table-cell whitespace-nowrap">
                     {c.wins}-{c.draws}-{c.losses}
                   </td>
-                  <td className="py-2 px-2 text-right font-extrabold text-[#0A1526] tabular-nums">
+                  <td className="py-2 px-2 text-right font-semibold text-[#0A1526] tabular-nums">
                     {c.winPct.toFixed(0)}%
                   </td>
                   <td className="py-2 px-2 text-right font-semibold text-[#475569] tabular-nums hidden xl:table-cell">
@@ -2078,7 +2078,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                     {c.totPg.toFixed(1)}
                   </td>
                   <td
-                    className={`py-2 px-2 text-right font-extrabold tabular-nums ${
+                    className={`py-2 px-2 text-right font-semibold tabular-nums ${
                       c.gd > 0
                         ? 'text-[#059669]'
                         : c.gd < 0
@@ -2094,16 +2094,16 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   <td className="py-2 px-2 text-right font-semibold text-[#475569] tabular-nums hidden xl:table-cell">
                     {c.bestWinStreak}W
                   </td>
-                  <td className="py-2 px-2 text-right font-black text-[#0A1526] tabular-nums bg-[#F4F7FB]/80">
+                  <td className="py-2 px-2 text-right font-bold text-[#0A1526] tabular-nums bg-[#F8FAFC]/80">
                     {c.elo}
                   </td>
                   {isAllTime && (
-                    <td className="py-2 pl-2 pr-4 text-right font-bold text-[#059669] tabular-nums bg-[#F4F7FB]/80 hidden sm:table-cell">
+                    <td className="py-2 pl-2 pr-4 text-right font-bold text-[#059669] tabular-nums bg-[#F8FAFC]/80 hidden sm:table-cell">
                       {c.peakElo}
                     </td>
                   )}
                   {!isAllTime && (
-                    <td className="py-2 px-2 text-right font-extrabold tabular-nums bg-[#F4F7FB]/80 hidden sm:table-cell">
+                    <td className="py-2 px-2 text-right font-semibold tabular-nums bg-[#F8FAFC]/80 hidden sm:table-cell">
                       <span
                         className={
                           c.eloDelta > 0
@@ -2118,7 +2118,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                     </td>
                   )}
                   {!isAllTime && (
-                    <td className="py-2 pl-2 pr-4 text-right font-semibold text-[#475569] tabular-nums bg-[#F4F7FB]/80 hidden md:table-cell">
+                    <td className="py-2 pl-2 pr-4 text-right font-semibold text-[#475569] tabular-nums bg-[#F8FAFC]/80 hidden md:table-cell">
                       {c.avgOppElo ?? '-'}
                     </td>
                   )}
@@ -2130,12 +2130,12 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
         {/* All-Time Pagination Footer (10 per page) */}
         {isPaginated && (
-          <div className="px-4 py-3 bg-[#F4F7FB] border-t border-[#D5DFEC] flex items-center justify-between gap-2">
+          <div className="px-4 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between gap-2">
             <button
               type="button"
               disabled={safeTablePage <= 1}
               onClick={() => setTablePage((p) => Math.max(1, p - 1))}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-colors ${
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                 safeTablePage <= 1
                   ? 'bg-white/60 border-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
                   : 'bg-white border-[#CBD5E1] text-[#0A1526] hover:border-[#059669] cursor-pointer'
@@ -2145,7 +2145,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
               <span>Previous</span>
             </button>
 
-            <span className="text-xs font-extrabold text-[#475569] tabular-nums">
+            <span className="text-xs font-semibold text-[#475569] tabular-nums">
               Page {safeTablePage} of {totalTablePages} ({sortedClubs.length} all-time clubs)
             </span>
 
@@ -2153,7 +2153,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
               type="button"
               disabled={safeTablePage >= totalTablePages}
               onClick={() => setTablePage((p) => Math.min(totalTablePages, p + 1))}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-colors ${
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                 safeTablePage >= totalTablePages
                   ? 'bg-white/60 border-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
                   : 'bg-white border-[#CBD5E1] text-[#0A1526] hover:border-[#059669] cursor-pointer'
@@ -2169,24 +2169,24 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       {/* CHAPTER 4: VISUAL STYLE & PARITY DEEP DIVE */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {scatterGeom && (
-          <div className="lg:col-span-7 bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm flex flex-col">
+          <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm flex flex-col">
             <div className="px-4 py-3 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-xs font-black uppercase tracking-wider">
+                <h2 className="text-xs font-bold uppercase tracking-wider">
                   Attack vs. Defense Efficiency Quadrant
                 </h2>
-                <p className="text-[11px] text-[#94A3B8]">
+                <p className="text-xs text-[#94A3B8]">
                   Click any dot to open club profile
                 </p>
               </div>
               {hoveredClub ? (
-                <span className="text-xs font-extrabold text-[#34D399] tabular-nums">
+                <span className="text-xs font-semibold text-[#34D399] tabular-nums">
                   {hoveredClub.teamName}: {hoveredClub.gpg.toFixed(2)} GF/G ·{' '}
                   {hoveredClub.gapg.toFixed(2)} GA/G ({hoveredClub.wins}-{hoveredClub.draws}-
                   {hoveredClub.losses})
                 </span>
               ) : (
-                <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                <span className="text-xs text-[#94A3B8] tabular-nums">
                   Avg: {scatterGeom.avgGpg.toFixed(2)} GF/G · {scatterGeom.avgGapg.toFixed(2)} GA/G
                 </span>
               )}
@@ -2301,12 +2301,12 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           </div>
         )}
 
-        <div className="lg:col-span-5 bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm flex flex-col justify-between">
           <div className="px-4 py-3 bg-[#0F1E36] text-white flex items-center justify-between">
-            <h2 className="text-xs font-black uppercase tracking-wider">
+            <h2 className="text-xs font-bold uppercase tracking-wider">
               League Parity &amp; Score Splits
             </h2>
-            <span className="text-[11px] font-bold text-[#94A3B8] tabular-nums">
+            <span className="text-xs font-bold text-[#94A3B8] tabular-nums">
               {tenPlusPct}% are 10+ goal games
             </span>
           </div>
@@ -2314,7 +2314,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           <div className="p-4 sm:p-5 space-y-5 flex-1 flex flex-col justify-between">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-extrabold text-[#0A1526]">Margin of Victory</span>
+                <span className="font-semibold text-[#0A1526]">Margin of Victory</span>
                 <span className="font-bold text-[#059669] tabular-nums">
                   {closePct}% close · {blowoutPct}% blowouts
                 </span>
@@ -2350,7 +2350,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                         />
                         <span>{b.label}</span>
                       </span>
-                      <span className="font-black text-[#0A1526]">
+                      <span className="font-bold text-[#0A1526]">
                         {pct}% <span className="font-semibold text-[#64748B]">({b.count})</span>
                       </span>
                     </div>
@@ -2361,8 +2361,8 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
             <div className="pt-4 border-t border-[#E2E8F0] space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-extrabold text-[#0A1526]">Match Scoring Tiers</span>
-                <span className="text-[11px] font-bold text-[#64748B] tabular-nums">
+                <span className="font-semibold text-[#0A1526]">Match Scoring Tiers</span>
+                <span className="text-xs font-bold text-[#64748B] tabular-nums">
                   Avg {analytics.goalsPerMatch.toFixed(2)} goals / match
                 </span>
               </div>
@@ -2385,7 +2385,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold tabular-nums">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold tabular-nums">
                 <span className="text-[#475569]">
                   0-4G {lowScoringPct}% <span className="font-semibold text-[#64748B]">({analytics.lowScoringGames})</span>
                 </span>
@@ -2403,24 +2403,24 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
       {/* SEASON-BY-SEASON LEAGUE TREND CHART (All-Time view only) */}
       {isAllTime && trendGeom && (
-        <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+        <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
           <div className="px-4 py-3 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-xs font-black uppercase tracking-wider">
+              <h2 className="text-xs font-bold uppercase tracking-wider">
                 Season-by-Season League Trends ({divFilter === 'all' ? 'All Divisions' : `Division ${divFilter}`})
               </h2>
-              <p className="text-[11px] text-[#94A3B8]">
+              <p className="text-xs text-[#94A3B8]">
                 Scoring pace (Goals / Match) vs. parity (5+ Goal Blowout %) across recorded seasons
               </p>
             </div>
             {hoveredTrend ? (
-              <span className="text-xs font-extrabold text-[#34D399] tabular-nums">
+              <span className="text-xs font-semibold text-[#34D399] tabular-nums">
                 {hoveredTrend.seasonName}: {hoveredTrend.goalsPerMatch.toFixed(2)} G/Gm ·{' '}
                 {Math.round(hoveredTrend.blowoutPct)}% Blowouts ·{' '}
                 {Math.round(hoveredTrend.closePct)}% Close ({hoveredTrend.matches} gms)
               </span>
             ) : (
-              <div className="flex items-center gap-3 text-[11px] font-bold">
+              <div className="flex items-center gap-3 text-xs font-bold">
                 <span className="inline-flex items-center gap-1.5 text-[#34D399]">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
                   Goals / Match
@@ -2574,12 +2574,12 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
       {/* CHAPTER 5: MATCH DRAMATICS & ELO UPSETS */}
       <section className="space-y-4">
-        <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+        <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
           <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-black uppercase tracking-wider">
+            <h2 className="text-xs font-bold uppercase tracking-wider">
               Elo Insights, Schedule Strength &amp; Match Ledgers
             </h2>
-            <span className="text-[11px] text-[#94A3B8]">
+            <span className="text-xs text-[#94A3B8]">
               Elo is for matchmaking and analytics only. Playoffs use official match results.
             </span>
           </div>
@@ -2587,13 +2587,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           {/* Row 1: Fixed 4-Column Elo Core Insights */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
                 <Swords className="w-3.5 h-3.5" />
                 <span>Giant Killer (Most Upsets)</span>
               </div>
               {analytics.giantKiller ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     {analytics.giantKiller.count}{' '}
                     {analytics.giantKiller.count === 1 ? 'Upset' : 'Upsets'}
                   </div>
@@ -2607,7 +2607,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             </div>
 
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
                 <TrendingUp className="w-3.5 h-3.5" />
                 <span>
                   {!isAllTime ? 'Biggest Elo Climber' : 'Highest All-Time Peak Elo'}
@@ -2615,7 +2615,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
               </div>
               {analytics.biggestClimber ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     {!isAllTime
                       ? `${analytics.biggestClimber.eloDelta >= 0 ? '+' : ''}${analytics.biggestClimber.eloDelta} Elo`
                       : `${analytics.biggestClimber.peakElo} Peak`}
@@ -2633,13 +2633,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             </div>
 
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
                 <Gauge className="w-3.5 h-3.5" />
                 <span>{isAllTime ? 'Career Toughest Schedule' : 'Toughest Schedule'}</span>
               </div>
               {analytics.toughestSchedule ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     {analytics.toughestSchedule.avgOppElo} Opp Elo
                   </div>
                   <div className="text-xs font-bold text-[#475569] truncate">
@@ -2663,13 +2663,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             </div>
 
             <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#E11D48]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#E11D48]">
                 <Zap className="w-3.5 h-3.5" />
                 <span>Biggest Single Upset</span>
               </div>
               {analytics.biggestUpset ? (
                 <>
-                  <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                     -{analytics.biggestUpset.eloGap} Elo Gap
                   </div>
                   <div className="text-xs font-bold text-[#475569] truncate">
@@ -2688,12 +2688,12 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-t border-[#E2E8F0] bg-[#F8FAFC]/60">
               <div className="p-4 flex items-center justify-between gap-3">
                 <div className="space-y-0.5 min-w-0">
-                  <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
                     <ArrowUp className="w-3.5 h-3.5" />
                     <span>Overperforming Table</span>
                   </div>
                   {analytics.overperformer ? (
-                    <div className="text-sm font-black text-[#0A1526] truncate">
+                    <div className="text-sm font-bold text-[#0A1526] truncate">
                       <button
                         type="button"
                         disabled={!analytics.overperformer.teamId}
@@ -2715,7 +2715,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   )}
                 </div>
                 {analytics.overperformer && (
-                  <span className="px-2.5 py-1 rounded-lg bg-[#D1FAE5] text-[#065F46] font-black text-xs tabular-nums shrink-0">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#D1FAE5] text-[#065F46] font-bold text-xs tabular-nums shrink-0">
                     +{Math.abs(analytics.overperformer.rankDiff)} Spots
                   </span>
                 )}
@@ -2723,12 +2723,12 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
               <div className="p-4 flex items-center justify-between gap-3">
                 <div className="space-y-0.5 min-w-0">
-                  <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
                     <Shield className="w-3.5 h-3.5" />
                     <span>Underrated Contender</span>
                   </div>
                   {analytics.underratedClub ? (
-                    <div className="text-sm font-black text-[#0A1526] truncate">
+                    <div className="text-sm font-bold text-[#0A1526] truncate">
                       <button
                         type="button"
                         disabled={!analytics.underratedClub.teamId}
@@ -2750,7 +2750,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   )}
                 </div>
                 {analytics.underratedClub && (
-                  <span className="px-2.5 py-1 rounded-lg bg-[#FEF3C7] text-[#B45309] font-black text-xs tabular-nums shrink-0">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#FEF3C7] text-[#B45309] font-bold text-xs tabular-nums shrink-0">
                     {analytics.underratedClub.currentElo} Elo
                   </span>
                 )}
@@ -2760,13 +2760,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-          <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
             <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
-              <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 text-[#34D399]" />
                 <span>Highest-Scoring Matches</span>
               </h3>
-              <span className="text-[10px] font-bold text-[#94A3B8]">
+              <span className="text-xs font-bold text-[#94A3B8]">
                 Top {analytics.highScoring.length}
               </span>
             </div>
@@ -2783,22 +2783,22 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                               ? m.round || 'Playoff'
                               : `GW ${m.gameweek}`}
                         </span>
-                        <span className="block text-[10px] text-[#64748B] tabular-nums">
+                        <span className="block text-xs text-[#64748B] tabular-nums">
                           {formatShortDate(m.date)}
                         </span>
                       </td>
-                      <td className="py-2.5 px-2 text-right font-extrabold text-[#0A1526]">
+                      <td className="py-2.5 px-2 text-right font-semibold text-[#0A1526]">
                         {m.homeTeam}
                       </td>
                       <td className="py-2.5 px-1.5 text-center">
-                        <span className="inline-block px-2 py-0.5 rounded-md bg-[#0A1526] text-white font-black tabular-nums min-w-[54px]">
+                        <span className="inline-block px-2 py-0.5 rounded-md bg-[#0A1526] text-white font-bold tabular-nums min-w-[54px]">
                           {m.homeScore}-{m.awayScore}
                         </span>
                       </td>
-                      <td className="py-2.5 px-2 text-left font-extrabold text-[#0A1526]">
+                      <td className="py-2.5 px-2 text-left font-semibold text-[#0A1526]">
                         {m.awayTeam}
                       </td>
-                      <td className="py-2.5 pl-2 pr-4 text-right font-black text-[#1E40AF] tabular-nums whitespace-nowrap">
+                      <td className="py-2.5 pl-2 pr-4 text-right font-bold text-[#1E40AF] tabular-nums whitespace-nowrap">
                         {m.homeScore! + m.awayScore!}G
                       </td>
                     </tr>
@@ -2808,13 +2808,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             </div>
           </div>
 
-          <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
             <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
-              <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-[#F59E0B]" />
                 <span>Biggest Elo Upsets</span>
               </h3>
-              <span className="text-[10px] font-bold text-[#94A3B8]">Pre-match win odds</span>
+              <span className="text-xs font-bold text-[#94A3B8]">Pre-match win odds</span>
             </div>
             {analytics.scopedUpsets.length === 0 ? (
               <div className="p-6 text-xs text-[#64748B] text-center">
@@ -2830,7 +2830,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                           <span className="block font-bold text-[#475569]">
                             {isAllTime ? `${u.seasonName} · ` : ''}GW {u.gameweek}
                           </span>
-                          <span className="block text-[10px] text-[#64748B]">{u.divisionName}</span>
+                          <span className="block text-xs text-[#64748B]">{u.divisionName}</span>
                         </td>
                         <td className="py-2.5 px-2">
                           <div>
@@ -2838,7 +2838,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                               type="button"
                               disabled={!u.winnerId}
                               onClick={() => u.winnerId && navigateTo(teamHash(u.winnerId))}
-                              className="font-black text-[#0A1526] hover:text-[#059669] cursor-pointer"
+                              className="font-bold text-[#0A1526] hover:text-[#059669] cursor-pointer"
                             >
                               {u.winnerName}
                             </button>{' '}
@@ -2852,16 +2852,16 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                               {u.loserName}
                             </button>
                           </div>
-                          <div className="text-[10px] text-[#64748B] tabular-nums">
+                          <div className="text-xs text-[#64748B] tabular-nums">
                             Elo {u.winnerEloBefore} beat {u.loserEloBefore} (-{u.eloGap})
                           </div>
                         </td>
                         <td className="py-2.5 px-2 text-center">
-                          <span className="inline-block px-2 py-0.5 rounded-md bg-[#0A1526] text-white font-black tabular-nums">
+                          <span className="inline-block px-2 py-0.5 rounded-md bg-[#0A1526] text-white font-bold tabular-nums">
                             {u.score}
                           </span>
                         </td>
-                        <td className="py-2.5 pl-2 pr-4 text-right font-black text-[#B45309] tabular-nums whitespace-nowrap">
+                        <td className="py-2.5 pl-2 pr-4 text-right font-bold text-[#B45309] tabular-nums whitespace-nowrap">
                           {u.winProbPct}% odds
                         </td>
                       </tr>
@@ -2876,13 +2876,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
       {/* ACTIVE SEASON FOOTER LINK TO ALL-TIME HALL OF FAME */}
       {!isAllTime && analytics.selectedSeasonHonors.length === 0 && (
-        <section className="bg-[#0A1526] text-white border border-[#1E3252] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <section className="bg-[#0A1526] text-white border border-[#1E3252] rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FCD34D] flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-black text-white">
+              <h2 className="text-sm sm:text-base font-bold text-white">
                 Season Winners &amp; League Honors
               </h2>
               <p className="text-xs text-[#94A3B8]">
@@ -2893,7 +2893,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           <button
             type="button"
             onClick={handleJumpToHallOfFame}
-            className="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold transition-colors cursor-pointer shrink-0"
+            className="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
           >
             View All-Time Hall of Fame
           </button>
@@ -2907,7 +2907,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-[#D97706]" />
               <div>
-                <h2 className="text-lg sm:text-xl font-black tracking-tight text-[#0A1526]">
+                <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0A1526]">
                   Season Winners &amp; League Honors
                 </h2>
                 <p className="text-xs text-[#64748B]">
@@ -2945,13 +2945,13 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             {analytics.honorsBySeason.map((group) => (
               <div
                 key={group.seasonId}
-                className="snap-start shrink-0 w-[330px] sm:w-[400px] bg-[#0A1526] text-white border border-[#1E3252] rounded-2xl overflow-hidden shadow-lg flex flex-col"
+                className="snap-start shrink-0 w-[330px] sm:w-[400px] bg-[#0A1526] text-white border border-[#1E3252] rounded-xl overflow-hidden shadow-lg flex flex-col"
               >
-                <div className="px-4 py-3 kinetic-gradient text-white flex items-center justify-between">
-                  <h3 className="text-sm sm:text-base font-black uppercase tracking-wider">
+                <div className="px-4 py-3 bg-[#0A1526] text-white flex items-center justify-between">
+                  <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider">
                     {group.seasonName}
                   </h3>
-                  <span className="text-[11px] font-extrabold text-white/90 tabular-nums">
+                  <span className="text-xs font-semibold text-white/90 tabular-nums">
                     {group.divisions.length}{' '}
                     {group.divisions.length === 1 ? 'Division' : 'Divisions'}
                   </span>
@@ -2977,7 +2977,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                       >
                         <div className="flex items-center justify-between">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider text-white ${
+                            className={`px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider text-white ${
                               isDivA ? 'bg-[#059669]' : 'bg-[#1E40AF]'
                             }`}
                           >
@@ -2990,10 +2990,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                             <Trophy className="w-4 h-4" />
                           </div>
                           <div className="min-w-0">
-                            <span className="block text-[10px] font-black uppercase tracking-wider text-[#FCD34D]">
+                            <span className="block text-xs font-bold uppercase tracking-wider text-[#FCD34D]">
                               Champion
                             </span>
-                            <span className="block text-sm font-black text-white truncate">
+                            <span className="block text-sm font-bold text-white truncate">
                               {divCard.champion
                                 ? divCard.champion.recipient
                                 : group.isActive
@@ -3005,40 +3005,40 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
                         <div className="grid grid-cols-2 gap-2">
                           <div className="p-2.5 rounded-xl bg-[#0A1526]/80 border border-[#10B981]/30">
-                            <div className="flex items-center gap-1 text-[10px] font-black uppercase text-[#34D399]">
+                            <div className="flex items-center gap-1 text-xs font-bold uppercase text-[#34D399]">
                               <Award className="w-3 h-3" />
                               <span>Golden Boot</span>
                             </div>
-                            <div className="text-xs font-extrabold text-white truncate mt-0.5">
+                            <div className="text-xs font-semibold text-white truncate mt-0.5">
                               {divCard.goldenBoot ? formatHonorRecipient(divCard.goldenBoot) : '-'}
                             </div>
                             {divCard.goldenBoot?.teamName && (
-                              <div className="text-[10px] font-semibold text-[#94A3B8] truncate">
+                              <div className="text-xs font-semibold text-[#94A3B8] truncate">
                                 {divCard.goldenBoot.teamName}
                               </div>
                             )}
                             {bootStat && (
-                              <div className="text-[10px] font-bold text-[#34D399] tabular-nums">
+                              <div className="text-xs font-bold text-[#34D399] tabular-nums">
                                 {bootStat}
                               </div>
                             )}
                           </div>
 
                           <div className="p-2.5 rounded-xl bg-[#0A1526]/80 border border-[#3B82F6]/30">
-                            <div className="flex items-center gap-1 text-[10px] font-black uppercase text-[#93C5FD]">
+                            <div className="flex items-center gap-1 text-xs font-bold uppercase text-[#93C5FD]">
                               <Shield className="w-3 h-3" />
                               <span>Golden Glove</span>
                             </div>
-                            <div className="text-xs font-extrabold text-white truncate mt-0.5">
+                            <div className="text-xs font-semibold text-white truncate mt-0.5">
                               {divCard.goldenGlove ? formatHonorRecipient(divCard.goldenGlove) : '-'}
                             </div>
                             {divCard.goldenGlove?.teamName && (
-                              <div className="text-[10px] font-semibold text-[#94A3B8] truncate">
+                              <div className="text-xs font-semibold text-[#94A3B8] truncate">
                                 {divCard.goldenGlove.teamName}
                               </div>
                             )}
                             {gloveStat && (
-                              <div className="text-[10px] font-bold text-[#93C5FD] tabular-nums">
+                              <div className="text-xs font-bold text-[#93C5FD] tabular-nums">
                                 {gloveStat}
                               </div>
                             )}
@@ -3047,7 +3047,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
                         {totalRunnersUp > 0 && (
                           <details className="rounded-lg bg-[#0A1526]/70 border border-white/10 px-2.5 py-2 text-xs group">
-                            <summary className="cursor-pointer select-none list-none flex items-center justify-between text-[11px] font-extrabold text-[#CBD5E1] hover:text-white">
+                            <summary className="cursor-pointer select-none list-none flex items-center justify-between text-xs font-semibold text-[#CBD5E1] hover:text-white">
                               <span>
                                 Runners-Up &amp; Honorable Mention ({totalRunnersUp})
                               </span>
@@ -3057,7 +3057,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                             <div className="mt-2 pt-2 border-t border-white/10 space-y-2">
                               {divCard.goldenBootRunnersUp.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="block text-[9px] font-black uppercase tracking-wider text-[#34D399]">
+                                  <span className="block text-[9px] font-bold uppercase tracking-wider text-[#34D399]">
                                     Golden Boot Race
                                   </span>
                                   {divCard.goldenBootRunnersUp.map((ru) => {
@@ -3066,10 +3066,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                                     return (
                                       <div
                                         key={ru.id}
-                                        className="flex items-center justify-between gap-2 text-[11px]"
+                                        className="flex items-center justify-between gap-2 text-xs"
                                       >
                                         <div className="flex items-center gap-1.5 min-w-0">
-                                          <span className="text-[10px] font-black text-[#34D399] tabular-nums shrink-0">
+                                          <span className="text-xs font-bold text-[#34D399] tabular-nums shrink-0">
                                             {formatRankBadge(r, divCard.goldenBootTiedRanks.has(r))}
                                           </span>
                                           <span className="font-bold text-white/90 truncate">
@@ -3078,7 +3078,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                                           </span>
                                         </div>
                                         {stat && (
-                                          <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums shrink-0">
+                                          <span className="text-xs font-bold text-[#94A3B8] tabular-nums shrink-0">
                                             {stat}
                                           </span>
                                         )}
@@ -3090,7 +3090,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
                               {divCard.goldenGloveRunnersUp.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="block text-[9px] font-black uppercase tracking-wider text-[#93C5FD]">
+                                  <span className="block text-[9px] font-bold uppercase tracking-wider text-[#93C5FD]">
                                     Golden Glove Race
                                   </span>
                                   {divCard.goldenGloveRunnersUp.map((ru) => {
@@ -3103,10 +3103,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                                     return (
                                       <div
                                         key={ru.id}
-                                        className="flex items-center justify-between gap-2 text-[11px]"
+                                        className="flex items-center justify-between gap-2 text-xs"
                                       >
                                         <div className="flex items-center gap-1.5 min-w-0">
-                                          <span className="text-[10px] font-black text-[#93C5FD] tabular-nums shrink-0">
+                                          <span className="text-xs font-bold text-[#93C5FD] tabular-nums shrink-0">
                                             {formatRankBadge(r, divCard.goldenGloveTiedRanks.has(r))}
                                           </span>
                                           <span className="font-bold text-white/90 truncate">
@@ -3114,7 +3114,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                                           </span>
                                         </div>
                                         {stat && (
-                                          <span className="text-[10px] font-bold text-[#94A3B8] tabular-nums shrink-0">
+                                          <span className="text-xs font-bold text-[#94A3B8] tabular-nums shrink-0">
                                             {stat}
                                           </span>
                                         )}

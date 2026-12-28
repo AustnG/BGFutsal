@@ -26,12 +26,12 @@ export const StoryModal: React.FC<StoryModalProps> = ({ story, onClose }) => {
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-[#1E3252]"
+        className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-[#1E3252]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 bg-[#0A1526] text-white px-6 py-4 border-b-2 border-[#10B981] flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded bg-[#10B981] text-[#04121D] font-black uppercase tracking-wider text-[10px]">
+            <span className="px-2 py-0.5 rounded bg-[#10B981] text-[#04121D] font-bold uppercase tracking-wider text-xs">
               {story.category}
             </span>
             <span className="text-[#CBD5E1] font-semibold tabular-nums">
@@ -50,14 +50,14 @@ export const StoryModal: React.FC<StoryModalProps> = ({ story, onClose }) => {
 
         <div className="p-6 space-y-4">
           <div className="space-y-1">
-            <h2 className="text-xl sm:text-2xl font-black text-[#0A1526] leading-snug">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0A1526] leading-snug">
               {story.title}
             </h2>
             <p className="text-xs font-bold text-[#64748B]">By {story.author}</p>
           </div>
 
           {story.imageUrl && (
-            <div className="rounded-xl overflow-hidden border border-[#D5DFEC] bg-[#0F1E36] flex items-center justify-center">
+            <div className="rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#0F1E36] flex items-center justify-center">
               <img
                 src={story.imageUrl}
                 alt={story.title}
@@ -91,7 +91,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({ story, onClose }) => {
                 onClick={() => {
                   if (story.ctaUrl.includes('#/')) onClose();
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold transition-colors shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition-colors shadow-xs"
               >
                 <span>Open Link</span>
                 <ExternalLink className="w-3.5 h-3.5" />

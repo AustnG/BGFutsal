@@ -26,11 +26,11 @@ interface SearchEntry {
 
 const PAGE_ENTRIES: SearchEntry[] = [
   { id: 'pg-home', label: 'Home', sub: 'Matchday hub, stories, and live standings', hash: PAGE_TO_HASH.home, kind: 'page' },
-  { id: 'pg-schedule', label: 'Fixtures & Standings', sub: 'Schedules, tables, trends, and playoff brackets', hash: PAGE_TO_HASH.schedule, kind: 'page' },
-  { id: 'pg-stats', label: 'League Stats', sub: 'Records, club leaderboard, parity, and Elo', hash: PAGE_TO_HASH.stats, kind: 'page' },
-  { id: 'pg-teams', label: 'Teams & Clubs', sub: 'All active squads and historical clubs', hash: PAGE_TO_HASH.teams, kind: 'page' },
-  { id: 'pg-news', label: 'News & Matchday Gallery', sub: 'League announcements, recaps, and photos', hash: PAGE_TO_HASH.news, kind: 'page' },
-  { id: 'pg-info', label: 'League Info & Official Rules', sub: 'F.O. Moxley venue, 6v6 rules, and FAQs', hash: PAGE_TO_HASH.info, kind: 'page' },
+  { id: 'pg-schedule', label: 'Schedule & Standings', sub: 'Schedules, tables, trends, and playoff brackets', hash: PAGE_TO_HASH.schedule, kind: 'page' },
+  { id: 'pg-stats', label: 'Stats', sub: 'Records, club leaderboard, parity, and Elo', hash: PAGE_TO_HASH.stats, kind: 'page' },
+  { id: 'pg-teams', label: 'Teams', sub: 'All active squads and historical clubs', hash: PAGE_TO_HASH.teams, kind: 'page' },
+  { id: 'pg-news', label: 'News', sub: 'League announcements, recaps, and photos', hash: PAGE_TO_HASH.news, kind: 'page' },
+  { id: 'pg-info', label: 'Rules & Info', sub: 'F.O. Moxley venue, 6v6 rules, and FAQs', hash: PAGE_TO_HASH.info, kind: 'page' },
 ];
 
 export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
@@ -148,7 +148,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
       aria-label="Quick search clubs and pages"
     >
       <div
-        className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#1E3252]"
+        className="bg-white rounded-xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#1E3252]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="bg-[#0A1526] px-4 py-3 border-b-2 border-[#10B981] flex items-center gap-2.5">
@@ -175,7 +175,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="px-2 py-0.5 rounded bg-[#162947] border border-white/15 text-[10px] font-extrabold text-[#CBD5E1] hover:text-white cursor-pointer"
+            className="px-2 py-0.5 rounded bg-[#162947] border border-white/15 text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer"
           >
             ESC
           </button>
@@ -213,14 +213,14 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                     )}
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs sm:text-sm font-extrabold text-[#0A1526] truncate">
+                        <span className="text-xs sm:text-sm font-semibold text-[#0A1526] truncate">
                           {item.label}
                         </span>
                         {item.isStarred && (
                           <Star className="w-3 h-3 fill-[#D97706] text-[#D97706] shrink-0" />
                         )}
                       </div>
-                      <span className="block text-[11px] text-[#64748B] truncate">
+                      <span className="block text-xs text-[#64748B] truncate">
                         {item.sub}
                       </span>
                     </div>

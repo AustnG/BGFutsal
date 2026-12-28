@@ -12,7 +12,7 @@ export const DivisionBadge: React.FC<DivisionBadgeProps> = ({ name, tier, compac
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tracking-tight whitespace-nowrap ${
+      className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold tracking-tight whitespace-nowrap ${
         isDivA
           ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
           : 'bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]'

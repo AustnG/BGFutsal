@@ -197,7 +197,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
           <span className="text-xs font-semibold text-[#0A1526] tabular-nums">
             {formatKickoffTime(match.time)}
           </span>
-          <span className="text-[11px] font-medium text-[#64748B]">
+          <span className="text-xs font-medium text-[#64748B]">
             {isFinal
               ? match.forfeit === 'both'
                 ? 'Double FF'
@@ -225,7 +225,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
         {/* Score / Kickoff Box */}
         <div className="flex flex-col items-center justify-center">
           {isFinal ? (
-            <div className="inline-flex items-center justify-center gap-2 min-w-[88px] px-3 py-1.5 rounded-xl bg-[#0A1526] text-white font-black text-base sm:text-lg leading-none tabular-nums shadow-xs">
+            <div className="inline-flex items-center justify-center gap-2 min-w-[88px] px-3 py-1.5 rounded-xl bg-[#0A1526] text-white font-bold text-base sm:text-lg leading-none tabular-nums shadow-xs">
               <span className={homeWon ? 'text-[#34D399]' : 'text-white/80'}>
                 {match.homeScore}
               </span>
@@ -235,12 +235,12 @@ export const MatchRow: React.FC<MatchRowProps> = ({
               </span>
             </div>
           ) : (
-            <span className="inline-flex items-center justify-center min-w-[68px] px-3 py-1.5 rounded-xl bg-[#F4F7FB] border border-[#D5DFEC] text-xs font-extrabold text-[#334155]">
+            <span className="inline-flex items-center justify-center min-w-[68px] px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#334155]">
               {isCancelled ? 'CNCL' : 'vs'}
             </span>
           )}
           {hasPk && (
-            <span className="text-[10px] font-extrabold text-[#059669] tabular-nums mt-0.5">
+            <span className="text-xs font-semibold text-[#059669] tabular-nums mt-0.5">
               PK {match.homePk}-{match.awayPk}
             </span>
           )}
@@ -279,11 +279,11 @@ export const MatchRow: React.FC<MatchRowProps> = ({
               <DivisionBadge name={division.name} tier={division.tier} compact />
             )}
             {roundTag && (
-              <span className="text-[11px] font-semibold text-[#D97706]">{roundTag}</span>
+              <span className="text-xs font-semibold text-[#D97706]">{roundTag}</span>
             )}
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#64748B]">
+            <span className="text-xs font-semibold text-[#64748B]">
               {isFinal
                 ? match.forfeit === 'both'
                   ? 'Double FF'
@@ -315,7 +315,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
             {renderTeamLabel(homeDisplay, homeId, homeColor, homeWon, isHomePlaceholder, 'left')}
             <span
               className={`text-base tabular-nums ${
-                homeWon ? 'font-black text-[#0A1526]' : 'font-bold text-[#64748B]'
+                homeWon ? 'font-bold text-[#0A1526]' : 'font-bold text-[#64748B]'
               }`}
             >
               {isFinal ? match.homeScore : ''}
@@ -325,7 +325,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
             {renderTeamLabel(awayDisplay, awayId, awayColor, awayWon, isAwayPlaceholder, 'left')}
             <span
               className={`text-base tabular-nums ${
-                awayWon ? 'font-black text-[#0A1526]' : 'font-bold text-[#64748B]'
+                awayWon ? 'font-bold text-[#0A1526]' : 'font-bold text-[#64748B]'
               }`}
             >
               {isFinal ? match.awayScore : ''}
@@ -338,7 +338,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
       {expanded && h2hPreview && (
         <div className="mt-3 pt-2.5 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <span className="inline-flex items-center gap-1.5 font-extrabold text-[#0A1526]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A1526]">
               <Swords className="w-3.5 h-3.5 text-[#059669]" />
               <span>
                 H2H:{' '}
@@ -354,14 +354,14 @@ export const MatchRow: React.FC<MatchRowProps> = ({
             </span>
 
             {h2hPreview.lastMeeting && (
-              <span className="text-[11px] font-semibold text-[#64748B] tabular-nums">
+              <span className="text-xs font-semibold text-[#64748B] tabular-nums">
                 Last: {h2hPreview.lastMeeting.homeTeam} {h2hPreview.lastMeeting.homeScore}-
                 {h2hPreview.lastMeeting.awayScore} {h2hPreview.lastMeeting.awayTeam}
               </span>
             )}
 
             {eloData && (
-              <span className="text-[11px] font-bold text-[#334155] tabular-nums">
+              <span className="text-xs font-bold text-[#334155] tabular-nums">
                 Elo Edge: {homeDisplay} {h2hPreview.homeWinProb}% ({h2hPreview.homeElo}) vs{' '}
                 {awayDisplay} {h2hPreview.awayWinProb}% ({h2hPreview.awayElo})
               </span>
@@ -372,7 +372,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
             <button
               type="button"
               onClick={handleDownloadMatchIcs}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F4F7FB] hover:bg-[#ECFDF5] border border-[#D5DFEC] hover:border-[#059669] text-[11px] font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F8FAFC] hover:bg-[#ECFDF5] border border-[#E2E8F0] hover:border-[#059669] text-xs font-semibold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer shrink-0"
             >
               <CalendarPlus className="w-3.5 h-3.5" />
               <span>Add to Calendar</span>

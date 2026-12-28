@@ -180,18 +180,37 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
     return `${selectedSeason.name} Fixtures & Results`;
   }, [selectedSeason, activeScheduleWeek, isPostseasonUnderway]);
 
+  const selectedIsDivA =
+    selectedDivision?.tier === 1 ||
+    (selectedDivision?.name || '').toLowerCase().includes('a');
+
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Unified Single-Row Dark Broadcast Control Band */}
-      <section className="bg-[#0A1526] text-white rounded-2xl border border-[#1E3252] border-b-4 border-b-[#10B981] p-4 sm:p-5 shadow-md">
+      <section
+        className={`bg-[#0A1526] text-white rounded-xl border border-[#1E3252] border-b-[3px] ${
+          selectedIsDivA ? 'border-b-[#10B981]' : 'border-b-[#3B82F6]'
+        } p-4 sm:p-5`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white">
-            Fixtures &amp; Standings
-          </h1>
+          <div>
+            {selectedSeason && (
+              <p
+                className={`text-xs font-semibold mb-0.5 ${
+                  selectedIsDivA ? 'text-[#34D399]' : 'text-[#60A5FA]'
+                }`}
+              >
+                {selectedSeason.name} · F.O. Moxley Gym
+              </p>
+            )}
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+              Schedule &amp; Standings
+            </h1>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {selectedDivision && seasonDivisions.length > 0 && (
-              <div className="inline-flex p-0.5 rounded-lg bg-[#12223C] border border-white/10">
+              <div className="inline-flex p-0.5 rounded-lg bg-[#13233D] border border-[#243B61]">
                 {seasonDivisions.map((div) => {
                   const active = div.id === selectedDivision.id;
                   const isDivA = div.tier === 1 || div.name.toLowerCase().includes('a');
@@ -201,12 +220,12 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                       key={div.id}
                       type="button"
                       onClick={() => setSelectedDivisionId(div.id)}
-                      className={`px-3 sm:px-3.5 py-1.5 rounded-md text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                      className={`px-3 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         active
                           ? isDivA
-                            ? 'bg-[#059669] text-white shadow-xs'
-                            : 'bg-[#2563EB] text-white shadow-xs'
-                          : 'text-[#94A3B8] hover:text-white'
+                            ? 'bg-[#059669] text-white'
+                            : 'bg-[#2563EB] text-white'
+                          : 'text-[#CBD5E1] hover:text-white'
                       }`}
                     >
                       <span className="sm:hidden">{shortLabel}</span>
@@ -222,7 +241,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               aria-label="Select Season"
               value={selectedSeason?.id || ''}
               onChange={(e) => setSelectedSeasonId(e.target.value)}
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-[#162947] border border-[#2B4570] text-xs sm:text-sm font-extrabold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#13233D] border border-[#243B61] text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
             >
               {seasons.map((s) => (
                 <option key={s.id} value={s.id} className="bg-[#0A1526] text-white">
@@ -255,7 +274,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
 
           <section className="space-y-3" aria-label="Regular Season Standings">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base sm:text-lg font-black tracking-tight text-[#0A1526]">
+              <h2 className="text-base sm:text-lg font-bold tracking-tight text-[#0A1526]">
                 {tableViewMode === 'trajectory'
                   ? 'Regular Season Rank Trend'
                   : 'Regular Season Table'}
@@ -287,8 +306,8 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
 
       {/* REGULAR SEASON / FIXTURES & RESULTS */}
       {selectedSeason && (
-        <section className="space-y-4 pt-2 border-t border-[#D5DFEC]">
-          <h2 className="text-lg sm:text-2xl font-black tracking-tight text-[#0A1526]">
+        <section className="space-y-4 pt-2 border-t border-[#E2E8F0]">
+          <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-[#0A1526]">
             {scheduleSectionHeading}
           </h2>
 

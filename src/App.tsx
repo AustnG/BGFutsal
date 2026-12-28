@@ -126,7 +126,7 @@ export default function App() {
   }, [activeStory, handleOpenSearch]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#ECF1F7] text-[#0A1526]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0A1526]">
       <Navbar
         currentPage={route.page}
         currentSeasonName={currentSeason?.name}

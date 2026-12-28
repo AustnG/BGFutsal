@@ -65,9 +65,9 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
     const color = resolveTeamColor(teamLookup, slot.byeTeam.teamName, seasonId);
     return (
       <div className="w-full rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] overflow-hidden">
-        <div className="px-3 py-1 bg-[#F1F5F9] border-b border-[#E2E8F0] flex items-center justify-between text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
+        <div className="px-3 py-1 bg-[#F1F5F9] border-b border-[#E2E8F0] flex items-center justify-between text-xs font-bold text-[#64748B] uppercase tracking-wider">
           <span>First-Round Bye</span>
-          <span className="px-1.5 py-0.5 rounded bg-[#E2E8F0] text-[#334155] font-extrabold">
+          <span className="px-1.5 py-0.5 rounded bg-[#E2E8F0] text-[#334155] font-semibold">
             BYE
           </span>
         </div>
@@ -81,7 +81,7 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
             }`}
           >
             {slot.byeTeam.seed !== null && (
-              <span className="text-[10px] font-black tabular-nums px-1.5 py-0.5 rounded bg-[#E2E8F0] text-[#334155] shrink-0">
+              <span className="text-xs font-bold tabular-nums px-1.5 py-0.5 rounded bg-[#E2E8F0] text-[#334155] shrink-0">
                 #{slot.byeTeam.seed}
               </span>
             )}
@@ -89,11 +89,11 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
               className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15"
               style={{ backgroundColor: color }}
             />
-            <span className="text-xs font-extrabold text-[#0A1526] truncate">
+            <span className="text-xs font-semibold text-[#0A1526] truncate">
               {slot.byeTeam.teamName}
             </span>
           </button>
-          <span className="text-[10px] font-bold text-[#059669] uppercase shrink-0">
+          <span className="text-xs font-bold text-[#059669] uppercase shrink-0">
             Advances
           </span>
         </div>
@@ -155,7 +155,7 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
     >
       {/* Match Header */}
       <div
-        className={`px-3 py-1.5 border-b flex items-center justify-between gap-2 text-[10px] font-bold ${
+        className={`px-3 py-1.5 border-b flex items-center justify-between gap-2 text-xs font-bold ${
           isFinalRound
             ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
             : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'
@@ -176,8 +176,8 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
 
           const scoreBadgeClass = side.won
             ? isFinalRound
-              ? 'bg-[#D97706] text-white font-black'
-              : 'bg-[#059669] text-white font-black'
+              ? 'bg-[#D97706] text-white font-bold'
+              : 'bg-[#059669] text-white font-bold'
             : 'bg-[#F1F5F9] text-[#64748B] font-bold';
 
           return (
@@ -197,7 +197,7 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
               >
                 {side.seed !== null && (
                   <span
-                    className={`text-[10px] font-black tabular-nums px-1 py-0.5 rounded shrink-0 ${
+                    className={`text-xs font-bold tabular-nums px-1 py-0.5 rounded shrink-0 ${
                       side.won
                         ? 'bg-[#0A1526] text-white'
                         : 'bg-[#F1F5F9] text-[#64748B]'
@@ -217,7 +217,7 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
                     side.placeholder
                       ? 'italic text-[#94A3B8] font-medium'
                       : side.won
-                        ? 'font-black text-[#0A1526]'
+                        ? 'font-bold text-[#0A1526]'
                         : side.lost
                           ? 'font-medium text-[#64748B]'
                           : 'font-bold text-[#0A1526]'
@@ -229,7 +229,7 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
 
               <div className="flex items-center gap-1 shrink-0 tabular-nums">
                 {hasPk && side.pk !== null && (
-                  <span className="text-[11px] font-extrabold text-[#059669]">
+                  <span className="text-xs font-semibold text-[#059669]">
                     ({side.pk})
                   </span>
                 )}
@@ -298,20 +298,20 @@ const MobileMatchCard: React.FC<MobileMatchCardProps> = ({
   return (
     <div
       className={`rounded-xl border overflow-hidden bg-white shadow-xs ${
-        isChamp ? 'border-[#F59E0B]' : 'border-[#D5DFEC]'
+        isChamp ? 'border-[#F59E0B]' : 'border-[#E2E8F0]'
       }`}
     >
       <div className="px-3 py-2 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between gap-2">
         <span
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-black uppercase tracking-wider ${roundPillClass}`}
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-bold uppercase tracking-wider ${roundPillClass}`}
         >
           {isChamp && <Trophy className="w-3 h-3" />}
           <span>{formatPlayoffRoundLabel(match.round, true)}</span>
         </span>
-        <div className="flex items-center gap-2 text-[11px] font-bold text-[#64748B] tabular-nums">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#64748B] tabular-nums">
           <span>{match.time ? formatKickoffTime(match.time) : 'Time TBD'}</span>
           {isFinal && (
-            <span className="px-1.5 py-0.5 rounded bg-[#E2E8F0] text-[#334155] text-[10px] font-extrabold uppercase">
+            <span className="px-1.5 py-0.5 rounded bg-[#E2E8F0] text-[#334155] text-xs font-semibold uppercase">
               Final
             </span>
           )}
@@ -342,7 +342,7 @@ const MobileMatchCard: React.FC<MobileMatchCardProps> = ({
             >
               {side.seed !== null && (
                 <span
-                  className={`text-[10px] font-black tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                  className={`text-xs font-bold tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                     side.won
                       ? 'bg-[#0A1526] text-white'
                       : 'bg-[#F1F5F9] text-[#64748B]'
@@ -362,7 +362,7 @@ const MobileMatchCard: React.FC<MobileMatchCardProps> = ({
                   side.placeholder
                     ? 'italic text-[#94A3B8] font-medium'
                     : side.won
-                      ? 'font-black text-[#0A1526]'
+                      ? 'font-bold text-[#0A1526]'
                       : side.lost
                         ? 'font-medium text-[#64748B]'
                         : 'font-bold text-[#0A1526]'
@@ -374,7 +374,7 @@ const MobileMatchCard: React.FC<MobileMatchCardProps> = ({
 
             <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
               {hasPk && side.pk !== null && (
-                <span className="text-xs font-extrabold text-[#059669]">
+                <span className="text-xs font-semibold text-[#059669]">
                   ({side.pk})
                 </span>
               )}
@@ -382,8 +382,8 @@ const MobileMatchCard: React.FC<MobileMatchCardProps> = ({
                 className={`text-sm min-w-[28px] text-center px-2 py-0.5 rounded ${
                   side.won
                     ? isChamp
-                      ? 'bg-[#D97706] text-white font-black'
-                      : 'bg-[#059669] text-white font-black'
+                      ? 'bg-[#D97706] text-white font-bold'
+                      : 'bg-[#059669] text-white font-bold'
                     : 'bg-[#F1F5F9] text-[#64748B] font-bold'
                 }`}
               >
@@ -435,7 +435,7 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
 
   return (
     <section
-      className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-xs"
+      className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-xs"
       aria-label="Postseason Bracket"
     >
       {/* Broadcast Header */}
@@ -444,7 +444,7 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
       >
         <div className="flex items-center gap-2.5">
           <Trophy className="w-4 h-4 text-[#FBBF24] shrink-0" />
-          <h2 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">
+          <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-white">
             Postseason Bracket
           </h2>
           <span className="hidden sm:inline-block text-xs font-bold text-[#94A3B8]">
@@ -454,12 +454,12 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
 
         <div className="flex items-center gap-2">
           {bracket.source === 'generated' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#059669]/25 border border-[#10B981]/50 text-[11px] font-extrabold text-[#6EE7B7]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#059669]/25 border border-[#10B981]/50 text-xs font-semibold text-[#6EE7B7]">
               <Sparkles className="w-3 h-3" />
               <span>Seeded from Final Standings</span>
             </span>
           )}
-          <span className="text-[11px] font-bold text-[#94A3B8]">
+          <span className="text-xs font-bold text-[#94A3B8]">
             Single Elimination
           </span>
         </div>
@@ -481,7 +481,7 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
             >
               {hasQfColumn && (
                 <div className="pr-6">
-                  <div className="px-3 py-1.5 rounded-lg bg-[#0A1526] text-white text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+                  <div className="px-3 py-1.5 rounded-lg bg-[#0A1526] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-between">
                     <span>Quarterfinals</span>
                     <span className="tabular-nums text-[#94A3B8]">
                       {bracket.qfSlots.filter((s) => s.match).length}
@@ -491,7 +491,7 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
               )}
               {hasSfColumn && (
                 <div className={hasQfColumn ? 'px-5' : 'pr-6'}>
-                  <div className="px-3 py-1.5 rounded-lg bg-[#0A1526] text-white text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+                  <div className="px-3 py-1.5 rounded-lg bg-[#0A1526] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-between">
                     <span>Semifinals</span>
                     <span className="tabular-nums text-[#94A3B8]">
                       {bracket.sfSlots.filter((s) => s.match).length}
@@ -500,7 +500,7 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
                 </div>
               )}
               <div className={hasSfColumn ? 'pl-5' : ''}>
-                <div className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#D97706] to-[#F59E0B] text-[#0A1526] text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+                <div className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#D97706] to-[#F59E0B] text-[#0A1526] text-xs font-bold uppercase tracking-wider flex items-center justify-between">
                   <span>Championship Final</span>
                   <Trophy className="w-3.5 h-3.5" />
                 </div>
@@ -620,7 +620,7 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
         {/* Extra / Non-standard Playoff Matches (if any) */}
         {bracket.extraMatches.length > 0 && (
           <div className="mt-5 pt-4 border-t border-[#E2E8F0] space-y-2.5">
-            <h3 className="text-xs font-black uppercase tracking-wider text-[#64748B]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
               Additional Playoff Matches
             </h3>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
@@ -649,10 +649,10 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
             <button
               type="button"
               onClick={() => setMobileRoundFilter('all')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                 mobileRoundFilter === 'all'
                   ? 'bg-[#0A1526] text-white'
-                  : 'bg-white border border-[#D5DFEC] text-[#475569]'
+                  : 'bg-white border border-[#E2E8F0] text-[#475569]'
               }`}
             >
               All Rounds
@@ -662,10 +662,10 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
                 key={roundKey}
                 type="button"
                 onClick={() => setMobileRoundFilter(roundKey)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   mobileRoundFilter === roundKey
                     ? 'bg-[#059669] text-white'
-                    : 'bg-white border border-[#D5DFEC] text-[#475569]'
+                    : 'bg-white border border-[#E2E8F0] text-[#475569]'
                 }`}
               >
                 {formatPlayoffRoundLabel(roundKey, false)}
@@ -679,7 +679,7 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
             <div key={group.dateKey} className="space-y-2.5">
               <div className="flex items-center gap-2 px-1">
                 <Calendar className="w-3.5 h-3.5 text-[#64748B]" />
-                <h3 className="text-xs font-black uppercase tracking-wider text-[#334155]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#334155]">
                   {group.label}
                 </h3>
                 <span className="h-px flex-1 bg-[#D5DFEC]" />

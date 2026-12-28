@@ -210,14 +210,14 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
   return (
     <div className="space-y-4">
       {/* Sleek Broadcast Schedule Control Bar */}
-      <div className="bg-[#0F1E36] text-white rounded-2xl border border-[#263E66] p-3.5 sm:p-4 shadow-md space-y-3">
+      <div className="bg-[#0F1E36] text-white rounded-xl border border-[#263E66] p-3.5 sm:p-4 space-y-3">
         <div className="relative">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-6">
             {hasPlayoffs && (
               <button
                 type="button"
                 onClick={() => updateWeek('playoffs')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   selectedWeek === 'playoffs'
                     ? 'bg-[#D97706] text-white'
                     : 'bg-[#162947] border border-white/10 text-[#FDE68A] hover:bg-[#1E3A63]'
@@ -234,7 +234,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
                   key={gw}
                   type="button"
                   onClick={() => updateWeek(gw)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#10B981] text-[#04121D]'
                       : 'bg-[#162947] border border-white/10 text-[#CBD5E1] hover:text-white hover:bg-[#1E3A63]'
@@ -248,7 +248,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
             <button
               type="button"
               onClick={() => updateWeek('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedWeek === 'all'
                   ? 'bg-white text-[#0A1526]'
                   : 'bg-[#162947] border border-white/10 text-[#CBD5E1] hover:text-white hover:bg-[#1E3A63]'
@@ -269,7 +269,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
             <button
               type="button"
               onClick={() => setDivisionFilter('all')}
-              className={`px-2.5 py-1 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 divisionFilter === 'all'
                   ? 'bg-white text-[#0A1526]'
                   : 'bg-[#162947] text-[#CBD5E1] hover:text-white'
@@ -286,7 +286,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
                   key={div.id}
                   type="button"
                   onClick={() => setDivisionFilter(div.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                     active
                       ? isDivA
                         ? 'bg-[#059669] text-white'
@@ -304,7 +304,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
               <button
                 type="button"
                 onClick={() => setOnlyStarred((v) => !v)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                   onlyStarred
                     ? 'bg-[#FEF3C7] text-[#B45309]'
                     : 'bg-[#162947] text-[#FDE68A] hover:bg-[#1E3A63]'
@@ -320,7 +320,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
                 type="button"
                 onClick={handleExportCalendar}
                 title="Download filtered matches as an .ics calendar file"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#162947] hover:bg-[#1E3A63] border border-white/10 text-[#CBD5E1] hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#162947] hover:bg-[#1E3A63] border border-white/10 text-[#CBD5E1] hover:text-white transition-colors cursor-pointer"
               >
                 <CalendarPlus className="w-3.5 h-3.5 text-[#34D399]" />
                 <span>.ics</span>
@@ -355,7 +355,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
 
       {/* Matchday Sections */}
       {weekSections.length === 0 ? (
-        <div className="bg-white border border-[#DDE4EE] rounded-2xl p-8 text-center space-y-2">
+        <div className="bg-white border border-[#DDE4EE] rounded-xl p-8 text-center space-y-2">
           <Calendar className="w-6 h-6 text-[#94A3B8] mx-auto" />
           <p className="text-sm font-semibold text-[#0A1526]">No matches found</p>
           <p className="text-xs text-[#64748B]">
@@ -369,7 +369,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
               {selectedWeek === 'all' && (
                 <div className="flex items-center gap-2 pt-1">
                   <span className="h-4 w-1 rounded-full bg-[#059669]" />
-                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#0A1526]">
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-[#0A1526]">
                     {section.title}
                   </h2>
                 </div>
@@ -378,11 +378,11 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
               {section.days.map((group) => (
                 <div
                   key={`${section.key}-${group.dateKey}`}
-                  className="bg-white border border-[#DDE4EE] rounded-2xl overflow-hidden shadow-xs"
+                  className="bg-white border border-[#DDE4EE] rounded-xl overflow-hidden shadow-xs"
                 >
                   <div className="px-4 py-2.5 bg-[#0B1628] text-white flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-extrabold uppercase tracking-wider">
+                      <span className="text-xs font-semibold uppercase tracking-wider">
                         {group.label}
                       </span>
                       <span className="text-xs text-[#94A3B8] hidden sm:inline">

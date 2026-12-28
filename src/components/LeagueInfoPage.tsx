@@ -176,13 +176,13 @@ export const LeagueInfoPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* 1. UNIFIED TOP HERO: LEAGUE INFO + BOWLING GREEN PARKS & REC VENUE SHOWCASE */}
-      <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
+      <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
         <div className="bg-[#0A1526] text-white px-4 sm:px-6 py-4 sm:py-5 border-b-2 border-[#10B981] flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <span className="block text-[10px] font-black uppercase tracking-wider text-[#34D399]">
+            <span className="block text-xs font-bold uppercase tracking-wider text-[#34D399]">
               In Partnership with Bowling Green Parks &amp; Rec
             </span>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
               League Info &amp; Official Rules
             </h1>
           </div>
@@ -191,7 +191,7 @@ export const LeagueInfoPage: React.FC = () => {
             href={VENUE_MAPS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#10B981] text-white text-xs font-extrabold transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#10B981] text-white text-xs font-semibold transition-colors shrink-0"
           >
             <Navigation className="w-3.5 h-3.5" />
             <span>Get Directions</span>
@@ -208,10 +208,10 @@ export const LeagueInfoPage: React.FC = () => {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0A1526]/90 via-[#0A1526]/25 to-transparent" />
             <div className="absolute bottom-3 left-3 right-3">
-              <span className="inline-block px-2 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[10px] font-black uppercase tracking-wider text-[#34D399] border border-white/10 mb-1">
+              <span className="inline-block px-2 py-0.5 rounded bg-black/60 backdrop-blur-xs text-xs font-bold uppercase tracking-wider text-[#34D399] border border-white/10 mb-1">
                 Home Court · Free Spectating
               </span>
-              <h2 className="text-base sm:text-lg font-black text-white leading-tight">
+              <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
                 F.O. Moxley Community Center
               </h2>
             </div>
@@ -219,11 +219,11 @@ export const LeagueInfoPage: React.FC = () => {
 
           <div className="lg:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#059669]">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
                 <MapPin className="w-3.5 h-3.5" />
                 <span>Bowling Green Parks &amp; Rec Facility</span>
               </div>
-              <div className="text-sm sm:text-base font-black text-[#0A1526]">
+              <div className="text-sm sm:text-base font-bold text-[#0A1526]">
                 225 E 3rd Ave, Bowling Green, KY 42101
               </div>
               <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
@@ -242,10 +242,10 @@ export const LeagueInfoPage: React.FC = () => {
                   key={item.label}
                   className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"
                 >
-                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     {item.label}
                   </span>
-                  <span className="block font-extrabold text-[#0A1526] mt-0.5 leading-snug">
+                  <span className="block font-semibold text-[#0A1526] mt-0.5 leading-snug">
                     {item.val}
                   </span>
                 </div>
@@ -259,12 +259,12 @@ export const LeagueInfoPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT 2/3: OFFICIAL RULES HANDBOOK + QUICK Q&A LOOKUP */}
         <div className="lg:col-span-8 space-y-6">
-          <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+          <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
             <div className="px-4 py-3 bg-[#0F1E36] text-white flex items-center justify-between gap-2">
-              <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider">
+              <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider">
                 Official Rules Handbook
               </h2>
-              <span className="text-[11px] font-bold text-[#94A3B8]">4 Key Pillars</span>
+              <span className="text-xs font-bold text-[#94A3B8]">4 Key Pillars</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
@@ -277,12 +277,12 @@ export const LeagueInfoPage: React.FC = () => {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h3
-                      className={`text-xs font-black uppercase tracking-wider ${pillar.accentClass}`}
+                      className={`text-xs font-bold uppercase tracking-wider ${pillar.accentClass}`}
                     >
                       {pillar.title}
                     </h3>
                     <span
-                      className={`px-2 py-0.5 rounded-md border text-[10px] font-black tabular-nums shrink-0 ${pillar.badgeClass}`}
+                      className={`px-2 py-0.5 rounded-md border text-xs font-bold tabular-nums shrink-0 ${pillar.badgeClass}`}
                     >
                       {pillar.badge}
                     </span>
@@ -302,10 +302,10 @@ export const LeagueInfoPage: React.FC = () => {
           </section>
 
           {/* SEARCHABLE & CATEGORIZED QUICK Q&A LOOKUP */}
-          <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
-            <div className="px-4 py-3.5 bg-[#F4F7FB] border-b border-[#E2E8F0] space-y-3">
+          <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
+            <div className="px-4 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#0A1526]">
+                <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#0A1526]">
                   Quick Q&amp;A Lookup
                 </h2>
 
@@ -343,10 +343,10 @@ export const LeagueInfoPage: React.FC = () => {
                       setFaqCategory(cat);
                       setOpenIndex(0);
                     }}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                       faqCategory === cat
                         ? 'bg-[#0A1526] text-white'
-                        : 'bg-white border border-[#D5DFEC] text-[#475569] hover:text-[#0A1526]'
+                        : 'bg-white border border-[#E2E8F0] text-[#475569] hover:text-[#0A1526]'
                     }`}
                   >
                     {cat}
@@ -364,7 +364,7 @@ export const LeagueInfoPage: React.FC = () => {
                 {visibleFaqs.map((faq, idx) => {
                   const isOpen = openIndex === idx;
                   return (
-                    <div key={faq.q} className={isOpen ? 'bg-[#F4F7FB]/70' : 'bg-white'}>
+                    <div key={faq.q} className={isOpen ? 'bg-[#F8FAFC]/70' : 'bg-white'}>
                       <button
                         type="button"
                         onClick={() => setOpenIndex(isOpen ? null : idx)}
@@ -372,13 +372,13 @@ export const LeagueInfoPage: React.FC = () => {
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
-                            className={`hidden sm:inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider shrink-0 ${getFaqBadge(
+                            className={`hidden sm:inline-block px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider shrink-0 ${getFaqBadge(
                               faq.category
                             )}`}
                           >
                             {faq.category}
                           </span>
-                          <span className="text-xs sm:text-sm font-extrabold text-[#0A1526]">
+                          <span className="text-xs sm:text-sm font-semibold text-[#0A1526]">
                             {faq.q}
                           </span>
                         </div>
@@ -403,12 +403,12 @@ export const LeagueInfoPage: React.FC = () => {
 
         {/* RIGHT 1/3 STICKY SIDEBAR: SEASONS & REGISTRATION + MATCHDAY CHECKLIST */}
         <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-5">
-          <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
-            <div className="px-4 py-3 kinetic-gradient text-white flex items-center justify-between gap-2">
-              <h2 className="text-xs font-black uppercase tracking-wider">
+          <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
+            <div className="px-4 py-3 bg-[#0A1526] text-white flex items-center justify-between gap-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider">
                 Seasons &amp; Registration
               </h2>
-              <span className="text-[11px] font-bold text-white/90">Winter &amp; Spring</span>
+              <span className="text-xs font-bold text-white/90">Winter &amp; Spring</span>
             </div>
 
             <div className="p-4 space-y-3.5">
@@ -418,11 +418,11 @@ export const LeagueInfoPage: React.FC = () => {
 
               <div className="space-y-2 text-xs">
                 <div className="p-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-between gap-2">
-                  <span className="font-black text-[#059669]">Division A</span>
+                  <span className="font-bold text-[#059669]">Division A</span>
                   <span className="font-bold text-[#064E3B]">Competitive / Upper</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-between gap-2">
-                  <span className="font-black text-[#2563EB]">Division B</span>
+                  <span className="font-bold text-[#2563EB]">Division B</span>
                   <span className="font-bold text-[#1E3A8A]">Open / Recreational</span>
                 </div>
               </div>
@@ -432,7 +432,7 @@ export const LeagueInfoPage: React.FC = () => {
                   href={CONTACT_FORM_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition-colors"
                 >
                   <span>Registration / Contact Form</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -441,21 +441,21 @@ export const LeagueInfoPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigateTo(PAGE_TO_HASH.news)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#F8FAFC] border border-[#D5DFEC] hover:border-[#059669] text-[#0A1526] text-xs font-extrabold transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#059669] text-[#0A1526] text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <span>Check Season News &amp; Deadlines</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <p className="text-[11px] text-[#64748B] leading-snug">
+              <p className="text-xs text-[#64748B] leading-snug">
                 Or speak with league directors at the F.O. Moxley scorekeeper desk on matchdays.
               </p>
             </div>
           </section>
 
-          <section className="bg-[#FFFBEB] border border-[#FCD34D] rounded-2xl p-4 space-y-2.5 shadow-xs">
-            <h3 className="text-[11px] font-black uppercase tracking-wider text-[#B45309]">
+          <section className="bg-[#FFFBEB] border border-[#FCD34D] rounded-xl p-4 space-y-2.5 shadow-xs">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#B45309]">
               Matchday Checklist
             </h3>
             <ul className="space-y-2 text-xs font-semibold text-[#451A03]">

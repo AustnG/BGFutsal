@@ -336,8 +336,8 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
 
   if (!profile) {
     return (
-      <div className="bg-white border border-[#D5DFEC] rounded-2xl p-10 text-center space-y-3">
-        <h1 className="text-lg font-extrabold text-[#0A1526]">Team not found</h1>
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center space-y-3">
+        <h1 className="text-lg font-semibold text-[#0A1526]">Team not found</h1>
         <button
           type="button"
           onClick={() => navigateTo(PAGE_TO_HASH.teams)}
@@ -507,21 +507,21 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         <button
           type="button"
           onClick={() => navigateTo(PAGE_TO_HASH.teams)}
-          className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#475569] hover:text-[#059669] transition-colors cursor-pointer mb-3.5"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#059669] transition-colors cursor-pointer mb-3.5"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>All Teams</span>
         </button>
 
         {/* Full-Width Club Kit Hero Banner */}
-        <div className="bg-[#0A1526] text-white border border-[#1E3252] rounded-2xl overflow-hidden shadow-lg">
+        <div className="bg-[#0A1526] text-white border border-[#1E3252] rounded-xl overflow-hidden shadow-lg">
           <div
             className="relative px-5 sm:px-7 py-6 overflow-hidden border-b border-white/10"
             style={{ backgroundColor: isLightKit ? '#0F1E36' : profile.color }}
           >
             <div className="absolute inset-0 bg-gradient-to-r from-[#0A1526]/70 via-[#0A1526]/35 to-[#0A1526]/20 pointer-events-none" />
             <div
-              className="absolute -right-4 -bottom-8 text-8xl font-black tracking-tighter select-none pointer-events-none opacity-15 text-white"
+              className="absolute -right-4 -bottom-8 text-8xl font-bold tracking-tighter select-none pointer-events-none opacity-15 text-white"
               aria-hidden="true"
             >
               {monogram}
@@ -530,7 +530,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-lg font-black tracking-tight shrink-0 shadow-md border-2 border-white/90"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center text-lg font-bold tracking-tight shrink-0 border-2 border-white/90"
                   style={{
                     backgroundColor: profile.color,
                     color: isLightKit ? '#0A1526' : '#FFFFFF',
@@ -540,7 +540,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-2xs">
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white drop-shadow-2xs">
                       {profile.team.name}
                     </h1>
                     {selectedSeasonRecord ? (
@@ -554,7 +554,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       )
                     )}
                     {!profile.isActiveCurrentSeason && currentSeason && (
-                      <span className="px-2 py-0.5 rounded-md bg-black/40 border border-white/20 text-[11px] font-bold text-white/90">
+                      <span className="px-2 py-0.5 rounded-md bg-black/40 border border-white/20 text-xs font-bold text-white/90">
                         {latestSeasonName ? `Last active ${latestSeasonName}` : 'Past Club'}
                       </span>
                     )}
@@ -581,7 +581,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       aria-label="Filter team stats by season"
                       value={selectedSeason}
                       onChange={(e) => setSelectedSeason(e.target.value)}
-                      className="pl-8 pr-3.5 py-2 rounded-xl bg-[#0A1526]/80 border border-white/25 text-xs font-extrabold text-white focus:outline-none focus:border-[#10B981] hover:bg-[#0A1526] transition-colors cursor-pointer"
+                      className="pl-8 pr-3.5 py-2 rounded-xl bg-[#0A1526]/80 border border-white/25 text-xs font-semibold text-white focus:outline-none focus:border-[#10B981] hover:bg-[#0A1526] transition-colors cursor-pointer"
                     >
                       <option value="all" className="bg-[#0A1526] text-white">
                         All-Time ({profile.seasonsPlayed}{' '}
@@ -616,7 +616,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       downloadIcsFile(`bgfutsal-${slug}.ics`, ics);
                     }}
                     title="Download this club's match schedule as an .ics calendar file"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border bg-black/35 border-white/25 text-white hover:bg-black/55 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border bg-black/35 border-white/25 text-white hover:bg-black/55 transition-colors cursor-pointer"
                   >
                     <CalendarPlus className="w-3.5 h-3.5 text-[#34D399]" />
                     <span className="hidden sm:inline">Calendar</span>
@@ -627,7 +627,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                 <button
                   type="button"
                   onClick={() => onToggleStarTeam(profile.team.name)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                     isStarred
                       ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]'
                       : 'bg-black/35 border-white/25 text-white hover:bg-black/55'
@@ -654,14 +654,14 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                     idx % 2 === 0 ? 'border-t-[#10B981]' : 'border-t-[#3B82F6]'
                   }`}
                 >
-                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#94A3B8]">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
                     {s.label}
                   </span>
-                  <span className="block text-lg font-black tabular-nums mt-0.5 text-white">
+                  <span className="block text-lg font-bold tabular-nums mt-0.5 text-white">
                     {s.value}
                   </span>
                   {s.sub && (
-                    <span className="block text-[10px] font-bold text-[#34D399] tabular-nums">
+                    <span className="block text-xs font-bold text-[#34D399] tabular-nums">
                       {s.sub}
                     </span>
                   )}
@@ -676,7 +676,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       {scopedHonors.length > 0 && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+            <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
               Honors &amp; Awards
             </h2>
             <span className="text-xs font-bold text-[#64748B]">{scopeLabel}</span>
@@ -730,19 +730,19 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`block text-[11px] font-extrabold truncate ${
+                        className={`block text-xs font-semibold truncate ${
                           primary ? 'text-[#34D399]' : 'text-[#94A3B8]'
                         }`}
                       >
                         {h.seasonName} ({h.divisionName})
                       </span>
                       {!primary && (
-                        <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-[10px] font-black text-[#E2E8F0] tabular-nums shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-bold text-[#E2E8F0] tabular-nums shrink-0">
                           {formatRankBadge(rank, isTied)}
                         </span>
                       )}
                     </div>
-                    <span className="block text-sm font-black text-white truncate">
+                    <span className="block text-sm font-bold text-white truncate">
                       {h.awardType === 'division_winner'
                         ? awardTitle
                         : `${awardTitle}: ${recipientLabel}`}
@@ -764,21 +764,21 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       {clubInsights && clubInsights.gp > 0 && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+            <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
               Club Performance Profile
             </h2>
             <span className="text-xs font-bold text-[#64748B]">{scopeLabel}</span>
           </div>
 
           {/* 4-Column Compact Career Stat Strip */}
-          <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
             <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#E2E8F0]">
               <div className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
                   <Flame className="w-3.5 h-3.5" />
                   <span>Scoring vs. Defense</span>
                 </div>
-                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                   {clubInsights.gpg.toFixed(2)}{' '}
                   <span className="text-xs font-bold text-[#64748B]">GF</span> /{' '}
                   {clubInsights.gapg.toFixed(2)}{' '}
@@ -791,11 +791,11 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               </div>
 
               <div className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#1E40AF]">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
                   <Target className="w-3.5 h-3.5" />
                   <span>Clutch &amp; Streaks</span>
                 </div>
-                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                   {clubInsights.oneGoalWins}-{clubInsights.oneGoalLosses}{' '}
                   <span className="text-xs font-bold text-[#64748B]">in 1-goal gms</span>
                 </div>
@@ -805,18 +805,18 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               </div>
 
               <div className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#059669]">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
                   <Shield className="w-3.5 h-3.5" />
                   <span>Biggest Win &amp; Shutouts</span>
                 </div>
-                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                   {clubInsights.biggestWin ? clubInsights.biggestWin.score : '-'}
                 </div>
                 <div className="text-xs font-semibold text-[#64748B] space-y-0.5">
                   {clubInsights.biggestWin && (
                     <span className="block truncate">vs {clubInsights.biggestWin.opp}</span>
                   )}
-                  <span className="block tabular-nums text-[11px] text-[#059669] font-bold">
+                  <span className="block tabular-nums text-xs text-[#059669] font-bold">
                     {clubInsights.cleanSheets}{' '}
                     {clubInsights.cleanSheets === 1 ? 'shutout' : 'shutouts'}
                   </span>
@@ -824,11 +824,11 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               </div>
 
               <div className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B45309]">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
                   <Trophy className="w-3.5 h-3.5" />
                   <span>Postseason Record</span>
                 </div>
-                <div className="text-lg font-black text-[#0A1526] tabular-nums">
+                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
                   {clubInsights.playoffWins + clubInsights.playoffLosses > 0
                     ? `${clubInsights.playoffWins}W - ${clubInsights.playoffLosses}L`
                     : '0 Games'}
@@ -851,7 +851,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       {/* Season-by-Season History (Balanced Column Widths, No Header/Cell Wrapping) */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+          <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
             Season-by-Season History
           </h2>
           {seasonOptions.length > 1 && (
@@ -860,7 +860,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedSeason('all')}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-[#D5DFEC] hover:border-[#059669] text-xs font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:border-[#059669] text-xs font-semibold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
                 >
                   View All-Time
                 </button>
@@ -872,11 +872,11 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
             </div>
           )}
         </div>
-        <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
+        <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
           <div className="overflow-x-auto clean-scroll">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#0F1E36] text-[11px] font-extrabold uppercase tracking-wider text-[#CBD5E1] whitespace-nowrap">
+                <tr className="border-b border-[#E2E8F0] bg-[#0F1E36] text-xs font-semibold uppercase tracking-wider text-[#CBD5E1] whitespace-nowrap">
                   <th className="py-3 pl-5 pr-3 w-[18%] sticky left-0 z-10 bg-[#0F1E36] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]">
                     Season
                   </th>
@@ -918,7 +918,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       }`}
                     >
                       <td
-                        className={`py-3 pl-5 pr-3 font-extrabold text-[#0A1526] whitespace-nowrap sticky left-0 z-10 shadow-[2px_0_4px_-2px_rgba(10,21,38,0.08)] ${
+                        className={`py-3 pl-5 pr-3 font-semibold text-[#0A1526] whitespace-nowrap sticky left-0 z-10 shadow-[2px_0_4px_-2px_rgba(10,21,38,0.08)] ${
                           isRowSelected
                             ? 'bg-[#ECFDF5]'
                             : idx % 2 === 1
@@ -929,14 +929,14 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                         <div className="flex items-center gap-2">
                           <span>{item.season.name}</span>
                           {isRowSelected && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#059669] text-white text-[9px] font-black uppercase tracking-wider">
+                            <span className="px-1.5 py-0.5 rounded bg-[#059669] text-white text-[9px] font-bold uppercase tracking-wider">
                               Viewing
                             </span>
                           )}
                         </div>
                         {item.teamNameUsed.toLowerCase() !==
                           profile.team.name.toLowerCase() && (
-                          <span className="block text-[11px] font-medium text-[#64748B]">
+                          <span className="block text-xs font-medium text-[#64748B]">
                             Played as {item.teamNameUsed}
                           </span>
                         )}
@@ -948,12 +948,12 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                           compact
                         />
                       </td>
-                      <td className="py-3 px-3 text-center font-black tabular-nums text-[#0A1526] whitespace-nowrap">
+                      <td className="py-3 px-3 text-center font-bold tabular-nums text-[#0A1526] whitespace-nowrap">
                         {st ? `#${st.rank}` : '-'}
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
                         {postseason.isChamp ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#B45309] text-xs font-extrabold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#B45309] text-xs font-semibold">
                             <Trophy className="w-3 h-3" />
                             <span>Champion</span>
                           </span>
@@ -972,7 +972,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                         {st ? `${st.wins}-${st.draws}-${st.losses}` : '-'}
                       </td>
                       <td
-                        className={`py-3 px-2.5 text-right text-xs font-extrabold tabular-nums whitespace-nowrap ${
+                        className={`py-3 px-2.5 text-right text-xs font-semibold tabular-nums whitespace-nowrap ${
                           st && st.gd > 0
                             ? 'text-[#059669]'
                             : st && st.gd < 0
@@ -982,7 +982,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       >
                         {st ? (st.gd > 0 ? `+${st.gd}` : st.gd) : '-'}
                       </td>
-                      <td className="py-3 px-2.5 text-right font-black tabular-nums text-[#0A1526] whitespace-nowrap">
+                      <td className="py-3 px-2.5 text-right font-bold tabular-nums text-[#0A1526] whitespace-nowrap">
                         {st ? st.points : '-'}
                       </td>
                       <td className="py-3 pl-3 pr-5 text-right text-xs font-bold tabular-nums whitespace-nowrap">
@@ -1046,7 +1046,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         return (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+              <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
                 {isAllTime ? 'All-Time Elo Trajectory' : `${scopeLabel} Elo Trajectory`}
               </h2>
               <span className="text-xs font-semibold text-[#64748B]">
@@ -1058,9 +1058,9 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               </span>
             </div>
 
-            <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
+            <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
               <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#CBD5E1]">
+                <span className="font-semibold uppercase tracking-wider text-xs text-[#CBD5E1]">
                   Match-by-Match Rating (Base 1500)
                 </span>
                 {hovered ? (
@@ -1068,7 +1068,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                     {hovered.seasonName} GW{hovered.gameweek} vs {hovered.opponentName} ({hovered.gf}-{hovered.ga} {hovered.result}) · Elo {hovered.eloAfter} ({hovered.eloDelta >= 0 ? `+${hovered.eloDelta}` : hovered.eloDelta})
                   </span>
                 ) : (
-                  <span className="text-[11px] text-[#94A3B8]">
+                  <span className="text-xs text-[#94A3B8]">
                     Hover any dot for match breakdown
                   </span>
                 )}
@@ -1159,16 +1159,16 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       {/* Top Head-to-Head Rivalries / Season Opponents */}
       {clubInsights && clubInsights.topRivals.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+          <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
             {isAllTime ? 'Top Head-to-Head Rivalries' : `${scopeLabel} Opponents`}
           </h2>
-          <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
             <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <Swords className="w-3.5 h-3.5 text-[#34D399]" />
                 <span>{isAllTime ? 'Most Frequent Opponents' : 'Head-to-Head This Season'}</span>
               </span>
-              <span className="text-[10px] font-bold text-[#94A3B8]">Click any club to view profile</span>
+              <span className="text-xs font-bold text-[#94A3B8]">Click any club to view profile</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#F1F5F9]">
               {clubInsights.topRivals.map((r) => (
@@ -1187,15 +1187,15 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       style={{ backgroundColor: r.color }}
                     />
                     <div className="min-w-0">
-                      <span className="block text-xs font-extrabold text-[#0A1526] truncate">
+                      <span className="block text-xs font-semibold text-[#0A1526] truncate">
                         {r.name}
                       </span>
-                      <span className="block text-[10px] font-semibold text-[#64748B] tabular-nums">
+                      <span className="block text-xs font-semibold text-[#64748B] tabular-nums">
                         {r.gp} {r.gp === 1 ? 'meeting' : 'meetings'} · GF {r.gf}-{r.ga} GA
                       </span>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-md bg-[#F4F7FB] border border-[#E2E8F0] text-xs font-black tabular-nums shrink-0">
+                  <span className="px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold tabular-nums shrink-0">
                     <span className="text-[#059669]">{r.w}</span>-
                     <span className="text-[#64748B]">{r.d}</span>-
                     <span className="text-[#E11D48]">{r.l}</span>
@@ -1210,7 +1210,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
       {/* Redesigned Broadcast Match Ledger */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-black tracking-tight text-[#0A1526]">
+          <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
             Match Log
           </h2>
           <div className="flex items-center gap-2">
@@ -1222,7 +1222,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedSeason('all')}
-                className="px-2.5 py-1 rounded-lg bg-white border border-[#D5DFEC] hover:border-[#059669] text-xs font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:border-[#059669] text-xs font-semibold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
               >
                 All-Time Log
               </button>
@@ -1234,10 +1234,10 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
           {groupedMatches.map((group) => (
             <div
               key={group.seasonId}
-              className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md"
+              className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden"
             >
               <div className="px-4 sm:px-5 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider">
+                <span className="text-xs font-bold uppercase tracking-wider">
                   {group.seasonName}
                 </span>
                 <span className="text-xs font-bold text-[#94A3B8] tabular-nums">
@@ -1289,7 +1289,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       {/* W / D / L Pill */}
                       <div>
                         <span
-                          className={`w-7 h-7 rounded-lg text-xs font-black inline-flex items-center justify-center ${
+                          className={`w-7 h-7 rounded-lg text-xs font-bold inline-flex items-center justify-center ${
                             outcome === 'W'
                               ? 'bg-[#059669] text-white'
                               : outcome === 'L'
@@ -1311,7 +1311,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       {/* Opponent & mobile date */}
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[11px] font-bold uppercase text-[#94A3B8] w-4 shrink-0">
+                          <span className="text-xs font-bold uppercase text-[#94A3B8] w-4 shrink-0">
                             {isHome ? 'vs' : '@'}
                           </span>
                           {!isOppPlaceholder && (
@@ -1327,13 +1327,13 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                             className={`text-sm truncate text-left ${
                               isOppPlaceholder
                                 ? 'italic font-medium text-[#94A3B8]'
-                                : `font-extrabold text-[#0A1526] ${oppId ? 'hover:text-[#059669] cursor-pointer' : ''}`
+                                : `font-semibold text-[#0A1526] ${oppId ? 'hover:text-[#059669] cursor-pointer' : ''}`
                             }`}
                           >
                             {opponent}
                           </button>
                         </div>
-                        <div className="sm:hidden text-[11px] text-[#64748B] mt-0.5 tabular-nums">
+                        <div className="sm:hidden text-xs text-[#64748B] mt-0.5 tabular-nums">
                           {formatShortDate(m.date)} · {stageLabel}
                         </div>
                       </div>
@@ -1342,11 +1342,11 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       <div className="text-right tabular-nums">
                         {isFinal ? (
                           <div>
-                            <span className="text-base font-black text-[#0A1526]">
+                            <span className="text-base font-bold text-[#0A1526]">
                               {teamScore} - {oppScore}
                             </span>
                             {hasPk && (
-                              <span className="block text-[10px] font-extrabold text-[#059669]">
+                              <span className="block text-xs font-semibold text-[#059669]">
                                 PK {teamPk}-{oppPk}
                               </span>
                             )}
@@ -1359,7 +1359,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                       {/* Stage / GW (desktop col) */}
                       <div className="hidden sm:flex justify-end">
                         <span
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                          className={`px-2 py-0.5 rounded-md text-xs font-bold ${
                             m.stage === 'playoff'
                               ? 'bg-[#FEF3C7] text-[#B45309]'
                               : 'bg-[#F1F5F9] text-[#475569]'
@@ -1375,7 +1375,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
             </div>
           ))}
           {groupedMatches.length === 0 && (
-            <div className="bg-white border border-[#D5DFEC] rounded-2xl p-8 text-center text-sm font-semibold text-[#64748B]">
+            <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center text-sm font-semibold text-[#64748B]">
               No matches recorded for {scopeLabel}.
             </div>
           )}
@@ -1384,7 +1384,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAllMatches(true)}
-                className="px-4 py-2 rounded-xl bg-white border border-[#D5DFEC] hover:border-[#059669] text-xs font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer shadow-xs"
+                className="px-4 py-2 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#059669] text-xs font-semibold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer shadow-xs"
               >
                 Show all {scopedMatches.length} matches
               </button>

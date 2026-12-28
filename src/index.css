@@ -1,17 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Archivo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Kinetic Sportswear Surface System */
-  --color-canvas: #ECF1F7;
+  /* Broadcast Editorial Surface System */
+  --color-canvas: #F8FAFC;
   --color-surface: #FFFFFF;
-  --color-surface-muted: #F4F7FB;
+  --color-surface-muted: #F1F5F9;
   --color-chrome-dark: #0A1526;
   --color-chrome-navy: #0F1E36;
-  --color-chrome-card: #162947;
-  --color-chrome-border: #263E66;
+  --color-chrome-card: #152845;
+  --color-chrome-border: #243B61;
 
   /* Ink */
   --color-ink: #0A1526;
@@ -20,13 +21,13 @@
   --color-ink-subtle: #64748B;
 
   /* Borders */
-  --color-border: #D5DFEC;
-  --color-border-strong: #BCC9DC;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
 
   /* League Brand Colors: Pitch Emerald & League Blue */
   --color-brand-green: #059669;
   --color-brand-green-bright: #10B981;
-  --color-brand-green-dark: #064E3B;
+  --color-brand-green-dark: #065F46;
   --color-brand-blue: #2563EB;
   --color-brand-blue-dark: #1E3A8A;
 
@@ -44,7 +45,13 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  h1, h2, h3 {
+  h1, h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  h3 {
     text-wrap: balance;
   }
 
@@ -58,15 +65,15 @@
 }
 
 .kinetic-gradient {
-  background: linear-gradient(115deg, #064E3B 0%, #059669 44%, #1E3A8A 100%);
+  background-color: #0A1526;
 }
 
 .div-a-gradient {
-  background: linear-gradient(95deg, #065F46 0%, #059669 55%, #10B981 100%);
+  background-color: #065F46;
 }
 
 .div-b-gradient {
-  background: linear-gradient(95deg, #172554 0%, #1E3A8A 55%, #2563EB 100%);
+  background-color: #1E3A8A;
 }
 
 .tabular-nums {

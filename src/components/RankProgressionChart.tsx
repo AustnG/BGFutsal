@@ -218,18 +218,18 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
   };
 
   return (
-    <section className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
+    <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
       {/* Matching Division Broadcast Header */}
       <div
         className={`px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 text-white ${
-          isDivA ? 'div-a-gradient' : 'div-b-gradient'
+          isDivA ? 'bg-[#065F46]' : 'bg-[#1E3A8A]'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider truncate">
+          <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider truncate">
             {division ? `${division.name} Rank Trend` : 'Rank Trend by Game Week'}
           </h2>
-          <span className="hidden sm:inline text-[11px] font-bold text-white/75 tabular-nums shrink-0">
+          <span className="hidden sm:inline text-xs font-bold text-white/75 tabular-nums shrink-0">
             {gameweeks.length} Game Weeks · {teamCount} Teams
           </span>
         </div>
@@ -239,7 +239,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
             <button
               type="button"
               onClick={() => onChangeViewMode('table')}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-extrabold text-white/85 hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold text-white/85 hover:text-white transition-colors cursor-pointer"
             >
               <Table2 className="w-3.5 h-3.5" />
               <span>Table</span>
@@ -247,28 +247,28 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
             <button
               type="button"
               onClick={() => onChangeViewMode('trajectory')}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-extrabold bg-white text-[#0A1526] shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold bg-white text-[#0A1526] shadow-xs cursor-pointer"
             >
               <TrendingUp className="w-3.5 h-3.5" />
               <span>Trend</span>
             </button>
           </div>
         ) : (
-          <span className="text-[11px] font-bold text-white/85 tabular-nums">
+          <span className="text-xs font-bold text-white/85 tabular-nums">
             {gameweeks.length} Game Weeks · {teamCount} Teams
           </span>
         )}
       </div>
 
       {/* Broadcast Filter & Telemetry Strip */}
-      <div className="px-3.5 sm:px-5 py-2.5 bg-[#F4F7FB] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5">
+      <div className="px-3.5 sm:px-5 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5">
         {/* Quick focus filters */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex p-0.5 rounded-lg bg-white border border-[#D5DFEC]">
+          <div className="inline-flex p-0.5 rounded-lg bg-white border border-[#E2E8F0]">
             <button
               type="button"
               onClick={() => setFilterMode('all')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 filterMode === 'all'
                   ? 'bg-[#0A1526] text-white'
                   : 'text-[#475569] hover:text-[#0A1526]'
@@ -280,7 +280,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
               <button
                 type="button"
                 onClick={() => setFilterMode('playoffs')}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                   filterMode === 'playoffs'
                     ? isDivA
                       ? 'bg-[#059669] text-white'
@@ -297,10 +297,10 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
             <button
               type="button"
               onClick={() => togglePin(starredEntry.teamName)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                 pinnedTeam === starredEntry.teamName
                   ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#92400E]'
-                  : 'bg-white border-[#D5DFEC] text-[#475569] hover:border-[#F59E0B] hover:text-[#92400E]'
+                  : 'bg-white border-[#E2E8F0] text-[#475569] hover:border-[#F59E0B] hover:text-[#92400E]'
               }`}
             >
               <Star className="w-3 h-3 fill-current text-[#D97706]" />
@@ -322,17 +322,17 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                     : '1px solid rgba(10, 21, 38, 0.15)',
                 }}
               />
-              <span className="font-black text-[#0A1526]">{activeTeam.teamName}</span>
+              <span className="font-bold text-[#0A1526]">{activeTeam.teamName}</span>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] font-bold tabular-nums text-[#334155]">
-              <span className="px-1.5 py-0.5 rounded bg-white border border-[#D5DFEC] font-black text-[#0A1526]">
+            <div className="flex items-center gap-2 text-xs font-bold tabular-nums text-[#334155]">
+              <span className="px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-bold text-[#0A1526]">
                 #{activeTeam.finalRank}
               </span>
               <span>{activeTeam.finalPoints} pts</span>
               <span className="text-[#64748B]">Best #{activeTeam.bestRank}</span>
               <span
-                className={`inline-flex items-center font-extrabold ${
+                className={`inline-flex items-center font-semibold ${
                   activeTeam.delta > 0
                     ? 'text-[#059669]'
                     : activeTeam.delta < 0
@@ -360,7 +360,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                 <button
                   type="button"
                   onClick={() => navigateTo(teamHash(activeTeam.teamId))}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-[#D5DFEC] text-[11px] font-extrabold text-[#0A1526] hover:border-[#059669] hover:text-[#059669] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-xs font-semibold text-[#0A1526] hover:border-[#059669] hover:text-[#059669] transition-colors cursor-pointer"
                 >
                   <span>Profile</span>
                   <ExternalLink className="w-3 h-3" />
@@ -369,7 +369,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                   type="button"
                   onClick={() => setPinnedTeam(null)}
                   aria-label="Clear pinned team"
-                  className="p-1 rounded bg-white border border-[#D5DFEC] text-[#64748B] hover:text-[#0A1526] transition-colors cursor-pointer"
+                  className="p-1 rounded bg-white border border-[#E2E8F0] text-[#64748B] hover:text-[#0A1526] transition-colors cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -377,7 +377,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
             )}
           </div>
         ) : (
-          <span className="text-[11px] font-semibold text-[#64748B]">
+          <span className="text-xs font-semibold text-[#64748B]">
             Hover or tap any team to inspect its week-by-week path
           </span>
         )}
@@ -389,7 +389,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
         <div className="w-8 sm:w-9 shrink-0 border-r border-[#E2E8F0] bg-[#F8FAFC] select-none">
           <div
             style={{ height: topPad }}
-            className="flex items-center justify-center text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0]"
+            className="flex items-center justify-center text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0]"
           >
             #
           </div>
@@ -401,7 +401,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
               <div
                 key={rank}
                 style={{ height: rowHeight }}
-                className={`flex items-center justify-center text-[11px] font-black tabular-nums ${
+                className={`flex items-center justify-center text-xs font-bold tabular-nums ${
                   isLeader
                     ? isDivA
                       ? 'text-[#059669] bg-[#ECFDF5]/65'
@@ -500,7 +500,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                     x={x}
                     y={topPad / 2 + 4}
                     textAnchor="middle"
-                    className="text-[10px] font-extrabold uppercase tracking-wider tabular-nums"
+                    className="text-xs font-semibold uppercase tracking-wider tabular-nums"
                     fill={isLatest ? '#0A1526' : '#64748B'}
                   >
                     GW {gw}
@@ -606,7 +606,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                           x={x}
                           y={y + 3.5}
                           textAnchor="middle"
-                          className="text-[10px] font-black tabular-nums"
+                          className="text-xs font-bold tabular-nums"
                           fill={team.colorInfo.badgeText}
                         >
                           {pt.rank}
@@ -645,7 +645,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                   x={Math.max(8, svgWidth - 94) + 41}
                   y={cutoffY + 3}
                   textAnchor="middle"
-                  className="text-[8.5px] font-black uppercase tracking-wider"
+                  className="text-[8.5px] font-bold uppercase tracking-wider"
                   fill={accentColor}
                 >
                   Playoff Cut
@@ -660,7 +660,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
           {/* Rail Header matching SVG topPad */}
           <div
             style={{ height: topPad }}
-            className="px-2 sm:px-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]"
+            className="px-2 sm:px-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#64748B]"
           >
             <span>Team</span>
             <div className="flex items-center gap-2 sm:gap-3">
@@ -723,7 +723,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                     <span
                       className={`text-xs truncate ${
                         isActive || isPinned
-                          ? 'font-black text-[#0A1526]'
+                          ? 'font-bold text-[#0A1526]'
                           : 'font-bold text-[#1E293B]'
                       }`}
                     >
@@ -733,7 +733,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
 
                   <div className="flex items-center gap-2 sm:gap-3 shrink-0 tabular-nums">
                     <span
-                      className={`hidden sm:inline-flex w-7 text-right text-[10px] font-extrabold items-center justify-end ${
+                      className={`hidden sm:inline-flex w-7 text-right text-xs font-semibold items-center justify-end ${
                         team.delta > 0
                           ? 'text-[#059669]'
                           : team.delta < 0
@@ -750,7 +750,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
                         <Minus className="w-3 h-3" />
                       )}
                     </span>
-                    <span className="w-6 sm:w-7 text-right text-xs font-black text-[#0A1526]">
+                    <span className="w-6 sm:w-7 text-right text-xs font-bold text-[#0A1526]">
                       {team.finalPoints}
                     </span>
                   </div>
@@ -762,7 +762,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
       </div>
 
       {/* Matching Broadcast Footer Legend */}
-      <div className="px-3.5 sm:px-5 py-2.5 bg-[#F4F7FB] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#475569]">
+      <div className="px-3.5 sm:px-5 py-2.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#475569]">
         <div className="flex items-center gap-2">
           <span
             className="w-4 h-0.5 rounded-full inline-block"
@@ -774,7 +774,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
               : `All ${teamCount} teams qualify for Playoffs`}
           </span>
         </div>
-        <span className="text-[11px] text-[#64748B]">
+        <span className="text-xs text-[#64748B]">
           Scroll chart for all GWs · Move = GW {gameweeks[0]} to GW {gameweeks[gameweeks.length - 1]}
         </span>
       </div>

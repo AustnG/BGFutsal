@@ -81,27 +81,31 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
   };
 
   return (
-    <div className="bg-white border border-[#D5DFEC] rounded-2xl overflow-hidden shadow-md">
+    <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
       <div
-        className={`px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 text-white ${
-          isDivA ? 'div-a-gradient' : 'div-b-gradient'
+        className={`px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 text-white ${
+          isDivA ? 'bg-[#065F46]' : 'bg-[#1E3A8A]'
         }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider truncate">
+        <div className="flex items-baseline gap-2.5 min-w-0">
+          <h2 className="text-sm sm:text-base font-bold truncate">
             {division.name} Standings
           </h2>
-          <span className="hidden sm:inline text-[11px] font-bold text-white/75 tabular-nums shrink-0">
-            {rows.length} Teams
+          <span
+            className={`hidden sm:inline text-xs font-medium tabular-nums shrink-0 ${
+              isDivA ? 'text-[#A7F3D0]' : 'text-[#BFDBFE]'
+            }`}
+          >
+            {rows.length} Teams · Click column to sort
           </span>
         </div>
 
         {onChangeViewMode ? (
-          <div className="inline-flex p-0.5 rounded-lg bg-black/20 border border-white/15 shrink-0">
+          <div className="inline-flex p-0.5 rounded-lg bg-black/25 border border-white/15 shrink-0">
             <button
               type="button"
               onClick={() => onChangeViewMode('table')}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-extrabold bg-white text-[#0A1526] shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold bg-white text-[#0A1526] cursor-pointer"
             >
               <Table2 className="w-3.5 h-3.5" />
               <span>Table</span>
@@ -110,9 +114,9 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
               type="button"
               disabled={!canShowTrend}
               onClick={() => onChangeViewMode('trajectory')}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-extrabold transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
                 !canShowTrend
-                  ? 'text-white/35 cursor-not-allowed'
+                  ? 'text-white/40 cursor-not-allowed'
                   : 'text-white/85 hover:text-white cursor-pointer'
               }`}
             >
@@ -121,7 +125,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
             </button>
           </div>
         ) : (
-          <span className="text-[11px] font-bold text-white/85 tabular-nums">
+          <span className="text-xs font-medium text-white/85 tabular-nums">
             {rows.length} Teams
           </span>
         )}
@@ -135,7 +139,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
         <div className="overflow-x-auto clean-scroll">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#F4F7FB] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] select-none">
+              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#64748B] select-none">
                 <th
                   onClick={resetSort}
                   title="Official standings rank"
@@ -234,7 +238,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                     } hover:bg-[#F0FDF9]`}
                   >
                     <td
-                      className={`py-2.5 sm:py-3 pl-3 sm:pl-4 font-black text-xs tabular-nums ${
+                      className={`py-2.5 sm:py-3 pl-3 sm:pl-4 font-bold text-xs tabular-nums ${
                         showRankChange ? 'pr-2.5 sm:pr-4' : 'pr-1'
                       }`}
                     >
@@ -309,7 +313,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                         <button
                           type="button"
                           onClick={() => navigateTo(teamHash(row.teamId))}
-                          className={`font-extrabold truncate text-left cursor-pointer transition-colors ${
+                          className={`font-semibold truncate text-left cursor-pointer transition-colors ${
                             isWithdrawn
                               ? 'text-[#94A3B8] line-through'
                               : 'text-[#0A1526] hover:text-[#059669]'
@@ -320,7 +324,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                         {row.pointsAdjustment !== 0 && (
                           <span
                             title={row.adjustmentReason || 'Points adjustment applied'}
-                            className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] tabular-nums shrink-0"
+                            className="hidden sm:inline-block text-xs font-bold px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] tabular-nums shrink-0"
                           >
                             {row.pointsAdjustment > 0
                               ? `+${row.pointsAdjustment}`
@@ -350,7 +354,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                       {row.ga}
                     </td>
                     <td
-                      className={`py-2.5 sm:py-3 px-1 sm:px-2 text-right text-xs font-extrabold tabular-nums ${
+                      className={`py-2.5 sm:py-3 px-1 sm:px-2 text-right text-xs font-semibold tabular-nums ${
                         row.gd > 0
                           ? 'text-[#059669]'
                           : row.gd < 0
@@ -360,7 +364,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                     >
                       {row.gd > 0 ? `+${row.gd}` : row.gd}
                     </td>
-                    <td className="py-2.5 sm:py-3 pl-1 pr-3 sm:px-3 text-right font-black text-[#0A1526] tabular-nums">
+                    <td className="py-2.5 sm:py-3 pl-1 pr-3 sm:px-3 text-right font-bold text-[#0A1526] tabular-nums">
                       {row.points}
                     </td>
                     <td className="py-2.5 sm:py-3 pl-2 pr-4 hidden md:table-cell">
@@ -372,7 +376,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                               <span
                                 key={i}
                                 title={`Most recent match: ${res === 'W' ? 'Win' : res === 'D' ? 'Draw' : 'Loss'}`}
-                                className={`w-6 h-6 rounded-full text-[11px] font-black inline-flex items-center justify-center ring-2 ring-[#0A1526] ring-offset-1 ${
+                                className={`w-6 h-6 rounded-full text-xs font-bold inline-flex items-center justify-center ring-2 ring-[#0A1526] ring-offset-1 ${
                                   res === 'W'
                                     ? 'bg-[#059669] text-white'
                                     : res === 'D'
@@ -387,7 +391,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
                           return (
                             <span
                               key={i}
-                              className={`w-5 h-5 rounded-md text-[10px] font-extrabold inline-flex items-center justify-center ${
+                              className={`w-5 h-5 rounded-md text-xs font-semibold inline-flex items-center justify-center ${
                                 res === 'W'
                                   ? 'bg-[#D1FAE5] text-[#065F46]'
                                   : res === 'D'
@@ -409,7 +413,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
         </div>
       )}
 
-      <div className="px-3.5 sm:px-5 py-2.5 bg-[#F4F7FB] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#475569]">
+      <div className="px-3.5 sm:px-5 py-2.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#475569]">
         <div className="flex items-center gap-2">
           <span
             className={`w-4 h-0.5 rounded-full inline-block ${
@@ -427,7 +431,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
           <button
             type="button"
             onClick={resetSort}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#CBD5E1] hover:border-[#059669] text-[11px] font-extrabold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#CBD5E1] hover:border-[#059669] text-xs font-semibold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Reset Rank Order</span>
