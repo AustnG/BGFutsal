@@ -145,6 +145,7 @@ function getFaqBadge(cat: FaqCategory): string {
 }
 
 export const LeagueInfoPage: React.FC = () => {
+  const [openRuleId, setOpenRuleId] = useState<string | null>(RULE_PILLARS[0].id);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const [faqCategory, setFaqCategory] = useState<'All' | FaqCategory>('All');
   const [faqQuery, setFaqQuery] = useState('');
@@ -259,45 +260,57 @@ export const LeagueInfoPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT 2/3: OFFICIAL RULES HANDBOOK + QUICK Q&A LOOKUP */}
         <div className="lg:col-span-8 space-y-6">
-          <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
-            <div className="px-4 py-3 bg-[#0F1E36] text-white flex items-center justify-between gap-2">
-              <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider">
+          <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+            <div className="px-4 py-3 bg-[#0A1526] text-white flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold">
                 Official Rules Handbook
               </h2>
-              <span className="text-xs font-bold text-[#94A3B8]">4 Key Pillars</span>
+              <span className="text-xs font-medium text-[#CBD5E1]">Tap a section to expand</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
-              {RULE_PILLARS.map((pillar, idx) => (
-                <div
-                  key={pillar.id}
-                  className={`p-4 sm:p-5 space-y-3 ${
-                    idx >= 2 ? 'sm:border-t sm:border-[#E2E8F0]' : ''
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3
-                      className={`text-xs font-bold uppercase tracking-wider ${pillar.accentClass}`}
+            <div className="divide-y divide-[#E2E8F0]">
+              {RULE_PILLARS.map((pillar) => {
+                const isOpen = openRuleId === pillar.id;
+                return (
+                  <div key={pillar.id}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenRuleId(isOpen ? null : pillar.id)}
+                      aria-expanded={isOpen}
+                      className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer"
                     >
-                      {pillar.title}
-                    </h3>
-                    <span
-                      className={`px-2 py-0.5 rounded-md border text-xs font-bold tabular-nums shrink-0 ${pillar.badgeClass}`}
-                    >
-                      {pillar.badge}
-                    </span>
-                  </div>
+                      <span className="text-sm font-bold text-[#0A1526]">
+                        {pillar.title}
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded border text-xs font-semibold tabular-nums ${pillar.badgeClass}`}
+                        >
+                          {pillar.badge}
+                        </span>
+                        {isOpen ? (
+                          <ChevronUp className="w-4 h-4 text-[#64748B]" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-[#64748B]" />
+                        )}
+                      </div>
+                    </button>
 
-                  <ul className="space-y-1.5 text-xs text-[#334155] leading-snug">
-                    {pillar.bullets.map((bullet) => (
-                      <li key={bullet} className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#CBD5E1] mt-1.5 shrink-0" />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+                    {isOpen && (
+                      <div className="px-4 pb-4 pt-2 bg-[#F8FAFC] border-t border-[#F1F5F9]">
+                        <ul className="space-y-2 text-sm text-[#334155] leading-relaxed max-w-[65ch]">
+                          {pillar.bullets.map((bullet) => (
+                            <li key={bullet} className="flex items-start gap-2.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#059669] mt-2 shrink-0" />
+                              <span>{bullet}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
 

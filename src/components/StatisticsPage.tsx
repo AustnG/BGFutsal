@@ -1520,342 +1520,241 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         </section>
       )}
 
-      {/* CHAPTER 2: LEAGUE HEADLINES & SUPERLATIVES (High-level stories first) */}
-      <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
-        <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider">
-            League Superlatives
-          </h2>
-          <span className="text-xs font-bold text-[#94A3B8]">
-            {scopeLabel}
-            {!isAllTime ? ` · Div ${divFilter}` : divFilter !== 'all' ? ` · Div ${divFilter}` : ''}
-          </span>
-        </div>
+      {/* CHAPTER 2: LEAGUE SUPERLATIVES (2-Column Broadcast Ledger) */}
+      {(() => {
+        type LedgerRow = {
+          label: string;
+          value: string;
+          detail: string;
+          tone?: string;
+        };
 
-        {/* Row 1: Classic Records */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-b border-[#E2E8F0]">
-          {analytics.longestWinStreak && (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
-                <Flame className="w-3.5 h-3.5" />
-                <span>Longest Win Streak</span>
-              </div>
-              <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                {analytics.longestWinStreak.bestWinStreak} Straight Wins
-              </div>
-              <div className="text-xs font-bold text-[#475569] truncate">
-                {analytics.longestWinStreak.teamName}
-              </div>
-            </div>
-          )}
+        const attackRows: LedgerRow[] = [];
+        if (analytics.longestWinStreak) {
+          attackRows.push({
+            label: 'Longest Win Streak',
+            value: `${analytics.longestWinStreak.bestWinStreak} Straight`,
+            detail: analytics.longestWinStreak.teamName,
+            tone: 'text-[#059669]',
+          });
+        }
+        if (analytics.singleTeamHigh) {
+          attackRows.push({
+            label: 'Single-Match Goal High',
+            value: `${analytics.singleTeamHigh.goals} Goals`,
+            detail: `${analytics.singleTeamHigh.team} (${analytics.singleTeamHigh.score} vs ${analytics.singleTeamHigh.opponent})`,
+            tone: 'text-[#2563EB]',
+          });
+        }
+        if (analytics.highestScoringGw) {
+          attackRows.push({
+            label: 'Highest-Scoring Weekend',
+            value: `${analytics.highestScoringGw.goals} Goals`,
+            detail: `${analytics.highestScoringGw.seasonName}, GW ${analytics.highestScoringGw.gw} (${analytics.highestScoringGw.matches} gms)`,
+            tone: 'text-[#0A1526]',
+          });
+        }
+        if (analytics.mostEntertaining) {
+          attackRows.push({
+            label: 'Most Entertaining',
+            value: `${analytics.mostEntertaining.totPg.toFixed(1)} G/Gm`,
+            detail: `${analytics.mostEntertaining.teamName} (combined GF+GA)`,
+            tone: 'text-[#2563EB]',
+          });
+        }
+        if (isCurrentSeason) {
+          attackRows.push({
+            label: 'Active Hot Streak',
+            value: analytics.activeHotStreak
+              ? analytics.activeHotStreak.curWinStreak ===
+                analytics.activeHotStreak.curUnbeatenStreak
+                ? `${analytics.activeHotStreak.curWinStreak} Straight`
+                : `${analytics.activeHotStreak.curUnbeatenStreak} Unbeaten`
+              : '-',
+            detail: analytics.activeHotStreak
+              ? analytics.activeHotStreak.curWinStreak ===
+                analytics.activeHotStreak.curUnbeatenStreak
+                ? analytics.activeHotStreak.teamName
+                : `${analytics.activeHotStreak.teamName} (${analytics.activeHotStreak.curUnbeatenWins}W-${analytics.activeHotStreak.curUnbeatenDraws}D)`
+              : 'No active 2+ match streak',
+            tone: 'text-[#059669]',
+          });
+        } else if (analytics.topAttack) {
+          attackRows.push({
+            label: 'Top Attack (GF/G)',
+            value: `${analytics.topAttack.gpg.toFixed(2)} GF/G`,
+            detail: `${analytics.topAttack.teamName} (${analytics.topAttack.gf} goals in ${analytics.topAttack.gp} GP)`,
+            tone: 'text-[#059669]',
+          });
+        }
+        if (isAllTime || analytics.playoffPedigree) {
+          attackRows.push({
+            label: 'Playoff Pedigree',
+            value: analytics.playoffPedigree
+              ? `${analytics.playoffPedigree.wins}-${analytics.playoffPedigree.losses} (${Math.round(
+                  (analytics.playoffPedigree.wins /
+                    Math.max(1, analytics.playoffPedigree.gp)) *
+                    100
+                )}%)`
+              : '-',
+            detail: analytics.playoffPedigree
+              ? `${analytics.playoffPedigree.teamName}${
+                  analytics.playoffPedigree.titles > 0
+                    ? ` · ${analytics.playoffPedigree.titles} ${
+                        analytics.playoffPedigree.titles === 1 ? 'Title' : 'Titles'
+                      }`
+                    : ''
+                }`
+              : 'No playoff matches recorded',
+            tone: 'text-[#B45309]',
+          });
+        } else if (analytics.bestGoalDiff) {
+          attackRows.push({
+            label: 'Best Goal Diff',
+            value: `${
+              analytics.bestGoalDiff.gd > 0
+                ? `+${analytics.bestGoalDiff.gd}`
+                : analytics.bestGoalDiff.gd
+            } GD`,
+            detail: `${analytics.bestGoalDiff.teamName} (${analytics.bestGoalDiff.gf} GF / ${analytics.bestGoalDiff.ga} GA)`,
+            tone: 'text-[#059669]',
+          });
+        }
 
-          {analytics.singleTeamHigh && (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
-                <Zap className="w-3.5 h-3.5" />
-                <span>Single-Match Goal High</span>
-              </div>
-              <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                {analytics.singleTeamHigh.goals} Goals
-              </div>
-              <div className="text-xs font-bold text-[#475569] truncate">
-                {analytics.singleTeamHigh.team} ({analytics.singleTeamHigh.score} vs{' '}
-                {analytics.singleTeamHigh.opponent})
-              </div>
-            </div>
-          )}
+        const defenseRows: LedgerRow[] = [];
+        if (analytics.biggestMarginMatch) {
+          defenseRows.push({
+            label: 'Biggest Margin',
+            value: `+${analytics.biggestMargin} Goals`,
+            detail: `${analytics.biggestMarginMatch.homeTeam} ${analytics.biggestMarginMatch.homeScore}-${analytics.biggestMarginMatch.awayScore} ${analytics.biggestMarginMatch.awayTeam}`,
+            tone: 'text-[#E11D48]',
+          });
+        }
+        if (analytics.brickWall) {
+          defenseRows.push({
+            label: 'Brick Wall Defense',
+            value: `${analytics.brickWall.gapg.toFixed(2)} GA/G`,
+            detail: `${analytics.brickWall.teamName} (${analytics.brickWall.ga} allowed in ${analytics.brickWall.gp} GP)`,
+            tone: 'text-[#059669]',
+          });
+        }
+        defenseRows.push({
+          label: 'Shutout Leader',
+          value:
+            analytics.shutoutLeader && analytics.shutoutLeader.cleanSheets > 0
+              ? `${analytics.shutoutLeader.cleanSheets} ${
+                  analytics.shutoutLeader.cleanSheets === 1 ? 'Shutout' : 'Shutouts'
+                }`
+              : '-',
+          detail:
+            analytics.shutoutLeader && analytics.shutoutLeader.cleanSheets > 0
+              ? analytics.shutoutLeader.teamName
+              : 'No clean sheets yet',
+          tone: 'text-[#2563EB]',
+        });
+        defenseRows.push({
+          label: 'Clutch Kings (1-Goal Games)',
+          value: analytics.clutchKing
+            ? `${analytics.clutchKing.oneGoalWins}-${analytics.clutchKing.oneGoalLosses} (${Math.round(
+                (analytics.clutchKing.oneGoalWins /
+                  (analytics.clutchKing.oneGoalWins + analytics.clutchKing.oneGoalLosses)) *
+                  100
+              )}%)`
+            : '-',
+          detail: analytics.clutchKing
+            ? analytics.clutchKing.teamName
+            : 'Not enough 1-goal games yet',
+          tone: 'text-[#059669]',
+        });
+        defenseRows.push({
+          label: 'Heartbreak Award (1-Goal Losses)',
+          value: analytics.heartbreakLeader
+            ? `${analytics.heartbreakLeader.oneGoalLosses} ${
+                analytics.heartbreakLeader.oneGoalLosses === 1 ? 'Loss' : 'Losses'
+              }`
+            : '-',
+          detail: analytics.heartbreakLeader
+            ? `${analytics.heartbreakLeader.teamName} (${analytics.heartbreakLeader.oneGoalWins}-${analytics.heartbreakLeader.oneGoalLosses} in 1-goal gms)`
+            : 'No 1-goal losses recorded',
+          tone: 'text-[#E11D48]',
+        });
+        if (isAllTime || analytics.biggestRivalry) {
+          defenseRows.push({
+            label: 'Biggest Rivalry',
+            value: analytics.biggestRivalry
+              ? `${analytics.biggestRivalry.meetings} Mtgs (${analytics.biggestRivalry.totalGoals}G)`
+              : '-',
+            detail: analytics.biggestRivalry
+              ? `${analytics.biggestRivalry.teamAName} ${analytics.biggestRivalry.aWins}-${analytics.biggestRivalry.draws}-${analytics.biggestRivalry.bWins} ${analytics.biggestRivalry.teamBName}`
+              : 'No repeat matchups yet',
+            tone: 'text-[#2563EB]',
+          });
+        } else if (analytics.highestWinPct) {
+          defenseRows.push({
+            label: 'Highest Win %',
+            value: `${analytics.highestWinPct.winPct.toFixed(0)}%`,
+            detail: `${analytics.highestWinPct.teamName} (${analytics.highestWinPct.wins}-${analytics.highestWinPct.draws}-${analytics.highestWinPct.losses})`,
+            tone: 'text-[#2563EB]',
+          });
+        }
 
-          {analytics.biggestMarginMatch && (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#E11D48]">
-                <Target className="w-3.5 h-3.5" />
-                <span>Biggest Margin</span>
-              </div>
-              <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                +{analytics.biggestMargin} Goals
-              </div>
-              <div className="text-xs font-bold text-[#475569] truncate">
-                {analytics.biggestMarginMatch.homeTeam} {analytics.biggestMarginMatch.homeScore}-
-                {analytics.biggestMarginMatch.awayScore} {analytics.biggestMarginMatch.awayTeam}
-              </div>
-            </div>
-          )}
+        const columns = [
+          { title: 'Attack & Streaks', accent: 'text-[#059669]', rows: attackRows },
+          { title: 'Defense, Margins & Clutch', accent: 'text-[#2563EB]', rows: defenseRows },
+        ];
 
-          {analytics.highestScoringGw && (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
-                <Calendar className="w-3.5 h-3.5" />
-                <span>Highest-Scoring Weekend</span>
-              </div>
-              <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                {analytics.highestScoringGw.goals} Goals
-              </div>
-              <div className="text-xs font-bold text-[#475569] truncate">
-                {analytics.highestScoringGw.seasonName}, GW {analytics.highestScoringGw.gw} (
-                {analytics.highestScoringGw.matches} gms)
-              </div>
+        return (
+          <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+            <div className="px-4 py-3 bg-[#0A1526] text-white flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold">League Superlatives</h2>
+              <span className="text-xs font-medium text-[#CBD5E1]">
+                {scopeLabel}
+                {!isAllTime
+                  ? ` · Div ${divFilter}`
+                  : divFilter !== 'all'
+                    ? ` · Div ${divFilter}`
+                    : ''}
+              </span>
             </div>
-          )}
-        </div>
 
-        {/* Row 2: Fun On-Court Stories */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] bg-[#F8FAFC]/60">
-          <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
-              <Crosshair className="w-3.5 h-3.5" />
-              <span>Clutch Kings (1-Goal Gms)</span>
-            </div>
-            {analytics.clutchKing ? (
-              <>
-                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                  {analytics.clutchKing.oneGoalWins}-{analytics.clutchKing.oneGoalLosses} (
-                  {Math.round(
-                    (analytics.clutchKing.oneGoalWins /
-                      (analytics.clutchKing.oneGoalWins + analytics.clutchKing.oneGoalLosses)) *
-                      100
-                  )}
-                  %)
+            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]">
+              {columns.map((col) => (
+                <div key={col.title}>
+                  <div
+                    className={`px-4 py-2 bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold ${col.accent}`}
+                  >
+                    {col.title}
+                  </div>
+                  <div className="divide-y divide-[#F1F5F9]">
+                    {col.rows.map((row) => (
+                      <div
+                        key={row.label}
+                        className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-[#0A1526]">
+                            {row.label}
+                          </div>
+                          <div className="text-xs text-[#64748B] truncate">
+                            {row.detail}
+                          </div>
+                        </div>
+                        <div
+                          className={`text-sm sm:text-base font-bold tabular-nums shrink-0 text-right ${
+                            row.tone || 'text-[#0A1526]'
+                          }`}
+                        >
+                          {row.value}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="text-xs font-bold text-[#475569] truncate">
-                  {analytics.clutchKing.teamName}
-                </div>
-              </>
-            ) : (
-              <div className="text-xs text-[#64748B]">Not enough 1-goal games yet</div>
-            )}
-          </div>
-
-          <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
-              <Flame className="w-3.5 h-3.5" />
-              <span>Most Entertaining</span>
+              ))}
             </div>
-            {analytics.mostEntertaining ? (
-              <>
-                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                  {analytics.mostEntertaining.totPg.toFixed(1)} Goals / Gm
-                </div>
-                <div className="text-xs font-bold text-[#475569] truncate">
-                  {analytics.mostEntertaining.teamName} (combined GF+GA)
-                </div>
-              </>
-            ) : (
-              <div className="text-xs text-[#64748B]">-</div>
-            )}
-          </div>
-
-          <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
-              <Shield className="w-3.5 h-3.5" />
-              <span>Brick Wall Defense</span>
-            </div>
-            {analytics.brickWall ? (
-              <>
-                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                  {analytics.brickWall.gapg.toFixed(2)} GA / Gm
-                </div>
-                <div className="text-xs font-bold text-[#475569] truncate">
-                  {analytics.brickWall.teamName} ({analytics.brickWall.ga} allowed in{' '}
-                  {analytics.brickWall.gp} GP)
-                </div>
-              </>
-            ) : (
-              <div className="text-xs text-[#64748B]">-</div>
-            )}
-          </div>
-
-          <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
-              <Award className="w-3.5 h-3.5" />
-              <span>Shutout Leader</span>
-            </div>
-            {analytics.shutoutLeader && analytics.shutoutLeader.cleanSheets > 0 ? (
-              <>
-                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                  {analytics.shutoutLeader.cleanSheets}{' '}
-                  {analytics.shutoutLeader.cleanSheets === 1 ? 'Clean Sheet' : 'Clean Sheets'}
-                </div>
-                <div className="text-xs font-bold text-[#475569] truncate">
-                  {analytics.shutoutLeader.teamName}
-                </div>
-              </>
-            ) : (
-              <div className="text-xs text-[#64748B]">No clean sheets yet</div>
-            )}
-          </div>
-        </div>
-
-        {/* Row 3: Fixed 4-Column Storylines, Streaks, Playoffs & Rivalries (Heartbreak aligned under Clutch Kings) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-t border-[#E2E8F0]">
-          {/* Col 1: Heartbreak Award (directly under Clutch Kings) */}
-          <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#E11D48]">
-              <HeartCrack className="w-3.5 h-3.5" />
-              <span>Heartbreak Award</span>
-            </div>
-            {analytics.heartbreakLeader ? (
-              <>
-                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                  {analytics.heartbreakLeader.oneGoalLosses}{' '}
-                  {analytics.heartbreakLeader.oneGoalLosses === 1
-                    ? 'One-Goal Loss'
-                    : 'One-Goal Losses'}
-                </div>
-                <div className="text-xs font-bold text-[#475569] truncate">
-                  {analytics.heartbreakLeader.teamName} ({analytics.heartbreakLeader.oneGoalWins}-
-                  {analytics.heartbreakLeader.oneGoalLosses} in 1-goal gms)
-                </div>
-              </>
-            ) : (
-              <div className="text-xs text-[#64748B]">No 1-goal losses recorded</div>
-            )}
-          </div>
-
-          {/* Col 2: Active Hot Streak (Current Season) or Top Attack (Past / All-Time) */}
-          {isCurrentSeason ? (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
-                <Activity className="w-3.5 h-3.5" />
-                <span>Active Hot Streak</span>
-              </div>
-              {analytics.activeHotStreak ? (
-                <>
-                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                    {analytics.activeHotStreak.curWinStreak ===
-                    analytics.activeHotStreak.curUnbeatenStreak
-                      ? `${analytics.activeHotStreak.curWinStreak} Straight Wins`
-                      : `${analytics.activeHotStreak.curUnbeatenStreak} Unbeaten (${analytics.activeHotStreak.curUnbeatenWins}W-${analytics.activeHotStreak.curUnbeatenDraws}D)`}
-                  </div>
-                  <div className="text-xs font-bold text-[#475569] truncate">
-                    {analytics.activeHotStreak.teamName}
-                  </div>
-                </>
-              ) : (
-                <div className="text-xs text-[#64748B]">No active 2+ match streak</div>
-              )}
-            </div>
-          ) : (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
-                <Zap className="w-3.5 h-3.5" />
-                <span>Top Attack (GF/G)</span>
-              </div>
-              {analytics.topAttack ? (
-                <>
-                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                    {analytics.topAttack.gpg.toFixed(2)} GF / Gm
-                  </div>
-                  <div className="text-xs font-bold text-[#475569] truncate">
-                    {analytics.topAttack.teamName} ({analytics.topAttack.gf} goals in{' '}
-                    {analytics.topAttack.gp} GP)
-                  </div>
-                </>
-              ) : (
-                <div className="text-xs text-[#64748B]">-</div>
-              )}
-            </div>
-          )}
-
-          {/* Col 3: Playoff Pedigree (All-Time or when playoffs exist) or Best Goal Diff */}
-          {isAllTime || analytics.playoffPedigree ? (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
-                <Trophy className="w-3.5 h-3.5" />
-                <span>Playoff Pedigree</span>
-              </div>
-              {analytics.playoffPedigree ? (
-                <>
-                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                    {analytics.playoffPedigree.wins}-{analytics.playoffPedigree.losses} (
-                    {Math.round(
-                      (analytics.playoffPedigree.wins /
-                        Math.max(1, analytics.playoffPedigree.gp)) *
-                        100
-                    )}
-                    %)
-                  </div>
-                  <div className="text-xs font-bold text-[#475569] truncate">
-                    {analytics.playoffPedigree.teamName}
-                    {analytics.playoffPedigree.titles > 0
-                      ? ` · ${analytics.playoffPedigree.titles} ${analytics.playoffPedigree.titles === 1 ? 'Title' : 'Titles'}`
-                      : ''}
-                  </div>
-                </>
-              ) : (
-                <div className="text-xs text-[#64748B]">No playoff matches recorded</div>
-              )}
-            </div>
-          ) : (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
-                <TrendingUp className="w-3.5 h-3.5" />
-                <span>Best Goal Diff</span>
-              </div>
-              {analytics.bestGoalDiff ? (
-                <>
-                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                    {analytics.bestGoalDiff.gd > 0
-                      ? `+${analytics.bestGoalDiff.gd}`
-                      : analytics.bestGoalDiff.gd}{' '}
-                    GD
-                  </div>
-                  <div className="text-xs font-bold text-[#475569] truncate">
-                    {analytics.bestGoalDiff.teamName} ({analytics.bestGoalDiff.gf} GF /{' '}
-                    {analytics.bestGoalDiff.ga} GA)
-                  </div>
-                </>
-              ) : (
-                <div className="text-xs text-[#64748B]">-</div>
-              )}
-            </div>
-          )}
-
-          {/* Col 4: Biggest Rivalry (All-Time or repeat matchups) or Highest Win % */}
-          {isAllTime || analytics.biggestRivalry ? (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
-                <Swords className="w-3.5 h-3.5" />
-                <span>Biggest Rivalry</span>
-              </div>
-              {analytics.biggestRivalry ? (
-                <>
-                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                    {analytics.biggestRivalry.meetings} Meetings (
-                    {analytics.biggestRivalry.totalGoals}G)
-                  </div>
-                  <div className="text-xs font-bold text-[#475569] truncate">
-                    {analytics.biggestRivalry.teamAName} {analytics.biggestRivalry.aWins}-
-                    {analytics.biggestRivalry.draws}-{analytics.biggestRivalry.bWins}{' '}
-                    {analytics.biggestRivalry.teamBName}
-                  </div>
-                </>
-              ) : (
-                <div className="text-xs text-[#64748B]">No repeat matchups yet</div>
-              )}
-            </div>
-          ) : (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
-                <Award className="w-3.5 h-3.5" />
-                <span>Highest Win %</span>
-              </div>
-              {analytics.highestWinPct ? (
-                <>
-                  <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                    {analytics.highestWinPct.winPct.toFixed(0)}% Win Rate
-                  </div>
-                  <div className="text-xs font-bold text-[#475569] truncate">
-                    {analytics.highestWinPct.teamName} ({analytics.highestWinPct.wins}-
-                    {analytics.highestWinPct.draws}-{analytics.highestWinPct.losses})
-                  </div>
-                </>
-              ) : (
-                <div className="text-xs text-[#64748B]">-</div>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+          </section>
+        );
+      })()}
 
       {/* CHAPTER 3: MASTER SORTABLE CLUB LEADERBOARD (All clubs for current season; 10/page paginated for All-Time) */}
       <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
