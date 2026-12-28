@@ -278,7 +278,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
         key={item.team.id}
         type="button"
         onClick={() => navigateTo(teamHash(item.team.id))}
-        className="group text-left bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-[#0A1526] transition-all flex flex-col justify-between cursor-pointer"
+        className="group text-left bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-[#0A1526] transition-all flex flex-col justify-between cursor-pointer"
       >
         {/* Kit Banner Header */}
         <div
@@ -298,7 +298,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold tracking-tight shrink-0 shadow-xs border-2 border-white/85"
+                className="w-10 h-10 rounded-md flex items-center justify-center text-xs font-bold tracking-tight shrink-0 shadow-xs border-2 border-white/85"
                 style={{
                   backgroundColor: item.color,
                   color: lightKit ? '#0A1526' : '#FFFFFF',
@@ -514,7 +514,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
   return (
     <div className="space-y-7">
       {/* Dramatic Dark Broadcast Control Band */}
-      <section className="bg-[#0A1526] text-white rounded-xl border border-[#1E3252] border-b-[3px] border-b-[#10B981] p-4 sm:p-5 space-y-3.5">
+      <section className="bg-[#0A1526] text-white rounded-md border border-[#1E3252] border-b-[3px] border-b-[#10B981] p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
@@ -622,7 +622,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                     .getElementById(`teams-div-${division.id}`)
                     ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
                   isDivA
                     ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46] hover:bg-[#D1FAE5]'
                     : 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E40AF] hover:bg-[#DBEAFE]'
@@ -651,7 +651,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                 key={d.team.id}
                 type="button"
                 onClick={() => navigateTo(teamHash(d.team.id))}
-                className="shrink-0 w-52 bg-[#0F1E36] text-white border border-[#263E66] hover:border-[#F59E0B] rounded-xl p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-2"
+                className="shrink-0 w-52 bg-[#0F1E36] text-white border border-[#263E66] hover:border-[#F59E0B] rounded-md p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
                   <div className="text-sm font-bold truncate">{d.team.name}</div>
@@ -673,7 +673,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
       {scope === 'active' ? (
         <div className="space-y-8">
           {activeByDivision.every((g) => g.teams.length === 0) ? (
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center text-sm text-[#64748B]">
+            <div className="bg-white border border-[#E2E8F0] rounded-md p-10 text-center text-sm text-[#64748B]">
               No active teams match "{query}".
             </div>
           ) : (
@@ -692,7 +692,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                   }`}
                 >
                   <div
-                    className={`px-4 py-3.5 rounded-xl text-white flex items-center justify-between ${
+                    className={`px-4 py-3.5 rounded-md text-white flex items-center justify-between ${
                       isDivA ? 'bg-[#065F46]' : 'bg-[#1E3A8A]'
                     }`}
                   >
@@ -716,7 +716,7 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
           )}
         </div>
       ) : allTimeFiltered.length === 0 ? (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center text-sm text-[#64748B]">
+        <div className="bg-white border border-[#E2E8F0] rounded-md p-10 text-center text-sm text-[#64748B]">
           No teams match "{query}".
         </div>
       ) : (

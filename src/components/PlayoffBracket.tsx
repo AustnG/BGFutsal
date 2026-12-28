@@ -64,7 +64,7 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
     const teamId = resolveTeamId(teamLookup, slot.byeTeam.teamName);
     const color = resolveTeamColor(teamLookup, slot.byeTeam.teamName, seasonId);
     return (
-      <div className="w-full rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] overflow-hidden">
+      <div className="w-full rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] overflow-hidden">
         <div className="px-3 py-1 bg-[#F1F5F9] border-b border-[#E2E8F0] flex items-center justify-between text-xs font-bold text-[#64748B] uppercase tracking-wider">
           <span>First-Round Bye</span>
           <span className="px-1.5 py-0.5 rounded bg-[#E2E8F0] text-[#334155] font-semibold">
@@ -104,7 +104,7 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
   // Empty TBD placeholder card
   if (!slot.match) {
     return (
-      <div className="w-full rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-3 py-5 text-center">
+      <div className="w-full rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-3 py-5 text-center">
         <span className="text-xs font-bold text-[#94A3B8]">
           {slot.placeholderLabel || 'Matchup TBD'}
         </span>
@@ -147,7 +147,7 @@ const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
 
   return (
     <div
-      className={`w-full rounded-xl border overflow-hidden shadow-xs transition-shadow hover:shadow-sm ${
+      className={`w-full rounded-md border overflow-hidden shadow-xs transition-shadow hover:shadow-sm ${
         isFinalRound
           ? 'bg-white border-[#F59E0B] ring-1 ring-[#F59E0B]/25'
           : 'bg-white border-[#CBD5E1]'
@@ -297,7 +297,7 @@ const MobileMatchCard: React.FC<MobileMatchCardProps> = ({
 
   return (
     <div
-      className={`rounded-xl border overflow-hidden bg-white shadow-xs ${
+      className={`rounded-md border overflow-hidden bg-white shadow-xs ${
         isChamp ? 'border-[#F59E0B]' : 'border-[#E2E8F0]'
       }`}
     >
@@ -435,7 +435,7 @@ export const PlayoffBracket: React.FC<PlayoffBracketProps> = ({
 
   return (
     <section
-      className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-xs"
+      className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-xs"
       aria-label="Postseason Bracket"
     >
       {/* Broadcast Header */}

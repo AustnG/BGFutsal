@@ -79,7 +79,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
   return (
     <div className="space-y-8">
       {/* 1. CLEAN DARK HEADER BAR */}
-      <section className="bg-[#0A1526] text-white rounded-xl border border-[#1E3252] border-b-[3px] border-b-[#10B981] p-4 sm:p-5 flex items-center justify-between gap-3">
+      <section className="bg-[#0A1526] text-white rounded-md border border-[#1E3252] border-b-[3px] border-b-[#10B981] p-4 sm:p-5 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
             News &amp; Matchday Gallery
@@ -124,7 +124,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
         {leadStory && (
           <article
             onClick={() => onOpenStory(leadStory)}
-            className={`group relative bg-[#0A1526] text-white rounded-xl border border-[#1E3252] overflow-hidden shadow-lg cursor-pointer hover:border-[#10B981] transition-all flex flex-col justify-end ${
+            className={`group relative bg-[#0A1526] text-white rounded-md border border-[#1E3252] overflow-hidden shadow-lg cursor-pointer hover:border-[#10B981] transition-all flex flex-col justify-end ${
               leadStory.imageUrl
                 ? 'min-h-[260px] sm:min-h-[340px]'
                 : 'min-h-[220px] sm:min-h-[270px]'
@@ -195,10 +195,10 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                       key={item.id}
                       type="button"
                       onClick={() => onOpenStory(item)}
-                      className={`group w-full text-left bg-white border border-[#E2E8F0] border-l-4 ${accent.bar} rounded-xl p-4 hover:hover:border-[#0A1526] transition-all flex items-center justify-between gap-4 cursor-pointer`}
+                      className={`group w-full text-left bg-white border border-[#E2E8F0] border-l-4 ${accent.bar} rounded-md p-4 hover:hover:border-[#0A1526] transition-all flex items-center justify-between gap-4 cursor-pointer`}
                     >
                       {dateParts && (
-                        <div className="hidden sm:flex flex-col items-center justify-center w-14 h-14 rounded-xl bg-[#0F1E36] text-white shrink-0 tabular-nums">
+                        <div className="hidden sm:flex flex-col items-center justify-center w-14 h-14 rounded-md bg-[#0F1E36] text-white shrink-0 tabular-nums">
                           <span className="text-xs font-bold uppercase text-[#34D399] leading-none">
                             {SHORT_MONTHS[dateParts.month - 1]}
                           </span>
@@ -240,7 +240,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                           src={item.imageUrl}
                           alt={item.title}
                           loading="lazy"
-                          className="w-20 h-16 sm:w-28 sm:h-20 rounded-xl object-cover shrink-0 border border-[#E2E8F0] bg-[#0F1E36]"
+                          className="w-20 h-16 sm:w-28 sm:h-20 rounded-md object-cover shrink-0 border border-[#E2E8F0] bg-[#0F1E36]"
                         />
                       ) : (
                         <span className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#F8FAFC] text-[#475569] group-hover:bg-[#059669] group-hover:text-white transition-colors shrink-0">
@@ -260,7 +260,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                       key={item.id}
                       type="button"
                       onClick={() => onOpenStory(item)}
-                      className={`group h-full text-left bg-white border border-[#E2E8F0] border-t-4 ${accent.bar.replace('border-l-', 'border-t-')} rounded-xl overflow-hidden hover:hover:-translate-y-0.5 transition-all flex flex-col justify-between cursor-pointer`}
+                      className={`group h-full text-left bg-white border border-[#E2E8F0] border-t-4 ${accent.bar.replace('border-l-', 'border-t-')} rounded-md overflow-hidden hover:hover:-translate-y-0.5 transition-all flex flex-col justify-between cursor-pointer`}
                     >
                       <div>
                         {item.imageUrl && (
@@ -312,7 +312,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold border transition-colors ${
                     safePage <= 1
                       ? 'bg-white/60 border-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
                       : 'bg-white border-[#E2E8F0] text-[#0A1526] hover:border-[#059669] cursor-pointer shadow-xs'
@@ -347,7 +347,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold border transition-colors ${
                     safePage >= totalPages
                       ? 'bg-white/60 border-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
                       : 'bg-white border-[#E2E8F0] text-[#0A1526] hover:border-[#059669] cursor-pointer shadow-xs'
@@ -400,7 +400,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
           </div>
         </div>
 
-        <div className="bg-[#0A1526] text-white rounded-xl border border-[#1E3252] overflow-hidden shadow-lg grid grid-cols-1 lg:grid-cols-12">
+        <div className="bg-[#0A1526] text-white rounded-md border border-[#1E3252] overflow-hidden shadow-lg grid grid-cols-1 lg:grid-cols-12">
           {/* Active Large Frame */}
           <div
             onClick={() => setLightboxIndex(activePhotoIndex % LEAGUE_PHOTOS.length)}
@@ -445,7 +445,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
                   key={photo.id}
                   type="button"
                   onClick={() => setActivePhotoIndex(idx)}
-                  className={`relative aspect-[4/3] rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                  className={`relative aspect-[4/3] rounded-md overflow-hidden border-2 transition-all cursor-pointer ${
                     selected
                       ? 'border-[#10B981] opacity-100 ring-1 ring-[#10B981]/50'
                       : 'border-transparent opacity-60 hover:opacity-100'
@@ -474,7 +474,7 @@ export const NewsGalleryPage: React.FC<NewsGalleryPageProps> = ({ news, onOpenSt
           aria-label={lightboxPhoto.title}
         >
           <div
-            className="bg-white rounded-xl max-w-4xl w-full overflow-hidden shadow-2xl"
+            className="bg-white rounded-md max-w-4xl w-full overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E2E8F0] gap-3">

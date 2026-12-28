@@ -126,7 +126,7 @@ export const HomePlayoffCard: React.FC<HomePlayoffCardProps> = ({
 
   return (
     <section
-      className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden"
+      className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden"
       aria-label="Postseason Playoffs"
     >
       {/* Broadcast Header */}
@@ -371,7 +371,7 @@ export const HomePlayoffCard: React.FC<HomePlayoffCardProps> = ({
             e.preventDefault();
             navigateTo(PAGE_TO_HASH.schedule);
           }}
-          className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#0A1526] hover:bg-[#162947] text-white text-xs font-semibold transition-colors"
+          className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-md bg-[#0A1526] hover:bg-[#162947] text-white text-xs font-semibold transition-colors"
         >
           <span>View Full Bracket</span>
           <ArrowRight className="w-3.5 h-3.5" />

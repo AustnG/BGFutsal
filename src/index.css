@@ -64,6 +64,14 @@
   }
 }
 
+.brand-bar {
+  background: linear-gradient(110deg, #064E3B 0%, #059669 48%, #1E3A8A 100%);
+}
+
+.hero-panel {
+  background: linear-gradient(125deg, #064E3B 0%, #0A2540 52%, #1E3A8A 100%);
+}
+
 .kinetic-gradient {
   background-color: #0A1526;
 }

@@ -218,7 +218,7 @@ export const RankProgressionChart: React.FC<RankProgressionChartProps> = ({
   };
 
   return (
-    <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+    <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
       {/* Matching Division Broadcast Header */}
       <div
         className={`px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 text-white ${

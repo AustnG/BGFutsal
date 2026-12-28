@@ -1239,7 +1239,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
   return (
     <div className="space-y-7">
       {/* CHAPTER 1: HIGH-LEVEL LEAGUE PULSE */}
-      <section className="bg-[#0A1526] text-white rounded-xl border border-[#1E3252] border-b-[3px] border-b-[#10B981] p-4 sm:p-5 space-y-4">
+      <section className="bg-[#0A1526] text-white rounded-md border border-[#1E3252] border-b-[3px] border-b-[#10B981] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
@@ -1308,7 +1308,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             return (
               <div
                 key={m.label}
-                className="relative bg-[#12223C] border border-white/10 rounded-xl px-3 py-2.5"
+                className="relative bg-[#12223C] border border-white/10 rounded-md px-3 py-2.5"
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
@@ -1344,7 +1344,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
       {/* SINGLE-SEASON HONORS (Shown near top for seasons with recorded awards) */}
       {!isAllTime && analytics.selectedSeasonHonors.length > 0 && (
-        <section className="bg-[#0A1526] text-white border border-[#1E3252] rounded-xl overflow-hidden shadow-sm">
+        <section className="bg-[#0A1526] text-white border border-[#1E3252] rounded-md overflow-hidden shadow-sm">
           <div className="px-4 py-2.5 bg-[#0A1526] text-white flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#FCD34D]" />
@@ -1375,7 +1375,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                   key={divCard.divisionId}
                   className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start"
                 >
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-[#F59E0B]/20 to-[#D97706]/10 border border-[#F59E0B]/40">
+                  <div className="flex items-center gap-3 p-3 rounded-md bg-gradient-to-r from-[#F59E0B]/20 to-[#D97706]/10 border border-[#F59E0B]/40">
                     <div className="w-9 h-9 rounded-lg bg-[#F59E0B] text-[#0A1526] flex items-center justify-center shrink-0">
                       <Trophy className="w-4 h-4" />
                     </div>
@@ -1393,7 +1393,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[#12223C] border border-[#10B981]/30 space-y-2.5">
+                  <div className="p-3 rounded-md bg-[#12223C] border border-[#10B981]/30 space-y-2.5">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-lg bg-[#059669]/25 text-[#34D399] flex items-center justify-center shrink-0">
                         <Award className="w-4 h-4" />
@@ -1452,7 +1452,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                     )}
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[#12223C] border border-[#3B82F6]/30 space-y-2.5">
+                  <div className="p-3 rounded-md bg-[#12223C] border border-[#3B82F6]/30 space-y-2.5">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-lg bg-[#2563EB]/25 text-[#93C5FD] flex items-center justify-center shrink-0">
                         <Shield className="w-4 h-4" />
@@ -1521,7 +1521,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       )}
 
       {/* CHAPTER 2: LEAGUE HEADLINES & SUPERLATIVES (High-level stories first) */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
+      <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
         <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
           <h2 className="text-xs font-bold uppercase tracking-wider">
             League Superlatives &amp; Storylines
@@ -1858,7 +1858,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       </section>
 
       {/* CHAPTER 3: MASTER SORTABLE CLUB LEADERBOARD (All clubs for current season; 10/page paginated for All-Time) */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
+      <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
         <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <h2 className="text-sm sm:text-base font-bold tracking-tight text-[#0A1526]">
@@ -2169,7 +2169,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
       {/* CHAPTER 4: VISUAL STYLE & PARITY DEEP DIVE */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {scatterGeom && (
-          <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm flex flex-col">
+          <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm flex flex-col">
             <div className="px-4 py-3 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-xs font-bold uppercase tracking-wider">
@@ -2301,7 +2301,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           </div>
         )}
 
-        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm flex flex-col justify-between">
           <div className="px-4 py-3 bg-[#0F1E36] text-white flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider">
               League Parity &amp; Score Splits
@@ -2403,7 +2403,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
       {/* SEASON-BY-SEASON LEAGUE TREND CHART (All-Time view only) */}
       {isAllTime && trendGeom && (
-        <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
+        <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
           <div className="px-4 py-3 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider">
@@ -2574,7 +2574,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
       {/* CHAPTER 5: MATCH DRAMATICS & ELO UPSETS */}
       <section className="space-y-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
+        <div className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
           <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-bold uppercase tracking-wider">
               Elo Insights, Schedule Strength &amp; Match Ledgers
@@ -2760,7 +2760,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-          <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
+          <div className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
             <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 text-[#34D399]" />
@@ -2808,7 +2808,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             </div>
           </div>
 
-          <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
+          <div className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
             <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-[#F59E0B]" />
@@ -2876,9 +2876,9 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
 
       {/* ACTIVE SEASON FOOTER LINK TO ALL-TIME HALL OF FAME */}
       {!isAllTime && analytics.selectedSeasonHonors.length === 0 && (
-        <section className="bg-[#0A1526] text-white border border-[#1E3252] rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <section className="bg-[#0A1526] text-white border border-[#1E3252] rounded-md p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FCD34D] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-md bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FCD34D] flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
@@ -2893,7 +2893,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
           <button
             type="button"
             onClick={handleJumpToHallOfFame}
-            className="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            className="px-3.5 py-2 rounded-md bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
           >
             View All-Time Hall of Fame
           </button>
@@ -2923,7 +2923,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                 type="button"
                 onClick={() => scrollWinners(-1)}
                 aria-label="Scroll newer seasons"
-                className="p-2 rounded-xl bg-[#0A1526] text-white hover:bg-[#059669] transition-colors cursor-pointer shadow-xs"
+                className="p-2 rounded-md bg-[#0A1526] text-white hover:bg-[#059669] transition-colors cursor-pointer shadow-xs"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -2931,7 +2931,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                 type="button"
                 onClick={() => scrollWinners(1)}
                 aria-label="Scroll older seasons"
-                className="p-2 rounded-xl bg-[#0A1526] text-white hover:bg-[#059669] transition-colors cursor-pointer shadow-xs"
+                className="p-2 rounded-md bg-[#0A1526] text-white hover:bg-[#059669] transition-colors cursor-pointer shadow-xs"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -2945,7 +2945,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
             {analytics.honorsBySeason.map((group) => (
               <div
                 key={group.seasonId}
-                className="snap-start shrink-0 w-[330px] sm:w-[400px] bg-[#0A1526] text-white border border-[#1E3252] rounded-xl overflow-hidden shadow-lg flex flex-col"
+                className="snap-start shrink-0 w-[330px] sm:w-[400px] bg-[#0A1526] text-white border border-[#1E3252] rounded-md overflow-hidden shadow-lg flex flex-col"
               >
                 <div className="px-4 py-3 bg-[#0A1526] text-white flex items-center justify-between">
                   <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider">
@@ -2973,7 +2973,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                     return (
                       <div
                         key={divCard.divisionId}
-                        className="rounded-xl bg-[#12223C] border border-white/10 p-3.5 space-y-2.5"
+                        className="rounded-md bg-[#12223C] border border-white/10 p-3.5 space-y-2.5"
                       >
                         <div className="flex items-center justify-between">
                           <span
@@ -2985,7 +2985,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-gradient-to-r from-[#F59E0B]/20 to-[#D97706]/10 border border-[#F59E0B]/40">
+                        <div className="flex items-center gap-2.5 p-2.5 rounded-md bg-gradient-to-r from-[#F59E0B]/20 to-[#D97706]/10 border border-[#F59E0B]/40">
                           <div className="w-8 h-8 rounded-lg bg-[#F59E0B] text-[#0A1526] flex items-center justify-center shrink-0">
                             <Trophy className="w-4 h-4" />
                           </div>
@@ -3004,7 +3004,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
-                          <div className="p-2.5 rounded-xl bg-[#0A1526]/80 border border-[#10B981]/30">
+                          <div className="p-2.5 rounded-md bg-[#0A1526]/80 border border-[#10B981]/30">
                             <div className="flex items-center gap-1 text-xs font-bold uppercase text-[#34D399]">
                               <Award className="w-3 h-3" />
                               <span>Golden Boot</span>
@@ -3024,7 +3024,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({
                             )}
                           </div>
 
-                          <div className="p-2.5 rounded-xl bg-[#0A1526]/80 border border-[#3B82F6]/30">
+                          <div className="p-2.5 rounded-md bg-[#0A1526]/80 border border-[#3B82F6]/30">
                             <div className="flex items-center gap-1 text-xs font-bold uppercase text-[#93C5FD]">
                               <Shield className="w-3 h-3" />
                               <span>Golden Glove</span>

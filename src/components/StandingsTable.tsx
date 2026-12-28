@@ -81,9 +81,9 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
   };
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+    <div className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
       <div
-        className={`px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 text-white ${
+        className={`px-4 sm:px-5 py-3 flex items-center justify-between gap-2 text-white ${
           isDivA ? 'bg-[#065F46]' : 'bg-[#1E3A8A]'
         }`}
       >
@@ -96,7 +96,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({
               isDivA ? 'text-[#A7F3D0]' : 'text-[#BFDBFE]'
             }`}
           >
-            {rows.length} Teams · Click column to sort
+            {rows.length} Teams
           </span>
         </div>
 

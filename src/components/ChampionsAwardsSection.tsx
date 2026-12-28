@@ -125,7 +125,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
 
   return (
     <article
-      className={`bg-white border border-[#E2E8F0] border-t-4 ${meta.borderTop} rounded-xl overflow-hidden shadow-xs flex flex-col`}
+      className={`bg-white border border-[#E2E8F0] border-t-4 ${meta.borderTop} rounded-md overflow-hidden shadow-xs flex flex-col`}
     >
       {/* Visual Header: Real Photo or Styled Broadcast Fallback */}
       <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-[#0A1526]">
@@ -154,7 +154,7 @@ const AwardCard: React.FC<AwardCardProps> = ({ race, division, teamLookup }) => 
             {/* Crest / Monogram Medallion */}
             <div className="relative z-10 flex flex-col items-center gap-2">
               <div
-                className="w-16 h-16 rounded-xl border-2 border-white/30 shadow-lg flex items-center justify-center relative"
+                className="w-16 h-16 rounded-md border-2 border-white/30 shadow-lg flex items-center justify-center relative"
                 style={{ backgroundColor: teamColor }}
               >
                 <span className="text-xl font-bold tracking-tight text-white drop-shadow-xs">

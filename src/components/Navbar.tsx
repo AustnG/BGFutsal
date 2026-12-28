@@ -67,8 +67,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 bg-[#0A1526] text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <header ref={headerRef} className="sticky top-0 z-40 brand-bar text-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-15 flex items-center justify-between gap-3">
         <a
           href={PAGE_TO_HASH.home}
           onClick={(e) => {
@@ -80,14 +80,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           <img
             src={LEAGUE_LOGOS.whiteSquare}
             alt="BG Futsal"
-            className="w-9 h-9 object-contain"
+            className="w-8 h-8 sm:w-9 sm:h-9 object-contain"
           />
           <div className="leading-tight">
-            <span className="block text-base font-bold tracking-tight text-white group-hover:text-[#6EE7B7] transition-colors">
+            <span className="block text-base font-bold tracking-tight text-white group-hover:text-[#A7F3D0] transition-colors">
               BG Futsal
             </span>
             {currentSeasonName && (
-              <span className="block text-xs font-medium text-[#6EE7B7]">
+              <span className="block text-xs font-medium text-white/80">
                 {currentSeasonName}
               </span>
             )}
@@ -95,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </a>
 
         {/* Primary nav visible from md (768px) upward */}
-        <nav aria-label="Primary" className="hidden md:flex items-center gap-1 lg:gap-1.5 h-full">
+        <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.page);
             return (
@@ -107,10 +107,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   e.preventDefault();
                   handleNav(item.page);
                 }}
-                className={`relative h-full inline-flex items-center px-2.5 lg:px-3.5 text-xs lg:text-sm whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-md text-xs lg:text-sm whitespace-nowrap transition-colors ${
                   active
-                    ? 'font-semibold text-white'
-                    : 'font-medium text-[#CBD5E1] hover:text-white'
+                    ? 'bg-white text-[#064E3B] font-semibold'
+                    : 'font-medium text-white/90 hover:text-white hover:bg-white/12'
                 }`}
               >
                 {item.shortLabel ? (
@@ -121,25 +121,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                 ) : (
                   item.label
                 )}
-                {active && (
-                  <span
-                    className="absolute inset-x-2.5 lg:inset-x-3.5 bottom-0 h-[3px] bg-[#10B981] rounded-t-full"
-                    aria-hidden="true"
-                  />
-                )}
               </a>
             );
           })}
         </nav>
 
         {/* Right utility actions: Starred team pill, Quick Search, Mobile Menu */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {starredTeam && starredTeamId && (
             <button
               type="button"
               onClick={handleJumpStarred}
               title={`Open ${starredTeam} profile`}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A] text-xs font-semibold transition-colors max-w-[148px] cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#FEF3C7] text-[#92400E] hover:bg-white text-xs font-semibold transition-colors max-w-[148px] cursor-pointer"
             >
               <Star className="w-3.5 h-3.5 fill-current shrink-0" />
               <span className="truncate">{starredTeam}</span>
@@ -152,11 +146,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onOpenSearch}
               aria-label="Quick search clubs and pages"
               title="Quick search (/)"
-              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#13233D] hover:bg-[#1B3154] border border-[#243B61] text-[#E2E8F0] hover:text-white text-xs font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-white/12 hover:bg-white/20 text-white text-xs font-medium transition-colors cursor-pointer"
             >
-              <Search className="w-4 h-4 text-[#94A3B8]" />
+              <Search className="w-4 h-4" />
               <span className="hidden xl:inline text-xs font-medium">Search</span>
-              <kbd className="hidden xl:inline-block px-1.5 py-0.5 rounded bg-[#0A1526] text-xs font-mono text-[#94A3B8]">
+              <kbd className="hidden xl:inline-block px-1.5 py-0.5 rounded bg-black/25 text-xs font-mono text-white/85">
                 /
               </kbd>
             </button>
@@ -167,21 +161,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setMobileOpen((o) => !o)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden p-2 rounded-lg text-white hover:bg-[#13233D] cursor-pointer"
+            className="md:hidden p-2 rounded-md text-white hover:bg-white/15 cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Crisp 2-tone league signature line */}
-      <div className="h-[2px] w-full flex" aria-hidden="true">
-        <div className="w-1/2 bg-[#059669]" />
-        <div className="w-1/2 bg-[#2563EB]" />
-      </div>
-
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#1E3252] bg-[#0A1526] px-4 py-3 space-y-1 shadow-xl">
+        <div className="md:hidden border-t border-white/15 bg-[#0A1526] px-4 py-3 space-y-1 shadow-xl">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.page);
             return (
@@ -193,7 +181,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   e.preventDefault();
                   handleNav(item.page);
                 }}
-                className={`block px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                className={`block px-3.5 py-2.5 rounded-md text-sm font-semibold transition-colors ${
                   active
                     ? 'bg-[#059669] text-white'
                     : 'text-[#CBD5E1] hover:text-white hover:bg-[#152845]'
@@ -208,7 +196,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={handleJumpStarred}
-              className="w-full mt-2 px-3.5 py-2.5 rounded-lg bg-[#FEF3C7]/15 border border-[#F59E0B]/40 text-[#FDE68A] text-sm font-semibold flex items-center gap-2 cursor-pointer"
+              className="w-full mt-2 px-3.5 py-2.5 rounded-md bg-[#FEF3C7]/15 border border-[#F59E0B]/40 text-[#FDE68A] text-sm font-semibold flex items-center gap-2 cursor-pointer"
             >
               <Star className="w-4 h-4 fill-current shrink-0" />
               <span className="truncate">My Team: {starredTeam}</span>

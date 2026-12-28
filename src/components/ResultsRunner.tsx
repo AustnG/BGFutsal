@@ -160,17 +160,15 @@ export const ResultsRunner: React.FC<ResultsRunnerProps> = ({
                       key={m.id}
                       type="button"
                       onClick={() => navigateTo(targetHash)}
-                      className={`shrink-0 w-[204px] text-left bg-[#152845] hover:bg-[#1B3358] border border-[#243B61] border-l-[3px] ${
-                        isDivA ? 'border-l-[#10B981]' : 'border-l-[#3B82F6]'
-                      } rounded-lg px-3 py-2 transition-colors cursor-pointer`}
+                      className="shrink-0 w-[200px] text-left bg-[#152845] hover:bg-[#1B3358] border border-[#243B61] rounded-md px-3 py-2 transition-colors cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
                         <span
-                          className={`font-semibold ${
-                            isDivA ? 'text-[#34D399]' : 'text-[#60A5FA]'
+                          className={`inline-flex items-center justify-center px-1.5 py-0.2 rounded text-xs font-bold text-white ${
+                            isDivA ? 'bg-[#059669]' : 'bg-[#2563EB]'
                           }`}
                         >
-                          {isDivA ? 'Div A' : 'Div B'}
+                          {isDivA ? 'A' : 'B'}
                         </span>
                         <span className="text-[#94A3B8] truncate tabular-nums">
                           {formatMatchDayHeader(m.date).split(',')[0]} · {hasPk ? 'PK' : 'FT'}

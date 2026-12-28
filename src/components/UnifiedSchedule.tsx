@@ -210,7 +210,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
   return (
     <div className="space-y-4">
       {/* Sleek Broadcast Schedule Control Bar */}
-      <div className="bg-[#0F1E36] text-white rounded-xl border border-[#263E66] p-3.5 sm:p-4 space-y-3">
+      <div className="bg-[#0F1E36] text-white rounded-md border border-[#263E66] p-3.5 sm:p-4 space-y-3">
         <div className="relative">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-6">
             {hasPlayoffs && (
@@ -355,7 +355,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
 
       {/* Matchday Sections */}
       {weekSections.length === 0 ? (
-        <div className="bg-white border border-[#DDE4EE] rounded-xl p-8 text-center space-y-2">
+        <div className="bg-white border border-[#DDE4EE] rounded-md p-8 text-center space-y-2">
           <Calendar className="w-6 h-6 text-[#94A3B8] mx-auto" />
           <p className="text-sm font-semibold text-[#0A1526]">No matches found</p>
           <p className="text-xs text-[#64748B]">
@@ -378,7 +378,7 @@ export const UnifiedSchedule: React.FC<UnifiedScheduleProps> = ({
               {section.days.map((group) => (
                 <div
                   key={`${section.key}-${group.dateKey}`}
-                  className="bg-white border border-[#DDE4EE] rounded-xl overflow-hidden shadow-xs"
+                  className="bg-white border border-[#DDE4EE] rounded-md overflow-hidden shadow-xs"
                 >
                   <div className="px-4 py-2.5 bg-[#0B1628] text-white flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">

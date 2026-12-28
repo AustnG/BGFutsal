@@ -11,7 +11,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { LEAGUE_LOGOS, LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
+import { LEAGUE_PHOTOS, MediaPhoto } from '../data/mediaAssets';
 import { LeagueDatabase, Match, NewsItem, Season } from '../types/league';
 import {
   compareMatchesChronological,
@@ -364,7 +364,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* 1) HERO LEAD STORY */}
           {leadStory && (
             <article
@@ -377,69 +377,41 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   onOpenStory(leadStory);
                 }
               }}
-              className="order-1 lg:col-span-8 lg:col-start-1 lg:row-start-1 group bg-[#072B21] border border-[#065F46] rounded-xl overflow-hidden hover:border-[#10B981] transition-colors cursor-pointer"
+              className="order-1 lg:col-span-8 lg:col-start-1 lg:row-start-1 group hero-panel border border-[#0A1526]/15 rounded-md overflow-hidden hover:border-[#059669] transition-colors cursor-pointer"
             >
               <div
-                className={`relative bg-[#072B21] overflow-hidden ${
-                  leadStory.imageUrl ? 'aspect-[16/9]' : 'min-h-[250px] sm:min-h-[290px]'
+                className={`relative hero-panel overflow-hidden ${
+                  leadStory.imageUrl ? 'aspect-[16/9]' : 'min-h-[240px] sm:min-h-[280px]'
                 }`}
               >
-                {leadStory.imageUrl ? (
-                  <img
-                    src={leadStory.imageUrl}
-                    alt={leadStory.title}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="absolute inset-0 bg-[#072B21]">
-                    {/* Authentic geometric futsal court markings SVG */}
-                    <svg
-                      className="absolute inset-0 w-full h-full opacity-[0.14] pointer-events-none"
-                      viewBox="0 0 800 340"
-                      preserveAspectRatio="xMaxYMid slice"
-                      fill="none"
-                      stroke="white"
-                      strokeWidth="2"
-                      aria-hidden="true"
-                    >
-                      <line x1="560" y1="0" x2="560" y2="340" />
-                      <circle cx="560" cy="170" r="78" />
-                      <circle cx="560" cy="170" r="4" fill="white" />
-                      <path d="M 800 65 A 105 105 0 0 0 800 275" />
-                      <rect x="0" y="16" width="784" height="308" strokeOpacity="0.5" />
-                    </svg>
-                    {/* Subtle BG Futsal crest watermark */}
-                    <div className="absolute inset-0 flex items-center justify-end pr-6 sm:pr-12 pointer-events-none">
-                      <img
-                        src={LEAGUE_LOGOS.whiteSquare}
-                        alt=""
-                        aria-hidden="true"
-                        className="w-28 h-28 sm:w-40 sm:h-40 object-contain opacity-20 group-hover:opacity-25 transition-opacity duration-300"
-                      />
-                    </div>
-                  </div>
-                )}
+                <img
+                  src={leadStory.imageUrl || LEAGUE_PHOTOS[4]?.src || LEAGUE_PHOTOS[0]?.src}
+                  alt={leadStory.title}
+                  className={`w-full h-full object-cover absolute inset-0 group-hover:scale-[1.03] transition-transform duration-500 ${
+                    leadStory.imageUrl ? '' : 'opacity-35 mix-blend-luminosity'
+                  }`}
+                />
                 <div
                   className={`absolute inset-0 pointer-events-none ${
                     leadStory.imageUrl
-                      ? 'bg-gradient-to-t from-[#061E18]/95 via-[#0A1526]/60 to-[#0A1526]/10'
-                      : 'bg-gradient-to-r from-[#061E18]/95 via-[#072B21]/75 to-transparent'
+                      ? 'bg-gradient-to-t from-[#061E18]/95 via-[#0A1526]/60 to-[#0A1526]/15'
+                      : 'bg-gradient-to-r from-[#064E3B]/92 via-[#0A2540]/82 to-[#1E3A8A]/75'
                   }`}
                 />
-                <div className="relative z-10 h-full flex flex-col justify-end p-6 sm:p-8 text-white space-y-3 min-h-[250px] sm:min-h-[290px]">
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                    <span className="px-2.5 py-0.5 rounded bg-[#10B981] text-[#041D15] font-bold">
+                <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-7 text-white space-y-2.5 min-h-[240px] sm:min-h-[280px]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                    <span className="px-2 py-0.5 rounded bg-[#10B981] text-[#041D15] font-bold">
                       {leadStory.category}
                     </span>
-                    <span className="text-[#A7F3D0] font-medium tabular-nums">
+                    <span className="text-[#CBD5E1] tabular-nums">
                       {formatShortDate(leadStory.date)}
                     </span>
                   </div>
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight group-hover:text-[#6EE7B7] transition-colors max-w-2xl">
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight group-hover:text-[#A7F3D0] transition-colors max-w-2xl">
                     {leadStory.title}
                   </h1>
                   {leadStory.summary && (
-                    <p className="text-sm sm:text-base text-[#E2E8F0] line-clamp-2 max-w-[60ch] leading-relaxed">
+                    <p className="text-sm text-[#E2E8F0] line-clamp-2 max-w-[58ch] leading-relaxed">
                       {leadStory.summary}
                     </p>
                   )}
@@ -458,30 +430,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 teamLookup={teamLookup}
               />
             ) : (
-            <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
-              <div className="px-4 py-3.5 bg-[#1E3A8A] text-white flex items-center justify-between gap-2">
+            <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+              <div className="px-4 py-3 bg-[#1E3A8A] text-white flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold">
                     {upcomingWidget.heading}
                   </h2>
                   {upcomingWidget.subheading && (
                     <span className="block text-xs font-medium text-[#BFDBFE]">
-                      {upcomingWidget.subheading} · All times CT
+                      {upcomingWidget.subheading} · CT
                     </span>
                   )}
                 </div>
                 <Calendar className="w-4 h-4 text-[#BFDBFE] shrink-0" />
-              </div>
-
-              <div className="px-4 py-2 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center gap-4 text-xs font-medium text-[#475569]">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#059669]" />
-                  <span>Division A</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
-                  <span>Division B</span>
-                </span>
               </div>
 
               {upcomingWidget.groups.length === 0 ? (
@@ -492,7 +453,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="divide-y divide-[#E2E8F0]">
                   {upcomingWidget.groups.map((group) => (
                     <div key={group.date}>
-                      <div className="px-4 py-1.5 bg-[#F8FAFC] text-xs font-semibold text-[#334155]">
+                      <div className="px-3.5 py-1.5 bg-[#F8FAFC] text-xs font-semibold text-[#334155]">
                         {group.label}
                       </div>
                       <div className="divide-y divide-[#F1F5F9]">
@@ -507,28 +468,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           return (
                             <div
                               key={m.id}
-                              className={`px-3.5 py-2.5 border-l-[3px] ${
-                                isDivA ? 'border-l-[#059669]' : 'border-l-[#2563EB]'
-                              } grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs hover:bg-[#F8FAFC] transition-colors`}
+                              className="px-3.5 py-2.5 grid grid-cols-[auto_1fr_auto_1fr] items-center gap-2 text-xs hover:bg-[#F8FAFC] transition-colors"
                             >
-                              <span className="inline-flex items-center gap-1.5 min-w-0">
-                                <span
-                                  className="w-2 h-2 rounded-full shrink-0 ring-1 ring-black/10"
-                                  style={{
-                                    backgroundColor: resolveTeamColor(
-                                      teamLookup,
-                                      m.homeTeam,
-                                      m.seasonId
-                                    ),
-                                  }}
-                                />
-                                <span className="font-semibold text-[#0A1526] truncate">
-                                  {m.homeTeam}
-                                </span>
+                              <span
+                                title={div?.name || 'Division'}
+                                className={`inline-flex items-center justify-center w-5 h-5 rounded text-xs font-bold text-white shrink-0 ${
+                                  isDivA ? 'bg-[#059669]' : 'bg-[#2563EB]'
+                                }`}
+                              >
+                                {isDivA ? 'A' : 'B'}
+                              </span>
+
+                              <span className="font-semibold text-[#0A1526] truncate">
+                                {m.homeTeam}
                               </span>
 
                               <span
-                                className={`px-2 py-0.5 rounded text-xs font-bold tabular-nums shrink-0 text-center min-w-[66px] ${
+                                className={`px-2 py-0.5 rounded text-xs font-bold tabular-nums shrink-0 text-center min-w-[62px] ${
                                   isFinal
                                     ? 'bg-[#0A1526] text-white'
                                     : 'bg-[#F1F5F9] text-[#0A1526]'
@@ -539,20 +495,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                   : formatKickoffTime(m.time)}
                               </span>
 
-                              <span className="inline-flex items-center justify-end gap-1.5 min-w-0">
-                                <span className="font-semibold text-[#0A1526] truncate text-right">
-                                  {m.awayTeam}
-                                </span>
-                                <span
-                                  className="w-2 h-2 rounded-full shrink-0 ring-1 ring-black/10"
-                                  style={{
-                                    backgroundColor: resolveTeamColor(
-                                      teamLookup,
-                                      m.awayTeam,
-                                      m.seasonId
-                                    ),
-                                  }}
-                                />
+                              <span className="font-semibold text-[#0A1526] truncate text-right">
+                                {m.awayTeam}
                               </span>
                             </div>
                           );
@@ -563,16 +507,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
               )}
 
-              <div className="p-3 bg-[#F8FAFC] border-t border-[#E2E8F0]">
+              <div className="p-2.5 bg-[#F8FAFC] border-t border-[#E2E8F0]">
                 <a
                   href={PAGE_TO_HASH.schedule}
                   onClick={(e) => {
                     e.preventDefault();
                     navigateTo(PAGE_TO_HASH.schedule);
                   }}
-                  className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#0A1526] hover:bg-[#152845] text-white text-xs font-semibold transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-md bg-[#0A1526] hover:bg-[#152845] text-white text-xs font-semibold transition-colors"
                 >
-                  <span>Schedule &amp; Standings</span>
+                  <span>Full Schedule &amp; Standings</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -593,9 +537,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               const showRankChange = rankChangeByTeam.size > 0;
 
               return (
-                <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+                <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
                   <div
-                    className={`px-4 py-3.5 text-white flex items-center justify-between gap-2 transition-colors ${
+                    className={`px-4 py-3 text-white flex items-center justify-between gap-2 transition-colors ${
                       isDivA ? 'bg-[#065F46]' : 'bg-[#1E3A8A]'
                     }`}
                   >
@@ -609,14 +553,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         }`}
                       >
                         {rows.length > 0 && rows.length <= division.playoffSpots
-                          ? `All ${rows.length} qualify for playoffs`
-                          : `Top ${division.playoffSpots} qualify for playoffs`}
+                          ? `All ${rows.length} qualify`
+                          : `Top ${division.playoffSpots} qualify`}
                       </span>
                     </div>
 
                     {divisionTables.length > 1 && (
                       <div
-                        className="inline-flex rounded-lg bg-black/25 p-0.5 border border-white/15 shrink-0"
+                        className="inline-flex rounded bg-black/25 p-0.5 border border-white/15 shrink-0"
                         role="tablist"
                         aria-label="Select division standings"
                       >
@@ -632,7 +576,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                               role="tab"
                               aria-selected={selected}
                               onClick={() => setActiveStandingsDivId(dt.division.id)}
-                              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                              className={`px-2.5 py-1 rounded-sm text-xs font-semibold transition-colors cursor-pointer ${
                                 selected
                                   ? dtIsA
                                     ? 'bg-white text-[#065F46]'
@@ -785,8 +729,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       }`}
                     >
                       {rows.length > 8
-                        ? `View all ${rows.length} teams`
-                        : 'Full Table & Form'}
+                        ? `All ${rows.length} teams`
+                        : 'Full Table'}
                     </button>
                   </div>
                 </section>
@@ -794,16 +738,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
             })()}
           </aside>
 
-          {/* 3) LATEST STORIES */}
+          {/* 3) LATEST STORIES (Scannable titles + dates, distinct dark header) */}
           {secondaryStories.length > 0 && (
-            <section className="order-3 lg:col-span-8 lg:col-start-1 lg:row-start-2 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#0A1526] text-white flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-1.5 h-4 rounded-full bg-[#10B981]" aria-hidden="true" />
-                  <h2 className="text-sm font-bold">
-                    Latest Stories
-                  </h2>
-                </div>
+            <section className="order-3 lg:col-span-8 lg:col-start-1 lg:row-start-2 bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+              <div className="px-4 sm:px-5 py-3 bg-[#0A1526] text-white flex items-center justify-between">
+                <h2 className="text-sm font-bold">
+                  Latest News
+                </h2>
                 <a
                   href={PAGE_TO_HASH.news}
                   onClick={(e) => {
@@ -820,52 +761,41 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="divide-y divide-[#E2E8F0]">
                 {secondaryStories.map((story) => {
                   const catLower = story.category.toLowerCase();
-                  const barColor = catLower.includes('recap')
-                    ? 'border-l-[#059669]'
+                  const catText = catLower.includes('recap')
+                    ? 'text-[#059669]'
                     : catLower.includes('reg')
-                      ? 'border-l-[#2563EB]'
-                      : 'border-l-[#D97706]';
-                  const badgeColor = catLower.includes('recap')
-                    ? 'bg-[#ECFDF5] text-[#065F46]'
-                    : catLower.includes('reg')
-                      ? 'bg-[#EFF6FF] text-[#1E3A8A]'
-                      : 'bg-[#FEF3C7] text-[#92400E]';
+                      ? 'text-[#2563EB]'
+                      : 'text-[#B45309]';
                   return (
                     <button
                       key={story.id}
                       type="button"
                       onClick={() => onOpenStory(story)}
-                      className={`w-full text-left px-5 py-4 border-l-[3px] ${barColor} hover:bg-[#F8FAFC] transition-colors flex items-center justify-between gap-4 group cursor-pointer`}
+                      className="w-full text-left px-4 sm:px-5 py-3.5 hover:bg-[#F8FAFC] transition-colors flex items-center justify-between gap-4 group cursor-pointer"
                     >
-                      <div className="space-y-1.5 min-w-0">
+                      <div className="space-y-1 min-w-0">
                         <div className="flex items-center gap-2 text-xs">
-                          <span className={`px-2 py-0.5 rounded text-xs font-semibold ${badgeColor}`}>
+                          <span className={`font-semibold ${catText}`}>
                             {story.category}
                           </span>
+                          <span className="text-[#CBD5E1]">·</span>
                           <span className="text-[#64748B] tabular-nums">
                             {formatShortDate(story.date)}
                           </span>
                         </div>
-                        <h3 className="text-base font-bold text-[#0A1526] group-hover:text-[#059669] transition-colors leading-snug">
+                        <h3 className="text-sm sm:text-base font-semibold text-[#0A1526] group-hover:text-[#059669] transition-colors leading-snug">
                           {story.title}
                         </h3>
-                        {story.summary && (
-                          <p className="text-sm text-[#475569] line-clamp-2 leading-relaxed max-w-[65ch]">
-                            {story.summary}
-                          </p>
-                        )}
                       </div>
                       {story.imageUrl ? (
                         <img
                           src={story.imageUrl}
                           alt={story.title}
                           loading="lazy"
-                          className="w-20 h-14 sm:w-24 sm:h-16 rounded-lg object-cover shrink-0 border border-[#E2E8F0] bg-[#0F1E36]"
+                          className="w-20 h-14 sm:w-24 sm:h-16 rounded object-cover shrink-0 border border-[#E2E8F0] bg-[#0F1E36]"
                         />
                       ) : (
-                        <span className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#F1F5F9] text-[#475569] group-hover:bg-[#059669] group-hover:text-white transition-colors shrink-0">
-                          <ArrowRight className="w-4 h-4" />
-                        </span>
+                        <ArrowRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#059669] transition-colors shrink-0" />
                       )}
                     </button>
                   );
@@ -874,17 +804,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </section>
           )}
 
-          {/* 4) MATCHDAY ATMOSPHERE */}
-          <section className="order-4 lg:col-span-8 lg:col-start-1 lg:row-start-3 bg-[#0A1526] text-white border border-[#1E3252] rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#0F1E36] border-b border-white/10 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-bold text-white">
-                  Inside F.O. Moxley Gym
-                </h2>
-                <span className="block text-xs text-[#94A3B8]">
-                  Matchday Atmosphere
-                </span>
-              </div>
+          {/* 4) MATCHDAY PHOTOS */}
+          <section className="order-4 lg:col-span-8 lg:col-start-1 lg:row-start-3 bg-[#0A1526] text-white border border-[#1E3252] rounded-md overflow-hidden">
+            <div className="px-4 sm:px-5 py-3 bg-[#0F1E36] border-b border-white/10 flex items-center justify-between gap-3">
+              <h2 className="text-sm font-bold text-white">
+                Matchday Photos · F.O. Moxley
+              </h2>
               <a
                 href={PAGE_TO_HASH.news}
                 onClick={(e) => {
@@ -893,18 +818,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 }}
                 className="text-xs font-semibold text-[#34D399] hover:text-white inline-flex items-center gap-1 transition-colors"
               >
-                <span>Full Gallery</span>
+                <span>Gallery</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </a>
             </div>
 
-            <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3">
               {highlightPhotos.map((photo, idx) => (
                 <button
                   key={photo.id}
                   type="button"
                   onClick={() => setLightboxIndex(idx)}
-                  className="group relative aspect-[4/3] rounded-lg overflow-hidden border border-white/10 hover:border-[#10B981] transition-colors cursor-pointer text-left"
+                  className="group relative aspect-[4/3] rounded overflow-hidden border border-white/10 hover:border-[#10B981] transition-colors cursor-pointer text-left"
                 >
                   <img
                     src={photo.src}
@@ -912,12 +837,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#060D1A]/95 via-[#060D1A]/25 to-transparent" />
-                  <div className="absolute bottom-0 inset-x-0 p-3">
-                    <span className="block text-xs font-semibold text-[#34D399]">
-                      {photo.categoryLabel}
-                    </span>
-                    <h3 className="text-sm font-bold text-white leading-snug">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#060D1A]/90 via-[#060D1A]/15 to-transparent" />
+                  <div className="absolute bottom-0 inset-x-0 p-2.5">
+                    <h3 className="text-xs sm:text-sm font-semibold text-white leading-snug">
                       {photo.title}
                     </h3>
                   </div>

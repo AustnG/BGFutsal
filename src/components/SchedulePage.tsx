@@ -188,29 +188,18 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
     <div className="space-y-6 sm:space-y-8">
       {/* Unified Single-Row Dark Broadcast Control Band */}
       <section
-        className={`bg-[#0A1526] text-white rounded-xl border border-[#1E3252] border-b-[3px] ${
+        className={`bg-[#0A1526] text-white rounded-md border border-[#1E3252] border-b-[3px] ${
           selectedIsDivA ? 'border-b-[#10B981]' : 'border-b-[#3B82F6]'
         } p-4 sm:p-5`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            {selectedSeason && (
-              <p
-                className={`text-xs font-semibold mb-0.5 ${
-                  selectedIsDivA ? 'text-[#34D399]' : 'text-[#60A5FA]'
-                }`}
-              >
-                {selectedSeason.name} · F.O. Moxley Gym
-              </p>
-            )}
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-              Schedule &amp; Standings
-            </h1>
-          </div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            Schedule &amp; Standings
+          </h1>
 
           <div className="flex flex-wrap items-center gap-2">
             {selectedDivision && seasonDivisions.length > 0 && (
-              <div className="inline-flex p-0.5 rounded-lg bg-[#13233D] border border-[#243B61]">
+              <div className="inline-flex p-0.5 rounded bg-[#13233D] border border-[#243B61]">
                 {seasonDivisions.map((div) => {
                   const active = div.id === selectedDivision.id;
                   const isDivA = div.tier === 1 || div.name.toLowerCase().includes('a');
@@ -220,7 +209,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                       key={div.id}
                       type="button"
                       onClick={() => setSelectedDivisionId(div.id)}
-                      className={`px-3 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`px-3 sm:px-3.5 py-1.5 rounded-sm text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         active
                           ? isDivA
                             ? 'bg-[#059669] text-white'
@@ -241,7 +230,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               aria-label="Select Season"
               value={selectedSeason?.id || ''}
               onChange={(e) => setSelectedSeasonId(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-[#13233D] border border-[#243B61] text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
+              className="px-3 py-1.5 rounded bg-[#13233D] border border-[#243B61] text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
             >
               {seasons.map((s) => (
                 <option key={s.id} value={s.id} className="bg-[#0A1526] text-white">
