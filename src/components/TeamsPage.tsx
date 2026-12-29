@@ -369,113 +369,61 @@ export const TeamsPage: React.FC<TeamsPageProps> = ({
                 </div>
               </div>
 
-              {/* 3-Cell Surface Metrics Strip */}
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    G / Game
-                  </span>
-                  <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
+              {/* 3-Column Hairline Metrics Strip */}
+              <div className="grid grid-cols-3 divide-x divide-[#E2E8F0] border-y border-[#E2E8F0] py-2 text-center">
+                <div className="px-1">
+                  <span className="block text-xs text-[#64748B]">GF/G</span>
+                  <span className="block text-sm font-bold text-[#0A1526] tabular-nums">
                     {seasonGpg}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    GA / Game
-                  </span>
-                  <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
+                <div className="px-1">
+                  <span className="block text-xs text-[#64748B]">GA/G</span>
+                  <span className="block text-sm font-bold text-[#0A1526] tabular-nums">
                     {seasonGapg}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    Win %
+                <div className="px-1">
+                  <span className="block text-xs text-[#64748B]">GD</span>
+                  <span
+                    className={`block text-sm font-bold tabular-nums ${
+                      st.gd >= 0 ? 'text-[#059669]' : 'text-[#E11D48]'
+                    }`}
+                  >
+                    {st.gd > 0 ? `+${st.gd}` : st.gd}
                   </span>
-                  <span className="block text-xs font-bold text-[#059669] tabular-nums">
-                    {seasonWinPct}
-                  </span>
-                </div>
-              </div>
-
-              {/* GF vs GA Ratio Bar */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs font-bold text-[#64748B] tabular-nums">
-                  <span>{st.gf} GF</span>
-                  <span className={st.gd >= 0 ? 'text-[#059669]' : 'text-[#E11D48]'}>
-                    {st.gd > 0 ? `+${st.gd}` : st.gd} GD
-                  </span>
-                  <span>{st.ga} GA</span>
-                </div>
-                <div className="h-1.5 w-full rounded-full overflow-hidden flex bg-[#E2E8F0]">
-                  <div style={{ width: `${gfPct}%` }} className="bg-[#059669]" />
-                  <div style={{ width: `${100 - gfPct}%` }} className="bg-[#CBD5E1]" />
                 </div>
               </div>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    Record
-                  </span>
-                  <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
-                    {item.career.gp > 0
-                      ? `${item.career.w}-${item.career.d}-${item.career.l}`
-                      : '-'}
-                  </span>
-                </div>
-                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    Win %
-                  </span>
-                  <span className="block text-xs font-bold text-[#059669] tabular-nums">
-                    {careerWinPct}
-                  </span>
-                </div>
-                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    Goal Diff
-                  </span>
-                  <span
-                    className={`block text-xs font-bold tabular-nums ${
-                      careerGd > 0
-                        ? 'text-[#059669]'
-                        : careerGd < 0
-                          ? 'text-[#E11D48]'
-                          : 'text-[#475569]'
-                    }`}
-                  >
-                    {item.career.gp > 0 ? (careerGd > 0 ? `+${careerGd}` : careerGd) : '-'}
-                  </span>
-                </div>
+            <div className="grid grid-cols-3 divide-x divide-[#E2E8F0] border-y border-[#E2E8F0] py-2 text-center">
+              <div className="px-1">
+                <span className="block text-xs text-[#64748B]">Record</span>
+                <span className="block text-sm font-bold text-[#0A1526] tabular-nums">
+                  {item.career.gp > 0
+                    ? `${item.career.w}-${item.career.d}-${item.career.l}`
+                    : '-'}
+                </span>
               </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    GF / Gm
-                  </span>
-                  <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
-                    {item.career.gp > 0 ? (item.career.gf / item.career.gp).toFixed(1) : '-'}
-                  </span>
-                </div>
-                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    GA / Gm
-                  </span>
-                  <span className="block text-xs font-bold text-[#0A1526] tabular-nums">
-                    {item.career.gp > 0 ? (item.career.ga / item.career.gp).toFixed(1) : '-'}
-                  </span>
-                </div>
-                <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1.5 text-center">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    Peak Elo
-                  </span>
-                  <span className="block text-xs font-bold text-[#1E40AF] tabular-nums">
-                    {item.peakElo}
-                  </span>
-                </div>
+              <div className="px-1">
+                <span className="block text-xs text-[#64748B]">Win %</span>
+                <span className="block text-sm font-bold text-[#059669] tabular-nums">
+                  {careerWinPct}
+                </span>
+              </div>
+              <div className="px-1">
+                <span className="block text-xs text-[#64748B]">GD</span>
+                <span
+                  className={`block text-sm font-bold tabular-nums ${
+                    careerGd > 0
+                      ? 'text-[#059669]'
+                      : careerGd < 0
+                        ? 'text-[#E11D48]'
+                        : 'text-[#475569]'
+                  }`}
+                >
+                  {item.career.gp > 0 ? (careerGd > 0 ? `+${careerGd}` : careerGd) : '-'}
+                </span>
               </div>
             </div>
           )}
