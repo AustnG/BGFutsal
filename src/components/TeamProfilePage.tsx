@@ -1136,19 +1136,45 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
           </div>
         </div>
 
-        <div className="divide-y divide-[#E2E8F0]">
-          {groupedMatches.map((group) => (
-            <div key={group.seasonId}>
-              {groupedMatches.length > 1 && (
-                <div className="px-4 sm:px-5 py-2 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#0A1526]">
-                    {group.seasonName}
-                  </span>
-                  <span className="text-xs text-[#64748B] tabular-nums">
-                    {group.matches.length} {group.matches.length === 1 ? 'match' : 'matches'}
-                  </span>
-                </div>
-              )}
+        <div>
+          {groupedMatches.map((group, groupIdx) => {
+            const seasonHist = profile.seasonHistory.find(
+              (sh) => sh.season.id === group.seasonId
+            );
+            const divName = seasonHist?.division.name || '';
+            const isDivA =
+              seasonHist?.division.tier === 1 || divName.toLowerCase().includes('a');
+            const st = seasonHist?.standing;
+            const recStr = st ? `${st.wins}-${st.draws}-${st.losses}` : null;
+
+            return (
+              <div
+                key={group.seasonId}
+                className={groupIdx > 0 ? 'border-t-2 border-t-[#0A1526]' : ''}
+              >
+                {groupedMatches.length > 1 && (
+                  <div className="px-4 sm:px-5 py-2.5 bg-[#E2E8F0]/75 border-b border-[#CBD5E1] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-bold text-[#0A1526] truncate">
+                        {group.seasonName}
+                      </span>
+                      {divName && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-xs font-semibold text-white shrink-0 ${
+                            isDivA ? 'bg-[#059669]' : 'bg-[#2563EB]'
+                          }`}
+                        >
+                          {isDivA ? 'Div A' : 'Div B'}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs font-semibold text-[#334155] tabular-nums shrink-0">
+                      {recStr ? `${recStr} · ` : ''}
+                      {group.matches.length}{' '}
+                      {group.matches.length === 1 ? 'match' : 'matches'}
+                    </span>
+                  </div>
+                )}
 
               <div className="divide-y divide-[#F1F5F9]">
                 {group.matches.map((m) => {
@@ -1278,7 +1304,8 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                 })}
               </div>
             </div>
-          ))}
+            );
+          })}
           {groupedMatches.length === 0 && (
             <div className="bg-white border border-[#E2E8F0] rounded-md p-8 text-center text-sm font-semibold text-[#64748B]">
               No matches recorded for {scopeLabel}.
