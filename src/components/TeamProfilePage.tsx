@@ -389,85 +389,52 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
   const statItems = (() => {
     if (isAllTime || !selectedSeasonRecord) {
       return [
-        { label: 'Seasons', value: String(profile.seasonsPlayed), sub: '' },
+        {
+          label: 'Seasons',
+          value: String(profile.seasonsPlayed),
+          tone: 'text-[#059669]',
+        },
         {
           label: 'All-Time Record',
           value: `${scopedWins}-${scopedDraws}-${scopedLosses}`,
-          sub: `${scopedGp} ${scopedGp === 1 ? 'match' : 'matches'}`,
+          tone: 'text-[#0A1526]',
         },
-        { label: 'Win Rate', value: scopedGp > 0 ? `${scopedWinPct}%` : '-', sub: '' },
+        {
+          label: 'Titles',
+          value: String(profile.championships),
+          tone: 'text-[#0A1526]',
+        },
         {
           label: 'Goal Diff',
           value: scopedGp > 0 ? (scopedGd > 0 ? `+${scopedGd}` : String(scopedGd)) : '-',
-          sub: scopedGp > 0 ? `${scopedGf} GF / ${scopedGa} GA` : '',
-        },
-        { label: 'Titles', value: String(profile.championships), sub: '' },
-        {
-          label: 'Current Elo',
-          value: String(teamElo?.currentElo ?? BASE_ELO),
-          sub: teamElo ? `Peak ${teamElo.peakElo}` : 'Base 1500',
+          tone: scopedGd > 0 ? 'text-[#059669]' : scopedGd < 0 ? 'text-[#E11D48]' : 'text-[#0A1526]',
         },
       ];
     }
 
     const st = selectedSeasonRecord.standing;
-    const wonTitle = selectedSeasonRecord.honors.some(
-      (h) => h.awardType === 'division_winner' && isPrimaryHonor(h)
-    );
-    const primaryAwardsCount = selectedSeasonRecord.honors.filter(isPrimaryHonor).length;
-    const runnerUpCount = selectedSeasonRecord.honors.length - primaryAwardsCount;
-    const postseason = getPostseasonOutcome(selectedSeasonRecord.division.id, wonTitle);
     const isViewingCurrent = selectedSeasonRecord.season.id === currentSeason?.id;
-    const postseasonValue =
-      postseason.label !== '-'
-        ? postseason.label
-        : isViewingCurrent
-          ? 'In Progress'
-          : '-';
-
-    const honorSubLabel =
-      primaryAwardsCount > 0 && runnerUpCount > 0
-        ? `${primaryAwardsCount} ${primaryAwardsCount === 1 ? 'award' : 'awards'} · ${runnerUpCount} runner-up`
-        : primaryAwardsCount > 0
-          ? `${primaryAwardsCount} ${primaryAwardsCount === 1 ? 'award' : 'awards'}`
-          : runnerUpCount > 0
-            ? `${runnerUpCount} ${runnerUpCount === 1 ? 'runner-up' : 'runners-up'}`
-            : '';
 
     return [
       {
         label: isViewingCurrent ? 'Standing' : 'Reg. Finish',
         value: st ? `#${st.rank}` : '-',
-        sub: st
-          ? `${st.points} pts · ${selectedSeasonRecord.division.name}`
-          : selectedSeasonRecord.division.name,
+        tone: 'text-[#059669]',
       },
       {
-        label: 'Season Record',
+        label: 'Record',
         value: `${scopedWins}-${scopedDraws}-${scopedLosses}`,
-        sub: `${scopedGp} ${scopedGp === 1 ? 'match' : 'matches'}`,
+        tone: 'text-[#0A1526]',
       },
       {
-        label: 'Win Rate',
-        value: scopedGp > 0 ? `${scopedWinPct}%` : '-',
-        sub: '',
+        label: 'Points',
+        value: st ? String(st.points) : '-',
+        tone: 'text-[#0A1526]',
       },
       {
         label: 'Goal Diff',
         value: scopedGp > 0 ? (scopedGd > 0 ? `+${scopedGd}` : String(scopedGd)) : '-',
-        sub: scopedGp > 0 ? `${scopedGf} GF / ${scopedGa} GA` : '',
-      },
-      {
-        label: 'Postseason',
-        value: postseasonValue,
-        sub: honorSubLabel,
-      },
-      {
-        label: 'Season Elo',
-        value: String(selectedSeasonEloSnap?.endElo ?? teamElo?.currentElo ?? BASE_ELO),
-        sub: selectedSeasonEloSnap
-          ? `${selectedSeasonEloSnap.delta >= 0 ? `+${selectedSeasonEloSnap.delta}` : selectedSeasonEloSnap.delta} in season`
-          : 'No reg. matches',
+        tone: scopedGd > 0 ? 'text-[#059669]' : scopedGd < 0 ? 'text-[#E11D48]' : 'text-[#0A1526]',
       },
     ];
   })();
@@ -514,9 +481,9 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         </button>
 
         {/* Full-Width Club Kit Hero Banner */}
-        <div className="bg-[#0A1526] text-white border border-[#1E3252] rounded-md overflow-hidden">
+        <div className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
           <div
-            className="relative px-5 sm:px-7 py-6 overflow-hidden border-b border-white/10"
+            className="relative px-5 sm:px-7 py-6 overflow-hidden text-white"
             style={{ backgroundColor: isLightKit ? '#0F1E36' : profile.color }}
           >
             <div className="absolute inset-0 bg-gradient-to-r from-[#0A1526]/70 via-[#0A1526]/35 to-[#0A1526]/20 pointer-events-none" />
@@ -640,48 +607,36 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
             </div>
           </div>
 
-          <div className="p-5 sm:p-6 space-y-4">
-            {profile.team.notes && (
-              <p className="text-sm text-[#CBD5E1]">{profile.team.notes}</p>
-            )}
-
-            {/* Scoped KPIs */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              {statItems.map((s, idx) => (
-                <div
-                  key={s.label}
-                  className={`p-3 rounded-md bg-[#12223C] border border-white/10 border-t-2 ${
-                    idx % 2 === 0 ? 'border-t-[#10B981]' : 'border-t-[#3B82F6]'
-                  }`}
-                >
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-                    {s.label}
-                  </span>
-                  <span className="block text-lg font-bold tabular-nums mt-0.5 text-white">
-                    {s.value}
-                  </span>
-                  {s.sub && (
-                    <span className="block text-xs font-bold text-[#34D399] tabular-nums">
-                      {s.sub}
-                    </span>
-                  )}
-                </div>
-              ))}
+          {profile.team.notes && (
+            <div className="px-5 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs sm:text-sm text-[#475569]">
+              {profile.team.notes}
             </div>
+          )}
+
+          {/* Clean 4-Column Headline KPI Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[#E2E8F0]">
+            {statItems.map((s) => (
+              <div key={s.label} className="p-4">
+                <span className="block text-xs font-semibold text-[#64748B]">
+                  {s.label}
+                </span>
+                <span className={`block text-2xl font-bold tabular-nums mt-0.5 ${s.tone}`}>
+                  {s.value}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Honors & Trophies */}
+      {/* Honors & Awards */}
       {scopedHonors.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
-              Honors &amp; Awards
-            </h2>
-            <span className="text-xs font-bold text-[#64748B]">{scopeLabel}</span>
+        <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold">Honors &amp; Awards</h2>
+            <span className="text-xs font-semibold text-[#FCD34D]">{scopeLabel}</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {scopedHonors.map((h) => {
               const rank = getHonorRank(h);
               const primary = isPrimaryHonor(h);
@@ -691,33 +646,21 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               const cleanStat = formatCleanHonorStat(h.statDetail);
               const recipientLabel = formatHonorRecipient(h);
 
-              const borderClass = !primary
-                ? 'border-t-[#64748B]'
-                : h.awardType === 'division_winner'
-                  ? 'border-t-[#F59E0B]'
-                  : h.awardType === 'golden_boot'
-                    ? 'border-t-[#10B981]'
-                    : 'border-t-[#3B82F6]';
-
               const iconBgClass = !primary
-                ? 'bg-[#1E3252] text-[#CBD5E1] border border-[#334E7B]'
+                ? 'bg-[#F1F5F9] text-[#475569]'
                 : h.awardType === 'division_winner'
-                  ? 'bg-[#F59E0B] text-[#0A1526]'
+                  ? 'bg-[#FEF3C7] text-[#B45309]'
                   : h.awardType === 'golden_boot'
-                    ? 'bg-[#059669] text-white'
-                    : 'bg-[#1E40AF] text-white';
+                    ? 'bg-[#ECFDF5] text-[#059669]'
+                    : 'bg-[#EFF6FF] text-[#1E40AF]';
 
               return (
                 <div
                   key={h.id}
-                  className={`${
-                    primary
-                      ? 'bg-[#0F1E36] border-[#263E66]'
-                      : 'bg-[#13233E]/95 border-[#2A426A]'
-                  } text-white border border-t-4 rounded-md p-4 flex items-start gap-3 shadow-sm ${borderClass}`}
+                  className="bg-[#F8FAFC] border border-[#E2E8F0] rounded p-3.5 flex items-start gap-3"
                 >
                   <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${iconBgClass}`}
+                    className={`w-8 h-8 rounded flex items-center justify-center shrink-0 ${iconBgClass}`}
                   >
                     {h.awardType === 'division_winner' ? (
                       <Trophy className="w-4 h-4" />
@@ -729,26 +672,22 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`block text-xs font-semibold truncate ${
-                          primary ? 'text-[#34D399]' : 'text-[#94A3B8]'
-                        }`}
-                      >
+                      <span className="block text-xs font-semibold text-[#64748B] truncate">
                         {h.seasonName} ({h.divisionName})
                       </span>
                       {!primary && (
-                        <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-bold text-[#E2E8F0] tabular-nums shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-xs font-bold text-[#475569] tabular-nums shrink-0">
                           {formatRankBadge(rank, isTied)}
                         </span>
                       )}
                     </div>
-                    <span className="block text-sm font-bold text-white truncate">
+                    <span className="block text-sm font-bold text-[#0A1526] truncate">
                       {h.awardType === 'division_winner'
                         ? awardTitle
                         : `${awardTitle}: ${recipientLabel}`}
                     </span>
                     {cleanStat && (
-                      <span className="block text-xs text-[#94A3B8] truncate tabular-nums">
+                      <span className="block text-xs text-[#64748B] truncate tabular-nums">
                         {cleanStat}
                       </span>
                     )}
@@ -760,134 +699,117 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         </section>
       )}
 
-      {/* Club Performance Profile */}
+      {/* Club Performance Profile (2-Column Broadcast Ledger) */}
       {clubInsights && clubInsights.gp > 0 && (
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
-              Club Performance Profile
-            </h2>
-            <span className="text-xs font-bold text-[#64748B]">{scopeLabel}</span>
+        <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#0A1526] text-white flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold">Club Performance Profile</h2>
+            <span className="text-xs font-medium text-[#CBD5E1]">{scopeLabel}</span>
           </div>
 
-          {/* 4-Column Compact Career Stat Strip */}
-          <div className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
-            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#E2E8F0]">
-              <div className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
-                  <Flame className="w-3.5 h-3.5" />
-                  <span>Scoring vs. Defense</span>
-                </div>
-                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                  {clubInsights.gpg.toFixed(2)}{' '}
-                  <span className="text-xs font-bold text-[#64748B]">GF</span> /{' '}
-                  {clubInsights.gapg.toFixed(2)}{' '}
-                  <span className="text-xs font-bold text-[#64748B]">GA</span>
-                </div>
-                <div className="text-xs font-semibold text-[#64748B] tabular-nums">
-                  Per match across {clubInsights.gp}{' '}
-                  {clubInsights.gp === 1 ? 'completed match' : 'completed matches'}
-                </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]">
+            <div className="divide-y divide-[#F1F5F9] text-sm">
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="text-[#475569]">Goals Scored / Game</span>
+                <span className="font-bold text-[#0A1526] tabular-nums">
+                  {clubInsights.gpg.toFixed(2)} ({scopedGf} GF)
+                </span>
               </div>
-
-              <div className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E40AF]">
-                  <Target className="w-3.5 h-3.5" />
-                  <span>Clutch &amp; Streaks</span>
-                </div>
-                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                  {clubInsights.oneGoalWins}-{clubInsights.oneGoalLosses}{' '}
-                  <span className="text-xs font-bold text-[#64748B]">in 1-goal gms</span>
-                </div>
-                <div className="text-xs font-semibold text-[#64748B] tabular-nums">
-                  Best win streak: {clubInsights.bestStreak} straight
-                </div>
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="text-[#475569]">Goals Allowed / Game</span>
+                <span className="font-bold text-[#0A1526] tabular-nums">
+                  {clubInsights.gapg.toFixed(2)} ({scopedGa} GA)
+                </span>
               </div>
-
-              <div className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#059669]">
-                  <Shield className="w-3.5 h-3.5" />
-                  <span>Biggest Win &amp; Shutouts</span>
-                </div>
-                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
-                  {clubInsights.biggestWin ? clubInsights.biggestWin.score : '-'}
-                </div>
-                <div className="text-xs font-semibold text-[#64748B] space-y-0.5">
-                  {clubInsights.biggestWin && (
-                    <span className="block truncate">vs {clubInsights.biggestWin.opp}</span>
-                  )}
-                  <span className="block tabular-nums text-xs text-[#059669] font-bold">
-                    {clubInsights.cleanSheets}{' '}
-                    {clubInsights.cleanSheets === 1 ? 'shutout' : 'shutouts'}
-                  </span>
-                </div>
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="text-[#475569]">Win Rate</span>
+                <span className="font-bold text-[#059669] tabular-nums">
+                  {scopedWinPct}% ({scopedGp} {scopedGp === 1 ? 'match' : 'matches'})
+                </span>
               </div>
-
-              <div className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309]">
-                  <Trophy className="w-3.5 h-3.5" />
-                  <span>Postseason Record</span>
-                </div>
-                <div className="text-lg font-bold text-[#0A1526] tabular-nums">
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="text-[#475569]">Postseason Record</span>
+                <span className="font-bold text-[#0A1526] tabular-nums">
                   {clubInsights.playoffWins + clubInsights.playoffLosses > 0
-                    ? `${clubInsights.playoffWins}W - ${clubInsights.playoffLosses}L`
-                    : '0 Games'}
-                </div>
-                <div className="text-xs font-semibold text-[#64748B] tabular-nums">
-                  {clubInsights.playoffWins + clubInsights.playoffLosses > 0
-                    ? `${Math.round(
+                    ? `${clubInsights.playoffWins}W - ${clubInsights.playoffLosses}L (${Math.round(
                         (clubInsights.playoffWins /
                           (clubInsights.playoffWins + clubInsights.playoffLosses)) *
                           100
-                      )}% playoff win rate`
-                    : 'No knockout appearances recorded'}
-                </div>
+                      )}%)`
+                    : '0 Games'}
+                </span>
+              </div>
+            </div>
+
+            <div className="divide-y divide-[#F1F5F9] text-sm">
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="text-[#475569]">Clean Sheets</span>
+                <span className="font-bold text-[#059669] tabular-nums">
+                  {clubInsights.cleanSheets}{' '}
+                  {clubInsights.cleanSheets === 1 ? 'Shutout' : 'Shutouts'}
+                </span>
+              </div>
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="text-[#475569]">1-Goal Matches</span>
+                <span className="font-bold text-[#0A1526] tabular-nums">
+                  {clubInsights.oneGoalWins}-{clubInsights.oneGoalLosses}
+                </span>
+              </div>
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="text-[#475569]">Best Win Streak</span>
+                <span className="font-bold text-[#0A1526] tabular-nums">
+                  {clubInsights.bestStreak} Straight
+                </span>
+              </div>
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="text-[#475569]">Biggest Win</span>
+                <span className="font-bold text-[#0A1526] tabular-nums truncate">
+                  {clubInsights.biggestWin
+                    ? `${clubInsights.biggestWin.score} vs ${clubInsights.biggestWin.opp}`
+                    : '-'}
+                </span>
               </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* Season-by-Season History (Balanced Column Widths, No Header/Cell Wrapping) */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
-            Season-by-Season History
-          </h2>
+      {/* Season-by-Season History */}
+      <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+        <div className="px-4 py-2.5 bg-[#0A1526] text-white flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold">Season-by-Season History</h2>
           {seasonOptions.length > 1 && (
             <div className="flex items-center gap-2">
               {!isAllTime ? (
                 <button
                   type="button"
                   onClick={() => setSelectedSeason('all')}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:border-[#059669] text-xs font-semibold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors cursor-pointer"
                 >
                   View All-Time
                 </button>
               ) : (
-                <span className="text-xs font-semibold text-[#64748B]">
-                  Click any season to filter
-                </span>
+                <span className="text-xs text-[#CBD5E1]">Click any season to filter</span>
               )}
             </div>
           )}
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+        <div>
           <div className="overflow-x-auto clean-scroll">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#0F1E36] text-xs font-semibold uppercase tracking-wider text-[#CBD5E1] whitespace-nowrap">
-                  <th className="py-3 pl-5 pr-3 w-[18%] sticky left-0 z-10 bg-[#0F1E36] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]">
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#64748B] whitespace-nowrap">
+                  <th className="py-2.5 pl-5 pr-3 w-[18%] sticky left-0 z-10 bg-[#F8FAFC] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
                     Season
                   </th>
-                  <th className="py-3 px-3 w-[12%]">Division</th>
-                  <th className="py-3 px-3 text-center w-[11%]">Reg. Finish</th>
-                  <th className="py-3 px-3 w-[15%]">Postseason</th>
-                  <th className="py-3 px-2.5 text-center w-[7%]">GP</th>
-                  <th className="py-3 px-3 text-center w-[12%]">W-D-L</th>
-                  <th className="py-3 px-2.5 text-right w-[7%]">GD</th>
-                  <th className="py-3 px-2.5 text-right w-[7%]">PTS</th>
-                  <th className="py-3 pl-3 pr-5 text-right w-[11%]">Elo (Delta)</th>
+                  <th className="py-2.5 px-3 w-[12%]">Division</th>
+                  <th className="py-2.5 px-3 text-center w-[11%]">Reg. Finish</th>
+                  <th className="py-2.5 px-3 w-[15%]">Postseason</th>
+                  <th className="py-2.5 px-2.5 text-center w-[7%]">GP</th>
+                  <th className="py-2.5 px-3 text-center w-[12%]">W-D-L</th>
+                  <th className="py-2.5 px-2.5 text-right w-[7%]">GD</th>
+                  <th className="py-2.5 px-2.5 text-right w-[7%]">PTS</th>
+                  <th className="py-2.5 pl-3 pr-5 text-right w-[11%]">Elo (Delta)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5F9] text-sm">
@@ -1044,37 +966,27 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
         const strokeColor = isLightKit ? '#059669' : profile.color;
 
         return (
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
+          <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+            <div className="px-4 py-2.5 bg-[#065F46] text-white flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold">
                 {isAllTime ? 'All-Time Elo Trajectory' : `${scopeLabel} Elo Trajectory`}
               </h2>
-              <span className="text-xs font-semibold text-[#64748B]">
-                {isAllTime
-                  ? `Peak ${teamElo.peakElo} (${teamElo.peakSeasonName || 'All-Time'}) · ${pts.length} regular-season matches`
-                  : selectedSeasonEloSnap
-                    ? `Start ${selectedSeasonEloSnap.startElo} to End ${selectedSeasonEloSnap.endElo} (${selectedSeasonEloSnap.delta >= 0 ? `+${selectedSeasonEloSnap.delta}` : selectedSeasonEloSnap.delta}) · ${pts.length} regular-season ${pts.length === 1 ? 'match' : 'matches'}`
-                    : `${pts.length} regular-season ${pts.length === 1 ? 'match' : 'matches'}`}
-              </span>
+              {hovered ? (
+                <span className="text-xs font-semibold text-[#A7F3D0] tabular-nums">
+                  {hovered.seasonName} GW{hovered.gameweek} vs {hovered.opponentName} ({hovered.gf}-{hovered.ga} {hovered.result}) · Elo {hovered.eloAfter} ({hovered.eloDelta >= 0 ? `+${hovered.eloDelta}` : hovered.eloDelta})
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-[#A7F3D0] tabular-nums">
+                  {isAllTime
+                    ? `Peak ${teamElo.peakElo} (${teamElo.peakSeasonName || 'All-Time'}) · ${pts.length} matches`
+                    : selectedSeasonEloSnap
+                      ? `${selectedSeasonEloSnap.startElo} -> ${selectedSeasonEloSnap.endElo} (${selectedSeasonEloSnap.delta >= 0 ? `+${selectedSeasonEloSnap.delta}` : selectedSeasonEloSnap.delta})`
+                      : `${pts.length} ${pts.length === 1 ? 'match' : 'matches'}`}
+                </span>
+              )}
             </div>
 
-            <div className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
-              <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold uppercase tracking-wider text-xs text-[#CBD5E1]">
-                  Match-by-Match Rating (Base 1500)
-                </span>
-                {hovered ? (
-                  <span className="font-bold text-[#34D399] tabular-nums">
-                    {hovered.seasonName} GW{hovered.gameweek} vs {hovered.opponentName} ({hovered.gf}-{hovered.ga} {hovered.result}) · Elo {hovered.eloAfter} ({hovered.eloDelta >= 0 ? `+${hovered.eloDelta}` : hovered.eloDelta})
-                  </span>
-                ) : (
-                  <span className="text-xs text-[#94A3B8]">
-                    Hover any dot for match breakdown
-                  </span>
-                )}
-              </div>
-
-              <div className="p-4 overflow-x-auto clean-scroll">
+            <div className="p-4 overflow-x-auto clean-scroll">
                 <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[460px] h-auto">
                   <defs>
                     <linearGradient id="profileEloArea" x1="0" y1="0" x2="0" y2="1">
@@ -1151,70 +1063,64 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
                   ))}
                 </svg>
               </div>
-            </div>
           </section>
         );
       })()}
 
       {/* Top Head-to-Head Rivalries / Season Opponents */}
       {clubInsights && clubInsights.topRivals.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
-            {isAllTime ? 'Top Head-to-Head Rivalries' : `${scopeLabel} Opponents`}
-          </h2>
-          <div className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
-            <div className="px-4 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                <Swords className="w-3.5 h-3.5 text-[#34D399]" />
-                <span>{isAllTime ? 'Most Frequent Opponents' : 'Head-to-Head This Season'}</span>
-              </span>
-              <span className="text-xs font-bold text-[#94A3B8]">Click any club to view profile</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#F1F5F9]">
-              {clubInsights.topRivals.map((r) => (
-                <button
-                  key={r.name}
-                  type="button"
-                  disabled={!r.id}
-                  onClick={() => r.id && navigateTo(teamHash(r.id))}
-                  className={`p-3.5 text-left flex items-center justify-between gap-2.5 transition-colors border-b border-[#F1F5F9] ${
-                    r.id ? 'hover:bg-[#F8FAFC] cursor-pointer' : ''
-                  }`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
-                      style={{ backgroundColor: r.color }}
-                    />
-                    <div className="min-w-0">
-                      <span className="block text-xs font-semibold text-[#0A1526] truncate">
-                        {r.name}
-                      </span>
-                      <span className="block text-xs font-semibold text-[#64748B] tabular-nums">
-                        {r.gp} {r.gp === 1 ? 'meeting' : 'meetings'} · GF {r.gf}-{r.ga} GA
-                      </span>
-                    </div>
+        <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#1E3A8A] text-white flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold flex items-center gap-1.5">
+              <Swords className="w-3.5 h-3.5 text-[#93C5FD]" />
+              <span>{isAllTime ? 'Head-to-Head Rivalries' : `${scopeLabel} Opponents`}</span>
+            </h2>
+            <span className="text-xs font-medium text-[#BFDBFE]">
+              {isAllTime ? 'Most Frequent Opponents' : 'Season Head-to-Head'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#F1F5F9]">
+            {clubInsights.topRivals.map((r) => (
+              <button
+                key={r.name}
+                type="button"
+                disabled={!r.id}
+                onClick={() => r.id && navigateTo(teamHash(r.id))}
+                className={`p-3.5 text-left flex items-center justify-between gap-2.5 transition-colors border-b border-[#F1F5F9] ${
+                  r.id ? 'hover:bg-[#F8FAFC] cursor-pointer' : ''
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#CBD5E1]"
+                    style={{ backgroundColor: r.color }}
+                  />
+                  <div className="min-w-0">
+                    <span className="block text-sm font-semibold text-[#0A1526] truncate">
+                      {r.name}
+                    </span>
+                    <span className="block text-xs text-[#64748B] tabular-nums">
+                      {r.gp} {r.gp === 1 ? 'meeting' : 'meetings'} · {r.gf} GF - {r.ga} GA
+                    </span>
                   </div>
-                  <span className="px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold tabular-nums shrink-0">
-                    <span className="text-[#059669]">{r.w}</span>-
-                    <span className="text-[#64748B]">{r.d}</span>-
-                    <span className="text-[#E11D48]">{r.l}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold tabular-nums shrink-0">
+                  <span className="text-[#059669]">{r.w}</span>-
+                  <span className="text-[#64748B]">{r.d}</span>-
+                  <span className="text-[#E11D48]">{r.l}</span>
+                </span>
+              </button>
+            ))}
           </div>
         </section>
       )}
 
-      {/* Redesigned Broadcast Match Ledger */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold tracking-tight text-[#0A1526]">
-            Match Log
-          </h2>
+      {/* Broadcast Match Log */}
+      <section className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden">
+        <div className="px-4 py-2.5 bg-[#0A1526] text-white flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold">Match Log</h2>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-[#64748B] tabular-nums">
+            <span className="text-xs text-[#CBD5E1] tabular-nums">
               {scopeLabel} · {scopedMatches.length}{' '}
               {scopedMatches.length === 1 ? 'match' : 'matches'}
             </span>
@@ -1222,7 +1128,7 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedSeason('all')}
-                className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:border-[#059669] text-xs font-semibold text-[#0A1526] hover:text-[#059669] transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors cursor-pointer"
               >
                 All-Time Log
               </button>
@@ -1230,20 +1136,19 @@ export const TeamProfilePage: React.FC<TeamProfilePageProps> = ({
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="divide-y divide-[#E2E8F0]">
           {groupedMatches.map((group) => (
-            <div
-              key={group.seasonId}
-              className="bg-white border border-[#E2E8F0] rounded-md overflow-hidden"
-            >
-              <div className="px-4 sm:px-5 py-2.5 bg-[#0F1E36] text-white flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider">
-                  {group.seasonName}
-                </span>
-                <span className="text-xs font-bold text-[#94A3B8] tabular-nums">
-                  {group.matches.length} {group.matches.length === 1 ? 'match' : 'matches'}
-                </span>
-              </div>
+            <div key={group.seasonId}>
+              {groupedMatches.length > 1 && (
+                <div className="px-4 sm:px-5 py-2 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#0A1526]">
+                    {group.seasonName}
+                  </span>
+                  <span className="text-xs text-[#64748B] tabular-nums">
+                    {group.matches.length} {group.matches.length === 1 ? 'match' : 'matches'}
+                  </span>
+                </div>
+              )}
 
               <div className="divide-y divide-[#F1F5F9]">
                 {group.matches.map((m) => {
